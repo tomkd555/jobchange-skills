@@ -2,15 +2,17 @@
 name: job-change-support
 description: >-
   Support for a mid-career job change in Japan, in four procedures that share one configuration,
-  one field catalog and one set of validators: the job search (find postings from a one-line wish
-  with one searcher agent and the user's Chrome), the posting check (record one posting and the
-  official figures of its company, then match it against the user's conditions), the company
-  research (a sourced report on what one company is, the work, overtime and pay, and results and
-  risks, with parallel collectors, a quote check and a fresh-context verifier) and the decision (compare two to
-  five postings or offers with swing weighting and record the decision). It asks for neither a
-  career record nor the user's current employer or salary, and never ranks for the user. Use when
-  the user works on a job change in Japan: finding postings, checking a posting, a company or a
-  scout mail, researching a company in depth, or choosing between offers. trigger words: 転職,
+  one field catalog and one set of validators. The job search finds postings from a one-line wish
+  with one searcher agent and the user's Chrome. The posting check records one posting and the
+  official figures of its company, then matches it against the user's conditions. The company
+  research starts from a company name alone and writes a sourced report on what the company is,
+  the work, overtime and pay, and results and risks. A lead agent runs it with parallel
+  collectors, and scripts check each quote and each cited sentence against the source pages.
+  The decision compares two to five postings or offers with swing weighting and records the
+  decision. It asks for neither a career record nor the user's current employer or salary, and
+  never ranks for the user. Use when the user works on a job change in Japan: finding postings,
+  checking a posting or a scout mail, researching a company in depth or from its name alone, and
+  choosing between offers. trigger words: 転職,
   転職支援, 転職活動, 何から始めればいい, 求人を探して, 求人検索, もっと良い条件, リモートの求人,
   この求人を調べて, 求人票を読んで, この会社を調べて, 企業研究, 会社の評判, 口コミ, 配属先の仕事の実態,
   面接で確かめる点, スカウトメール, 残業と年収の実態, 有価証券報告書, 2 社で迷っている, 内定をどちらにする,
@@ -27,7 +29,7 @@ Settles the configuration, resolves company slugs, and runs one of four procedur
 1. **The first reply carries a deliverable.** No registration comes before the first search result or the first posting check. The only thing the skill settles first is where the data lives.
 2. **The user decides.** The skills list options, state the facts with their sources and ask about trade-offs. Ranking and choosing stay with the user (the decision procedure).
 3. **Every fact carries a source URL and a grade.** The grade is A (official), B (reliable secondary), C (review sites), D (hearsay); the canonical definition is `references/evidence-grading.md`. The posting check uses grade A sources only. The company research uses A to D, and a sentence resting on C or D names its source, its response count and its bias.
-4. **Personal information never leaves the main session.** The four agents with web tools (`job-change-job-searcher`, `job-change-posting-researcher`, `job-change-company-collector`, `job-change-research-verifier`) receive the anonymised condition sheet, or the company name, the posting text and the files under `companies/`, and nothing under `career-private/`. The canonical definition is `references/pii-boundary.md`.
+4. **Personal information never leaves the main session.** Every agent of the plugin has web tools, and the permission table of `references/pii-boundary.md` lists them. An agent receives the anonymised condition sheet, or the company name, the posting text and the files under `companies/`. It never receives a path or a value under `career-private/`. The canonical definition is `references/pii-boundary.md`.
 5. **The user's data is JSON with one field catalog.** Four files share the field ids, value shape and enumerations of `references/field-catalog.md`: `wishes.json`, `posting-check.json`, `matches/{posting id}.json` and the decision records. `scripts/export_flat.py` writes them to one CSV.
 6. **The skill never asks for the current employer's name or the current salary.** No file records either.
 
@@ -75,7 +77,7 @@ Tell the user the path of the configuration file that was created, and continue.
 | `career-private/matches/{posting id}.json` | The match of one posting against the conditions, and its unknown fields. Specification `references/matches-format.md` | posting check (main session) |
 | `career-private/decisions/{decision id}.json` | One comparison and its outcome. Specification `references/decision-format.md` | decision |
 | `companies/{company slug}/postings/{posting id}/posting-check.json` | One posting and the company's official figures. Specification `references/posting-check-format.md` | posting researcher, main session |
-| `companies/{company slug}/research/{YYYYMMDD}/` | One company research run: brief, evidence, cached pages, verdicts, `report.md`, `report.ja.md`, `sources.md`. Layout in `references/procedure-company-research.md` | company collectors, research verifier, main session |
+| `companies/{company slug}/research/{YYYYMMDD}/` | The files of one company research run, from `brief.md` to `report.ja.md` and `sources.md`. Layout in `references/procedure-company-research.md` | research lead, company collectors |
 | `job-search/{search id}/job_search_results.json` | One search run. Specification `references/job-search-format.md` | job searcher, main session |
 | `export/flat.csv` | Every value of the four JSON types as one row per candidate and field. `scripts/export_flat.py` | main session on request |
 
@@ -97,10 +99,10 @@ On FAIL, repair the list with the user following "Repairing a broken list" in `r
 |---|---|---|
 | Find postings | `references/procedure-job-search.md` | 「求人を探したい」「リモート中心で年収 600 万円以上の求人」「もっと良い条件を探したい」 |
 | Check one posting or company | `references/procedure-posting-check.md` | 「この求人を調べて」「この URL の求人を読んで」「スカウトメールが来た」「この会社の残業と年収の実態は」 |
-| Research one company in depth | `references/procedure-company-research.md` | 「企業研究をして」「この会社を詳しく調べて」「口コミや報道も含めて」「配属先の仕事の実態を知りたい」「面接で何を確かめるべきか」 |
+| Research one company in depth | `references/procedure-company-research.md` | 「アクメクラウド」「アクメクラウドを調べて」「企業研究をして」「この会社を詳しく調べて」「口コミや報道も含めて」「配属先の仕事の実態を知りたい」「面接で何を確かめるべきか」 |
 | Compare and decide | `references/procedure-decision.md` | 「2 社で迷っている」「内定をどちらにするか」「何を重視するか整理したい」「価値観を記録したい」 |
 
-A request about a company with a posting at hand goes to the posting check first; the company research adds secondary sources and a verified report on top of it. A request that names none of these gets the recommended order in one line: search, then check the postings the user wants to consider, research the companies that remain, then compare. Read the procedure file and follow it with `{DATA_ROOT}` resolved. State the reply from the conclusion; no empty section, no preamble.
+A request about a company with a posting at hand goes to the posting check first, and the company research adds secondary sources and a verified report on top of it. A company name with no posting goes to the company research, which starts without a question and hands the run to the research lead. When the request fits none of these, give the recommended order in one line: search, then check the postings the user wants to consider, research the companies that remain, then compare. Read the procedure file and follow it with `{DATA_ROOT}` resolved. Start the reply with the conclusion itself, and include only sections that have content.
 
 ## Harness without sub-agents
 
@@ -120,7 +122,7 @@ On a harness that cannot launch sub-agents (Codex), the procedure reads the role
 | `scripts/validate_posting_check.py` | Posting check. Exit 0 PASS, 1 FAIL |
 | `scripts/validate_matches.py` | Posting check. Exit 0 PASS, 1 FAIL |
 | `scripts/validate_decision.py` | Decision. `--fill` computes the derived values. Exit 0 PASS, 1 FAIL |
-| `scripts/research_team/*.py` | Company research. Copies of research-team's `triage_sources.py`, `fetch_page.py`, `check.py`, `select_claims.py`, `apply_verdicts.py`, `report_check.py` (`NOTICE-research-team.md` beside them); the usage table is in `references/procedure-company-research.md` |
+| `scripts/research_team/*.py` | Company research. `verify_claims.py`, and copies of research-team's `triage_sources.py`, `fetch_page.py`, `check.py` and `report_check.py` (`NOTICE-research-team.md` beside them). The usage table is in `references/procedure-company-research.md` |
 
 Unit tests: `cd {SKILL_DIR} && python -m unittest discover -s scripts/tests`. Fictitious examples are under `assets/`.
 

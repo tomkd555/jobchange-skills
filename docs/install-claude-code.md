@@ -2,7 +2,7 @@
 
 ## Installing as a plugin (recommended)
 
-The repository root is itself a plugin, and also a marketplace. The following two lines deploy 1 skill and 4 agents.
+The repository root is itself a plugin, and also a marketplace. These commands deploy 1 skill and 8 agents.
 
 ```
 /plugin marketplace add <this repository's URL or local path>
@@ -31,7 +31,7 @@ Without using the plugin mechanism, place the files as follows.
 | What to place | Where to place it |
 |---|---|
 | The `skills/job-change-support` directory | `~/.claude/skills/` |
-| The 4 `agents/job-change-*.md` files | `~/.claude/agents/` |
+| The 8 `agents/job-change-*.md` files | `~/.claude/agents/` |
 
 To scope this per project, place them under `<project>/.claude/`, which takes `~/.claude/`'s place for that project.
 
@@ -74,7 +74,8 @@ If exit code 0 is returned along with output showing `data_root` and the absolut
 1. Run `/job-change-support` and confirm that the skill passes the configuration gate (if unconfigured, that the dialogue starts).
 2. Say 「リモート中心、年収 600 万円以上の求人を探したい」 and confirm that the job search procedure runs, that at most two questions follow, and that `{data_root}/career-private/wishes.json` is created and `validate_wishes.py` PASSes.
 3. Pick one posting from the result and say 「この求人を調べて」; confirm that the posting check writes `companies/{slug}/postings/{posting id}/posting-check.json` and `career-private/matches/{posting id}.json`.
-4. With two posting checks, say 「2 社で迷っている」 and confirm that the decision procedure writes `career-private/decisions/{decision id}.json`.
+4. Say 「アクメクラウドを調べて」 with a company name of your own and confirm that the company research starts without a question. The lead agent launches the four dedicated collectors in one message, `companies/{slug}/research/{YYYYMMDD}/collect/` receives `SQ1_web.jsonl` to `SQ4_web.jsonl`, and the run ends with `report.ja.md` in the run directory.
+5. With two posting checks, say 「2 社で迷っている」 and confirm that the decision procedure writes `career-private/decisions/{decision id}.json`.
 
 ## Common pitfalls
 

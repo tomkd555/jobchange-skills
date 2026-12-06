@@ -8,6 +8,10 @@ The content of a role itself (the role prompt) is in `references/roles/`, and wh
 
 As each Step describes, launch the agent named in the procedure's table with the Agent tool and hand it the instruction. The agent definitions are in the repository's `agents/`, as copies of `references/roles/`.
 
+Under a plugin install the agent type has the prefix `job-change:`, as in `job-change:job-change-research-lead`. Under a manual install the bare name is the type. Use the form the Agent tool lists.
+
+The company research hands its run to the lead agent `job-change-research-lead`, and the lead launches the collectors. A lead whose tools lack the Agent tool returns `{"error": "the Agent tool is unavailable"}`. The main session then runs the steps and launches the collectors directly.
+
 ## A harness that cannot launch sub-agents (Codex and others)
 
 Read each Step's "launch the agent" as "read the role prompt and execute as that role yourself." The procedure is as follows.
@@ -21,4 +25,4 @@ Read each Step's "launch the agent" as "read the role prompt and execute as that
 
 Delegation has a cost even for a small piece of work. When one role is enough, launch only one. The same work is never doubled up across more than one role. Never launch an agent to check a deliverable you built yourself with the context that built it. Having the author reread it in their own context only brings that context into the judgment. The validation script handles checking the format and the rules.
 
-The one check by an agent is the company research verifier (`job-change-research-verifier`). It receives the report's sentences and their sources alone, by path, with the report, the brief and the digests withheld, so its verdict rests on the sources. The other procedures launch no auditor: the validators check the format, and the main session reads the source URL of a value that looks doubtful.
+Every check of a deliverable is a script. The validators check the format, and `scripts/research_team/verify_claims.py` compares each sentence of a company research report with the passages it cites. The main session reads the source URL of a value that looks doubtful.

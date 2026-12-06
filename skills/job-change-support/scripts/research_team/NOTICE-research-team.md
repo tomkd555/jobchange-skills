@@ -2,14 +2,16 @@
 
 The scripts in this directory come from research-team
 (https://github.com/tomkd555/research-skill, `plugins/research-team/skills/research-team/scripts/`,
-commit 2d3a84d). `screen_claims.py` and the literature-review
-scripts were left out: the company research procedure has neither a screening wave nor an academic
-route.
+commit 2d3a84d), except `verify_claims.py`, which was written for this skill. `screen_claims.py`,
+`select_claims.py`, `apply_verdicts.py` and the literature-review scripts were left out. The
+company research procedure has neither a screening wave nor an academic route, and
+`verify_claims.py` does its verification step.
 
 | File | Changes |
 |---|---|
 | `check.py` | the grade enumeration is `A`, `B`, `C`, `D` (this skill's `references/evidence-grading.md`); an item with `paper` set is rejected; the `paper_search` import and the abstract check are removed |
-| the other six | copied unchanged |
+| `citation_verifier.py`, `fetch_page.py`, `report_check.py`, `triage_sources.py` | copied unchanged |
+| `verify_claims.py` | written for this skill, with no upstream copy |
 
 To update the copies, copy the files again and re-apply the two changes to `check.py`.
 
