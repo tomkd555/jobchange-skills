@@ -1,7 +1,7 @@
 ---
 name: job-change-support
 description: >-
-  Support for a mid-career job change in Japan, in four procedures that share one configuration,
+  Support for a mid-career job change in Japan, in five procedures that share one configuration,
   one field catalog and one set of validators. The job search finds postings from a one-line wish
   with one searcher agent and the user's Chrome. The posting check records one posting and the
   official figures of its company, then matches it against the user's conditions. The company
@@ -9,20 +9,23 @@ description: >-
   the work, overtime and pay, and results and risks. A lead agent runs it with parallel
   collectors, and scripts check each quote and each cited sentence against the source pages.
   The decision compares two to five postings or offers with swing weighting and records the
-  decision. It asks for neither a career record nor the user's current employer or salary, and
-  never ranks for the user. Use when the user works on a job change in Japan: finding postings,
-  checking a posting or a scout mail, researching a company in depth or from its name alone, and
-  choosing between offers. trigger words: 転職,
+  decision. The application document procedure rewrites the user's own 自己PR and 職務要約 for one
+  posting, and a script reports each figure and each name that the user's text lacks. The user's
+  current employer and salary are never requested, and ranking stays with the user. Use when the
+  user works on a job change in Japan: finding postings, checking a posting or a scout mail,
+  researching a company in depth or from its name alone, choosing between offers, and fitting
+  application text to a posting. trigger words: 転職,
   転職支援, 転職活動, 何から始めればいい, 求人を探して, 求人検索, もっと良い条件, リモートの求人,
   この求人を調べて, 求人票を読んで, この会社を調べて, 企業研究, 会社の評判, 口コミ, 配属先の仕事の実態,
   面接で確かめる点, スカウトメール, 残業と年収の実態, 有価証券報告書, 2 社で迷っている, 内定をどちらにする,
-  比較したい, 何を重視するか, 価値観, 条件の重み.
+  比較したい, 何を重視するか, 価値観, 条件の重み, 応募書類, 自己PR, 職務要約, 職務経歴書, 履歴書,
+  求人に合わせて書き換えて.
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash, AskUserQuestion, Agent, ToolSearch, mcp__claude-in-chrome__tabs_context_mcp, mcp__claude-in-chrome__tabs_create_mcp, mcp__claude-in-chrome__navigate, mcp__claude-in-chrome__get_page_text, mcp__claude-in-chrome__read_page, mcp__claude-in-chrome__find, mcp__claude-in-chrome__computer, mcp__claude-in-chrome__form_input, mcp__claude-in-chrome__tabs_close_mcp
 ---
 
 # job-change-support
 
-Settles the configuration, resolves company slugs, and runs one of four procedures: the job search, the posting check, the company research or the decision. Each procedure is a file under `references/` and uses only this skill's own files.
+Settles the configuration, resolves company slugs and runs one procedure: the job search, the posting check, the company research, the decision or the application documents. Each procedure is a file under `references/` and uses only this skill's own files.
 
 ## Principles
 
@@ -31,7 +34,7 @@ Settles the configuration, resolves company slugs, and runs one of four procedur
 3. **Every fact carries a source URL and a grade.** The grade is A (official), B (reliable secondary), C (review sites), D (hearsay); the canonical definition is `references/evidence-grading.md`. The posting check uses grade A sources only. The company research uses A to D, and a sentence resting on C or D names its source, its response count and its bias.
 4. **Personal information never leaves the main session.** Every agent of the plugin has web tools, and the permission table of `references/pii-boundary.md` lists them. An agent receives the anonymised condition sheet, or the company name, the posting text and the files under `companies/`. It never receives a path or a value under `career-private/`. The canonical definition is `references/pii-boundary.md`.
 5. **The user's data is JSON with one field catalog.** Four files share the field ids, value shape and enumerations of `references/field-catalog.md`: `wishes.json`, `posting-check.json`, `matches/{posting id}.json` and the decision records. `scripts/export_flat.py` writes them to one CSV.
-6. **The skill never asks for the current employer's name or the current salary.** No file records either.
+6. **The skill never asks for the current employer's name or the current salary.** Both stay out of every file the procedures build. The user's own application text is stored as given, and that text may state them.
 7. **One question per AskUserQuestion call.** Every question to the user goes out alone, after the check in `references/question-protocol.md` (known answers, state, earlier answers, options). Figures and sentences to correct are asked in a plain message.
 
 ## Out of scope
@@ -41,7 +44,7 @@ Settles the configuration, resolves company slugs, and runs one of four procedur
 - Legal and visa advice. Point the user to a lawyer, 行政書士 or 社会保険労務士.
 - Benefit and training procedures. Point the user to the MHLW page https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/kyushokusha_shien/index.html and to Hello Work.
 - New-graduate hiring. The skills assume mid-career hiring.
-- Application documents, interview and exam preparation. These return in a later plan.
+- A 志望動機, the 職務経歴 section and other application text the document procedure leaves untouched, and interview and exam preparation. These return in a later plan.
 
 ## Path resolution
 
@@ -77,12 +80,13 @@ Tell the user the path of the configuration file that was created, and continue.
 | `career-private/company_index.json` | Company name to slug mapping. Specification `references/company-index-format.md` | main session, posting check |
 | `career-private/matches/{posting id}.json` | The match of one posting against the conditions, and its unknown fields. Specification `references/matches-format.md` | posting check (main session) |
 | `career-private/decisions/{decision id}.json` | One comparison and its outcome. Specification `references/decision-format.md` | decision |
+| `career-private/documents/{posting id}/` | The original text, the memo and the rewritten text of each application document section. Layout in `references/procedure-documents.md` | application documents (main session) |
 | `companies/{company slug}/postings/{posting id}/posting-check.json` | One posting and the company's official figures. Specification `references/posting-check-format.md` | posting researcher, main session |
 | `companies/{company slug}/research/{YYYYMMDD}/` | The files of one company research run, from `brief.md` to `report.ja.md` and `sources.md`. Layout in `references/procedure-company-research.md` | research lead, company collectors |
 | `job-search/{search id}/job_search_results.json` | One search run. Specification `references/job-search-format.md` | job searcher, main session |
 | `export/flat.csv` | Every value of the four JSON types as one row per candidate and field. `scripts/export_flat.py` | main session on request |
 
-Everything under `career-private/` is personal information. `companies/` and `job-search/` hold no personal information; the agents with web tools read and write only there. Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, `documents/`) are left where they are and are neither read nor deleted by this version.
+Everything under `career-private/` is personal information. `companies/` and `job-search/` hold no personal information; the agents with web tools read and write only there. A `companies/{company slug}/documents/` folder left by version 1.x holds application documents with career facts, and no procedure or agent of this version opens it. Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, files directly under `documents/`) are left where they are and are neither read nor deleted by this version.
 
 ## Company slug resolution
 
@@ -102,8 +106,9 @@ On FAIL, repair the list with the user following "Repairing a broken list" in `r
 | Check one posting or company | `references/procedure-posting-check.md` | 「この求人を調べて」「この URL の求人を読んで」「スカウトメールが来た」「この会社の残業と年収の実態は」 |
 | Research one company in depth | `references/procedure-company-research.md` | 「アクメクラウド」「アクメクラウドを調べて」「企業研究をして」「この会社を詳しく調べて」「口コミや報道も含めて」「配属先の仕事の実態を知りたい」「面接で何を確かめるべきか」 |
 | Compare and decide | `references/procedure-decision.md` | 「2 社で迷っている」「内定をどちらにするか」「何を重視するか整理したい」「価値観を記録したい」 |
+| Rewrite application text for a posting | `references/procedure-documents.md` | 「この求人に合わせて自己PRを書き換えて」「職務要約を応募先に合わせて直して」「履歴書の自己PRをこの会社向けにして」 |
 
-A request about a company with a posting at hand goes to the posting check first, and the company research adds secondary sources and a verified report on top of it. A company name with no posting goes to the company research, which starts without a question and hands the run to the research lead. When the request fits none of these, give the recommended order in one line: search, then check the postings the user wants to consider, research the companies that remain, then compare. Read the procedure file and follow it with `{DATA_ROOT}` resolved. Start the reply with the conclusion itself, and include only sections that have content.
+A request about a company with a posting at hand goes to the posting check first, and the company research adds secondary sources and a verified report on top of it. A company name with no posting goes to the company research, which starts without a question and hands the run to the research lead. A request to rewrite application text goes to the application document procedure, which runs the posting check first when the posting has none. When the request fits none of these, give the recommended order in one line: search, then check the postings the user wants to consider, research the companies that remain, compare, and rewrite the application text for each posting the user applies to. Read the procedure file and follow it with `{DATA_ROOT}` resolved. Start the reply with the conclusion itself, and include only sections that have content.
 
 ## Harness without sub-agents
 
@@ -123,6 +128,7 @@ On a harness that cannot launch sub-agents (Codex), the procedure reads the role
 | `scripts/validate_posting_check.py` | Posting check. Exit 0 PASS, 1 FAIL |
 | `scripts/validate_matches.py` | Posting check. Exit 0 PASS, 1 FAIL |
 | `scripts/validate_decision.py` | Decision. `--fill` computes the derived values. Exit 0 PASS, 1 FAIL |
+| `scripts/validate_document.py` | Application documents. `{rewritten} --original {original} [--memo {memo}] [--target {file} ...]` reports the figures and names the user's text lacks. Exit 0 PASS, 1 FAIL |
 | `scripts/research_team/*.py` | Company research. `verify_claims.py`, and copies of research-team's `triage_sources.py`, `fetch_page.py`, `check.py` and `report_check.py` (`NOTICE-research-team.md` beside them). The usage table is in `references/procedure-company-research.md` |
 
 Unit tests: `cd {SKILL_DIR} && python -m unittest discover -s scripts/tests`. Fictitious examples are under `assets/`.
@@ -138,4 +144,4 @@ Unit tests: `cd {SKILL_DIR} && python -m unittest discover -s scripts/tests`. Fi
 | `references/evidence-grading.md` | Grades A to D and how to word a claim on each |
 | `references/role-execution.md` | Running a role without sub-agents |
 | `references/question-protocol.md` | One question per AskUserQuestion call, the tool's constraints, the check before asking, contradictory answers |
-| `references/procedure-job-search.md`, `references/procedure-posting-check.md`, `references/procedure-company-research.md`, `references/procedure-decision.md` | The four procedures. Each lists the references it reads |
+| `references/procedure-job-search.md`, `references/procedure-posting-check.md`, `references/procedure-company-research.md`, `references/procedure-decision.md`, `references/procedure-documents.md` | The five procedures. Each lists the references it reads |

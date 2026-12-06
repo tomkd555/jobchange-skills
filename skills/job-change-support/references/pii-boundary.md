@@ -8,6 +8,7 @@ This is the canonical definition of the boundary that keeps the user's personal 
 | Posting check (`procedure-posting-check.md`) | What the researcher agent may receive; where the match record is written |
 | Company research (`procedure-company-research.md`) | What the lead and the collectors may receive, and that every file in the run directory under `companies/` is free of personal information |
 | Decision (`procedure-decision.md`) | Confirms that the comparison runs in the main session with no agent |
+| Application documents (`procedure-documents.md`) | Confirms that the rewrite runs in the main session with no agent, and that `documents/` holds the user's own text |
 
 The enumeration of targets, the exceptions and the permission for each role live here alone. The role prompts (`agents/*.md` and `skills/*/references/roles/*.md`) repeat the substance of the principle verbatim, because a role prompt travels alone to a sub-agent that may not open this file. When this file changes, update every role prompt in the same change.
 
@@ -17,7 +18,7 @@ Treat the following as personal information, and never use any of it for externa
 
 ### What the skills never record
 
-The name of the user's current employer and the user's current salary are never asked for and never written to any file. No role, with or without web tools, holds them.
+The name of the user's current employer and the user's current salary are never asked for, and no procedure writes them into a file of its own. The one place they can appear is application text the user wrote. That text is stored as given under `documents/`, where the main session alone reads it.
 
 ### Files under career-private/
 
@@ -29,13 +30,14 @@ Everything under `{DATA_ROOT}/career-private/` is personal information, both its
 | `company_index.json` | The list of companies the user considers reveals the user's preferences |
 | `matches/{posting id}.json` | Which conditions a posting meets, fails or leaves unknown for this user |
 | `decisions/{decision id}.json` | The candidates compared, the weights, the chosen option and the follow-up |
-| Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, `documents/`) | The career record and the interview notes; left in place, never read by this version |
+| `documents/{posting id}/` | The user's own application text, the memo of the request and the rewritten text, which state the user's career |
+| Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, files directly under `documents/`) | The career record and the interview notes; left in place, never read by this version |
 
 A derived value stays inside the boundary of its source. A match result is derived from the conditions and is personal information even though the posting check it was derived from is not.
 
 ### Files outside career-private/
 
-`companies/{company slug}/postings/{posting id}/posting-check.json`, `companies/{company slug}/research/{YYYYMMDD}/` and `job-search/{search id}/job_search_results.json` hold facts about postings and companies. The roles with web tools write there and read there. The research run's brief names the company, the legal entity and the job title, and no condition of the user. Two fields in the search result are written by the main session and are about the user: `must_match` (the match against the required conditions, which the searcher also writes from the anonymised sheet) and `considering` (the user's mark). Both are allowed outside `career-private/` because the anonymised sheet is the one exception below, and a mark on a posting identifies nobody.
+`companies/{company slug}/postings/{posting id}/posting-check.json`, `companies/{company slug}/research/{YYYYMMDD}/` and `job-search/{search id}/job_search_results.json` hold facts about postings and companies. The roles with web tools write there and read there. The research run's brief names the company, the legal entity and the job title, and no condition of the user. A `companies/{company slug}/documents/` folder left by version 1.x holds application documents with career facts. It is left in place, and no role of this version opens it. Two fields in the search result are written by the main session and are about the user: `must_match` (the match against the required conditions, which the searcher also writes from the anonymised sheet) and `considering` (the user's mark). Both are allowed outside `career-private/` because the anonymised sheet is the one exception below, and a mark on a posting identifies nobody.
 
 ## The exception: the anonymised condition sheet
 
@@ -62,7 +64,7 @@ Whether a role may read under `career-private/` is decided by whether that role 
 | `job-change-posting-researcher` | Yes (WebSearch, WebFetch) | Never. Does not open a file there even when given the path. Reads no `job-search/` file and no other posting's directory |
 | `job-change-research-lead` | Yes (WebSearch, WebFetch, and `fetch_page.py` through Bash) | Never. Does not open a file there even when given the path. Reads the posting checks and the research run of its own company only |
 | `job-change-company-collector` and the four dedicated collectors (`job-change-company-profile-collector`, `job-change-company-work-collector`, `job-change-company-pay-collector`, `job-change-company-risk-collector`) | Yes (WebSearch, WebFetch) | Never. Does not open a file there even when given the path. Reads the posting checks and the research run of its own company only |
-| The main session (the decision procedure, the matching step of the posting check, and the intake of the company research, which resolves the company slug) | Holds web tools but uses none while doing this work | May read and write |
+| The main session (the decision procedure, the application document procedure, the matching step of the posting check, and the intake of the company research, which resolves the company slug) | Holds web tools but uses none while doing this work | May read and write |
 
 Adding one web tool to a role is enough to make that role unable to receive personal information. When a role's `tools` changes, update this table and the role prompt in the same change.
 
@@ -72,4 +74,4 @@ On a harness that cannot launch a sub-agent (Codex), the main body reads the rol
 
 ## What a machine can check
 
-No mechanical lint for leaked personal information remains in this version: the two items it used to detect (the current employer's name and the current salary) are no longer recorded anywhere, so there is nothing to extract them from. The protection rests on what is passed before any material leaves the main session. A validator PASS is no evidence that the boundary was honoured.
+No mechanical lint for leaked personal information remains in this version: the two items it used to detect (the current employer's name and the current salary) are recorded in no file the skill builds, so there is nothing to extract them from. The protection rests on what is passed before any material leaves the main session. A validator PASS is no evidence that the boundary was honoured.
