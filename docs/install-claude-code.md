@@ -77,6 +77,7 @@ If exit code 0 is returned along with output showing `data_root` and the absolut
 4. Say 「アクメクラウドを調べて」 with a company name of your own and confirm that the company research starts without a question. The lead agent launches the four dedicated collectors in one message, `companies/{slug}/research/{YYYYMMDD}/collect/` receives `SQ1_web.jsonl` to `SQ4_web.jsonl`, and the run ends with `report.ja.md` in the run directory.
 5. With two posting checks, say 「2 社で迷っている」 and confirm that the decision procedure writes `career-private/decisions/{decision id}.json`.
 6. Paste a 自己PR of your own and say 「この求人に合わせて自己PRを書き換えて」; confirm that the application document procedure writes the original, the memo and the rewritten text under `career-private/documents/{posting id}/` and that `validate_document.py` PASSes.
+7. Say 「エピソードを整理したい」, choose the unit of the questions and answer them for one episode. Confirm that the episode procedure writes `career-private/episodes/e001.answers.md` and `career-private/episodes/e001.json`. Confirm that `validate_episode.py` PASSes.
 
 ## Common pitfalls
 

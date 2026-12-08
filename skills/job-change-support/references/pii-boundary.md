@@ -9,6 +9,7 @@ This is the canonical definition of the boundary that keeps the user's personal 
 | Company research (`procedure-company-research.md`) | What the lead and the collectors may receive, and that every file in the run directory under `companies/` is free of personal information |
 | Decision (`procedure-decision.md`) | Confirms that the comparison runs in the main session with no agent |
 | Application documents (`procedure-documents.md`) | Confirms that the rewrite runs in the main session with no agent, and that `documents/` holds the user's own text |
+| Episodes (`procedure-episodes.md`) | Confirms that the episode interview and the notes run in the main session with no agent. It also confirms that `episodes/` and `talks/` hold the user's own answers |
 
 The enumeration of targets, the exceptions and the permission for each role live here alone. The role prompts (`agents/*.md` and `skills/*/references/roles/*.md`) repeat the substance of the principle verbatim, because a role prompt travels alone to a sub-agent that may not open this file. When this file changes, update every role prompt in the same change.
 
@@ -18,7 +19,7 @@ Treat the following as personal information, and never use any of it for externa
 
 ### What the skills never record
 
-The name of the user's current employer and the user's current salary are never asked for, and no procedure writes them into a file of its own. The one place they can appear is application text the user wrote. That text is stored as given under `documents/`, where the main session alone reads it.
+The name of the user's current employer and the user's current salary are never asked for. The procedures keep them out of the files they create. They can appear in application text the user wrote and in the answers the user gives in an episode interview. Both are stored as given under `documents/` and under `episodes/` and `talks/`. The main session alone reads them there.
 
 ### Files under career-private/
 
@@ -31,6 +32,8 @@ Everything under `{DATA_ROOT}/career-private/` is personal information, both its
 | `matches/{posting id}.json` | Which conditions a posting meets, fails or leaves unknown for this user |
 | `decisions/{decision id}.json` | The candidates compared, the weights, the chosen option and the follow-up |
 | `documents/{posting id}/` | The user's own application text, the memo of the request and the rewritten text, which state the user's career |
+| `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` | The user's answers of an episode interview and their STAR record. Both state the user's career |
+| `talks/{posting id}/` | The criteria of a posting the user prepares for plus the episodes chosen for them and the notes built from those episodes |
 | Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, files directly under `documents/`) | The career record and the interview notes; left in place, never read by this version |
 
 A derived value stays inside the boundary of its source. A match result is derived from the conditions and is personal information even though the posting check it was derived from is not.
@@ -64,7 +67,7 @@ Whether a role may read under `career-private/` is decided by whether that role 
 | `job-change-posting-researcher` | Yes (WebSearch, WebFetch) | Never. Does not open a file there even when given the path. Reads no `job-search/` file and no other posting's directory |
 | `job-change-research-lead` | Yes (WebSearch, WebFetch, and `fetch_page.py` through Bash) | Never. Does not open a file there even when given the path. Reads the posting checks and the research run of its own company only |
 | `job-change-company-collector` and the four dedicated collectors (`job-change-company-profile-collector`, `job-change-company-work-collector`, `job-change-company-pay-collector`, `job-change-company-risk-collector`) | Yes (WebSearch, WebFetch) | Never. Does not open a file there even when given the path. Reads the posting checks and the research run of its own company only |
-| The main session (the decision procedure, the application document procedure, the matching step of the posting check, and the intake of the company research, which resolves the company slug) | Holds web tools but uses none while doing this work | May read and write |
+| The main session. It runs the decision procedure and the application document procedure and the episode procedure and the matching step of the posting check and the intake of the company research (the intake resolves the company slug) | Holds web tools but uses none while doing this work | May read and write |
 
 Adding one web tool to a role is enough to make that role unable to receive personal information. When a role's `tools` changes, update this table and the role prompt in the same change.
 

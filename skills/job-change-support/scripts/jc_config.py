@@ -51,6 +51,8 @@ PRIVATE_DIRS: dict[str, str] = {
     "matches": "matches",
     "decisions": "decisions",
     "documents": "documents",
+    "episodes": "episodes",
+    "talks": "talks",
 }
 PATH_KEYS = ("data_root", "private", "companies", "job_search", *PRIVATE_FILES, *PRIVATE_DIRS)
 

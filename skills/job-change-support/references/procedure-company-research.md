@@ -1,6 +1,6 @@
 # Company research procedure
 
-Turns one company into a sourced report. The report first says what the company is, which covers its business, history, group, sites and stated philosophy. It then covers four points to read before applying:
+Turns one company into a sourced report. The report first says what the company is. That covers its business, history, group and sites. It covers also the philosophy, the 行動指針 and the 求める人物像 it states. It then covers four points to read before applying:
 
 - the work in the posted role
 - overtime and pay as they are
@@ -118,7 +118,7 @@ The user decides whether to apply to {company name} for {job title, or "a role n
 
 ## Sub-questions
 
-- SQ1: What is {company name}? Cover what each business segment sells and how the group and the parent came about since the founding. Cover also its sites and employee count, and the philosophy it states.
+- SQ1: What is {company name}? Cover what each business segment sells and how the group and the parent came about since the founding. Cover also its sites and employee count, and the philosophy, the 行動指針 and the 求める人物像 it states.
 - SQ2: What is the work in the posted role like at {company name}? Cover what the unit sells and to whom, and the tasks of the role. Cover also how heavy the workload is and how often people leave.
 - SQ3: What do the official figures and the secondary sources say about overtime, pay, paid leave and tenure at {legal entity}?
 - SQ4: What are the latest results and risks of {legal entity}? The results cover the revenue and profit trend and the 自己資本比率. The risks cover 事業等のリスク, restructuring, 行政処分 and lawsuits, and an entry in the MHLW violation list.

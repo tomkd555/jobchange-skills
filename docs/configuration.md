@@ -47,7 +47,9 @@ If the file pointed to by `JOB_CHANGE_CONFIG` does not exist, that setting is ig
 │   ├─ company_index.json
 │   ├─ matches/{posting id}.json
 │   ├─ decisions/{decision id}.json
-│   └─ documents/{posting id}/  ← The original, the memo and the rewritten text of each application document section
+│   ├─ documents/{posting id}/  ← The original, the memo and the rewritten text of each application document section
+│   ├─ episodes/{episode id}.json, {episode id}.answers.md  ← The STAR record of each episode and the user's answers
+│   └─ talks/{posting id}/      ← The criteria of one posting, the episode chosen for each and the notes
 ├─ companies/{company slug}/postings/{posting id}/posting-check.json  ← Per-posting deliverables (non-personal information)
 ├─ job-search/{YYYYMMDD}-{slug}/job_search_results.json
 └─ export/flat.csv           ← export_flat.py writes every value here on request
@@ -73,7 +75,11 @@ python <installation location of the skills>/job-change-support/scripts/jc_confi
 
 This outputs, as JSON, the configuration settled by the search order and the absolute path for each data item. The exit code is 0 on success, 1 if a configuration was found but its content is invalid, and 2 if unconfigured.
 
-When only an individual path is needed, use `--path`. The keys are `data_root`, `private`, `companies`, `job_search`, `wishes`, `company_index`, `matches`, `decisions`, and `documents`.
+When only an individual path is needed, use `--path` with one of these keys:
+
+- `data_root`, `private`, `companies`, `job_search`
+- `wishes`, `company_index`
+- `matches`, `decisions`, `documents`, `episodes`, `talks`
 
 ```bash
 python .../jc_config.py --path wishes
