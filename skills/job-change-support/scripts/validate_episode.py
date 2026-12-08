@@ -1,0 +1,394 @@
+"""job-change-support: エピソードの記録（episodes/{エピソード ID}.json）とメモの機械的な（非LLM）検証ツール。
+
+標準ライブラリのみで、1 件のエピソードの記録を仕様と利用者の回答に照らして検査する。
+--notes を付けると、求人ごとのメモ（talks/{求人 ID}/{NN}-{エピソード ID}.md）も検査する。
+仕様の原本は references/episode-format.md である。
+
+回答と比べる項目は、validate_document.py と同じ 4 種類（数値、英字の言葉、カタカナの言葉、名称）である。
+記録の文字列にあって回答にない項目は ERROR とする。メモの数値で回答にないものは ERROR、
+メモの言葉と名称で回答にないものは、応募先の資料（--target）にあれば WARN、なければ ERROR とする。
+
+CLI:
+    python validate_episode.py <episode.json> --answers <answers.md>
+        [--notes <notes.md> [--target <応募先の資料> ...]] [--json]
+
+終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+import unicodedata
+from typing import Any, Iterator, Sequence
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from field_catalog import is_date  # noqa: E402
+from validate_company_index import ValidationResult  # noqa: E402
+from validate_document import Item, Source, extract, load_target, load_text  # noqa: E402
+
+KNOWN_SCHEMA_VERSIONS = ("1.0",)
+THEMES = ("success", "failure", "hardest", "requirement", "other")
+NULLABLE_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "lesson")
+NOTE_HEADINGS = ("SITUATION（状況）", "TASK（タスク）", "ACTION（アクション）", "RESULT（結果）", "学び")
+CRITERION_PREFIX = "応募先の評価基準:"
+_REQUIRED_HEADINGS = NOTE_HEADINGS[:4]
+_EPISODE_ID_RE = re.compile(r"^e[0-9]{3}$")
+_TITLE_RE = re.compile(r"^# \S")
+
+
+def _normalize(text: str) -> str:
+    return unicodedata.normalize("NFKC", text)
+
+
+def _is_nonempty_str(value: Any) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _is_text_or_null(value: Any) -> bool:
+    return value is None or _is_nonempty_str(value)
+
+
+def _check_object_list(
+    document: dict, key: str, rules: dict[str, str], result: ValidationResult, min_items: int
+) -> list[tuple[str, str]]:
+    """オブジェクトの配列 key を検査し、検査を通った文字列を (パス, 文字列) で返す。
+
+    rules はフィールド名から "text"（空白以外の文字を含む文字列）または "text_or_null" への対応である。
+    """
+    strings: list[tuple[str, str]] = []
+    items = document[key]
+    if not isinstance(items, list) or len(items) < min_items:
+        need = "1 件以上の配列" if min_items else "配列"
+        result.add_error(key, f"{key} は{need}で書く")
+        return strings
+    for i, item in enumerate(items):
+        path = f"{key}[{i}]"
+        if not isinstance(item, dict):
+            result.add_error(path, f"{key} の要素はオブジェクトで書く")
+            continue
+        for name, rule in rules.items():
+            value = item.get(name)
+            if name not in item:
+                result.add_error(f"{path}.{name}", f"{name} は必須である")
+            elif rule == "text" and not _is_nonempty_str(value):
+                result.add_error(f"{path}.{name}", f"{name} は空白以外の文字を含む文字列で書く")
+            elif rule == "text_or_null" and not _is_text_or_null(value):
+                result.add_error(f"{path}.{name}", f"{name} は空白以外の文字を含む文字列か null で書く")
+            elif value is not None:
+                strings.append((f"{path}.{name}", value))
+    return strings
+
+
+def _check_record(document: dict, stem: str | None, result: ValidationResult) -> list[tuple[str, str]]:
+    """記録のフィールドを検査し、回答と比べる文字列を (パス, 文字列) で返す。"""
+    required = ("schema_version", "episode_id", "recorded_at", "theme", "headline", *NULLABLE_FIELDS,
+                "actions", "confidential", "not_recalled")
+    missing = [key for key in required if key not in document]
+    for key in missing:
+        result.add_error(key, f"{key} は必須である")
+    present = set(required) - set(missing)
+    strings: list[tuple[str, str]] = []
+
+    if "schema_version" in present:
+        version = document["schema_version"]
+        if not isinstance(version, str):
+            result.add_error("schema_version", "schema_version は文字列で書く")
+        elif version not in KNOWN_SCHEMA_VERSIONS:
+            result.add_warning("schema_version", f"未知の schema_version である: {version}")
+
+    if "episode_id" in present:
+        episode_id = document["episode_id"]
+        if not isinstance(episode_id, str) or not _EPISODE_ID_RE.match(episode_id):
+            result.add_error("episode_id", "episode_id は e と 3 桁の数字で書く")
+        elif stem is not None and episode_id != stem:
+            result.add_error("episode_id", f"episode_id がファイル名と異なる: {episode_id}（ファイル名は {stem}.json）")
+
+    if "recorded_at" in present and not is_date(document["recorded_at"]):
+        result.add_error("recorded_at", "recorded_at は YYYY-MM-DD の実在する日付で書く")
+
+    if "theme" in present and document["theme"] not in THEMES:
+        result.add_error("theme", f"theme は {', '.join(THEMES)} のいずれかで書く")
+
+    if "headline" in present:
+        if _is_nonempty_str(document["headline"]):
+            strings.append(("headline", document["headline"]))
+        else:
+            result.add_error("headline", "headline は空白以外の文字を含む文字列で書く")
+
+    nulls: list[str] = []
+    for key in NULLABLE_FIELDS:
+        if key not in present:
+            continue
+        value = document[key]
+        if value is None:
+            nulls.append(key)
+        elif _is_nonempty_str(value):
+            strings.append((key, value))
+        else:
+            result.add_error(key, f"{key} は空白以外の文字を含む文字列か null で書く")
+
+    if "actions" in present:
+        strings += _check_object_list(document, "actions", {"did": "text", "reason": "text_or_null"}, result, 1)
+    if "confidential" in present:
+        strings += _check_object_list(
+            document, "confidential", {"item": "text", "say_instead": "text_or_null"}, result, 0
+        )
+
+    if "not_recalled" in present:
+        names = document["not_recalled"]
+        if not isinstance(names, list):
+            result.add_error("not_recalled", "not_recalled は配列で書く")
+            names = []
+        seen: set[str] = set()
+        for name in names:
+            if name not in NULLABLE_FIELDS:
+                result.add_error("not_recalled", f"null を許すフィールドの名前で書く: {name}")
+            elif name in seen:
+                result.add_error("not_recalled", f"名前が重複している: {name}")
+            elif name in present and document[name] is not None:
+                result.add_error("not_recalled", f"{name} は not_recalled にあるので null で書く")
+            else:
+                seen.add(name)
+        for key in nulls:
+            if key not in seen:
+                result.add_warning(key, f"{key} が null で、not_recalled にない。聞き取りでこの項目を尋ねる")
+    return strings
+
+
+def _missing_items(text: str, answers: Source) -> Iterator[Any]:
+    """text の各行から読み取った項目のうち、回答にないものを、同じ項目を 1 回ずつ返す。"""
+    seen: set[str] = set()
+    for line in _normalize(text).splitlines():
+        for item in extract(line):
+            key = item.text.casefold()
+            if key not in seen and not answers.has(item):
+                seen.add(key)
+                yield item
+
+
+def _lines(notes: str) -> list[str]:
+    """メモを LF で行に分ける。行番号は、ファイルを LF で数えた行の番号と同じである。"""
+    return notes.split("\n")
+
+
+def _is_heading(line: str) -> bool:
+    return line.strip().startswith("## ")
+
+
+def _notes_lines(notes: str) -> list[str]:
+    """回答と比べるメモの行を返す。行番号はファイルと同じである。
+
+    見出しの行と、最初の見出しより前にある最初の評価基準の行は空にし、表題は「# 」を除く。
+    """
+    lines: list[str] = []
+    title_done = criterion_done = in_body = False
+    for line in _lines(notes):
+        stripped = line.strip()
+        if not title_done and stripped:
+            title_done = True
+            if stripped.startswith("# "):
+                lines.append(stripped[2:])
+                continue
+        if _is_heading(line):
+            in_body = True
+            lines.append("")
+        elif not in_body and not criterion_done and _normalize(stripped).startswith(CRITERION_PREFIX):
+            criterion_done = True
+            lines.append("")
+        else:
+            lines.append(line)
+    return lines
+
+
+def _squeeze(text: str) -> str:
+    """NFKC で正規化して大文字と小文字をそろえ、空白、幅のない文字、強調の記号、数字の桁区切りのコンマを除く。"""
+    text = re.sub(r"[\s​-‍⁠﻿*_~`]+", "", _normalize(text).casefold())
+    return re.sub(r"(?<=[0-9]),(?=[0-9]{3})", "", text)
+
+
+def _figure(item: str) -> Item | None:
+    """社外で話せない項目が数値 1 つだけでできていれば、その数値を返す。"""
+    found = extract(_normalize(item))
+    if len(found) == 1 and found[0].kind == "数値" and _squeeze(found[0].text) == _squeeze(item):
+        return found[0]
+    return None
+
+
+def _text_pattern(item: str) -> re.Pattern[str]:
+    """数値以外の社外で話せない項目を探す正規表現。数字で始まる項目と終わる項目は、前後の数字と続けて読まない。"""
+    squeezed = _squeeze(item)
+    before = r"(?<![0-9.])" if squeezed[:1].isdigit() else ""
+    after = r"(?![0-9])" if squeezed[-1:].isdigit() else ""
+    return re.compile(before + re.escape(squeezed) + after)
+
+
+def _confidential_line(item: str, lines: list[str]) -> int | None:
+    """社外で話せない項目が最初に現れる行の番号を返す。見出しの行は読まない。
+
+    数値の項目は、回答との比較と同じく値と助数詞で比べ、どちらかに助数詞がなければ値だけで比べる。
+    ほかの項目は文字列で探し、次の行へ折り返された項目も見つける。
+    """
+    figure = _figure(item)
+    pattern = None if figure else _text_pattern(item)
+    body = ["" if _is_heading(line) else line for line in lines]
+    for number, line in enumerate(body, start=1):
+        if figure:
+            for found in extract(_normalize(line)):
+                if found.kind == "数値" and found.value == figure.value and (
+                    found.unit == figure.unit or not found.unit or not figure.unit
+                ):
+                    return number
+        elif pattern.search(_squeeze(line)):
+            return number
+        elif number < len(body) and pattern.search(_squeeze(line + body[number])) and not pattern.search(
+            _squeeze(body[number])
+        ):
+            return number
+    return None
+
+
+def _check_notes_form(notes: str, result: ValidationResult) -> None:
+    lines = _lines(notes)
+    first = next(((i, line) for i, line in enumerate(lines, start=1) if line.strip()), None)
+    if first is None:
+        result.add_error("--notes", "メモが空である")
+        return
+    if not _TITLE_RE.match(first[1]):
+        result.add_error(f"{first[0]} 行目", "メモの最初の行は「# {見出し}」の形で書く")
+
+    known = {_normalize(h): h for h in NOTE_HEADINGS}
+    order: list[tuple[str, int]] = []
+    counts: dict[str, int] = {}
+    current: str | None = None
+    for number, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if _is_heading(line):
+            name = known.get(_normalize(stripped[3:].strip()))
+            if name is None:
+                result.add_error(f"{number} 行目", f"見出し「{stripped[3:].strip()}」は固定の見出しにない")
+            else:
+                order.append((name, number))
+                counts.setdefault(name, 0)
+            current = name
+        elif current is not None and stripped:
+            counts[current] += 1
+    names = [name for name, _ in order]
+    if names not in (list(_REQUIRED_HEADINGS), list(NOTE_HEADINGS)):
+        # 順序を外れた最初の見出しの行を示す。見出しが足りないだけのときは、行を示せない。
+        wrong = next((n for i, (name, n) in enumerate(order) if i >= len(NOTE_HEADINGS) or name != NOTE_HEADINGS[i]), None)
+        result.add_error(
+            f"{wrong} 行目" if wrong else "--notes",
+            f"見出しは {'、'.join(_REQUIRED_HEADINGS)} の順に書き、学びを書く場合はその後に続ける",
+        )
+    warned: set[str] = set()
+    for name, number in order:
+        if name in _REQUIRED_HEADINGS and counts.get(name) == 0 and name not in warned:
+            warned.add(name)
+            result.add_warning(f"{number} 行目", f"見出し「{name}」の下に行がない")
+
+
+def _check_notes(
+    notes: str, answers: Source, targets: Sequence[str], confidential: list[str], result: ValidationResult
+) -> None:
+    _check_notes_form(notes, result)
+    target = Source("\n".join(targets))
+    seen: set[str] = set()
+    for number, line in enumerate(_notes_lines(notes), start=1):
+        for item in extract(_normalize(line)):
+            key = item.text.casefold()
+            if key in seen or answers.has(item):
+                continue
+            seen.add(key)
+            path = f"{number} 行目"
+            if item.kind != "数値" and target.has(item):
+                result.add_warning(path, f"{item.kind}「{item.text}」は応募先の資料にだけある。応募先について書く行で使う")
+            else:
+                result.add_error(path, f"{item.kind}「{item.text}」は回答に書かれていない")
+
+    lines = _lines(notes)
+    for item in confidential:
+        number = _confidential_line(item, lines)
+        if number is not None:
+            result.add_error(f"{number} 行目", f"「{item}」は社外で話せない項目である。代わりの言い方で書く")
+
+
+def validate(
+    document: Any,
+    answers: str,
+    stem: str | None = None,
+    notes: str | None = None,
+    targets: Sequence[str] = (),
+) -> ValidationResult:
+    """エピソードの記録を回答に照らして検査する。notes を渡すと、メモも検査する。
+
+    stem は記録のファイル名から .json を除いたもので、None のときは episode_id との比較を省く。
+    """
+    result = ValidationResult()
+    if not isinstance(document, dict):
+        result.add_error("$", "ルートはオブジェクトで書く")
+        return result
+    if not answers.strip():
+        result.add_error("--answers", "回答のファイルが空である")
+        return result
+    source = Source(answers)
+    for path, text in _check_record(document, stem, result):
+        for item in _missing_items(text, source):
+            result.add_error(path, f"{item.kind}「{item.text}」は回答に書かれていない")
+    if notes is not None:
+        raw = document.get("confidential")
+        confidential = [
+            c["item"] for c in (raw if isinstance(raw, list) else [])
+            if isinstance(c, dict) and _is_nonempty_str(c.get("item"))
+        ]
+        _check_notes(notes, source, targets, confidential, result)
+    return result
+
+
+def format_report(result: ValidationResult, path: str) -> str:
+    lines = [f"検証対象: {path}"]
+    lines += result.errors + result.warnings
+    lines.append(f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="エピソードの記録を、利用者の回答に照らして検証する。--notes でメモも検証する")
+    parser.add_argument("path", help="エピソードの記録 episodes/{エピソード ID}.json")
+    parser.add_argument("--answers", required=True, help="回答のファイル episodes/{エピソード ID}.answers.md")
+    parser.add_argument("--notes", help="求人ごとのメモ talks/{求人 ID}/{NN}-{エピソード ID}.md")
+    parser.add_argument(
+        "--target", action="append", default=[], help="応募先の資料（posting-check.json、report.md）。--notes と使い、複数回指定できる"
+    )
+    parser.add_argument("--json", action="store_true", help="結果を JSON で出力する")
+    args = parser.parse_args(argv)
+    result = ValidationResult()
+    if args.target and not args.notes:
+        result.add_error("--target", "--target は --notes と一緒に指定する")
+    else:
+        try:
+            document = json.loads(load_text(args.path))
+        except (OSError, ValueError) as e:
+            result.add_error("$", f"記録を JSON として読めない: {e}")
+        else:
+            try:
+                answers = load_text(args.answers)
+                notes = load_text(args.notes) if args.notes else None
+                targets = [load_target(p) for p in args.target]
+            except (OSError, ValueError) as e:
+                result.add_error("$", f"ファイルを読めない: {e}")
+            else:
+                stem = os.path.splitext(os.path.basename(args.path))[0]
+                result = validate(document, answers, stem, notes, targets)
+    if args.json:
+        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+    else:
+        print(format_report(result, args.path))
+    return 0 if result.ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
