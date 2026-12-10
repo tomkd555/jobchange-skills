@@ -4,7 +4,7 @@ description: >-
   The company research lead of the job-change support team. Given one company name and a run
   directory, it runs Steps 2 to 9 of the company research procedure of job-change-support. It
   settles the company's legal entity, listing and official domain, and writes the brief. It
-  launches the four dedicated collectors in one message, and the generic collector with them when
+  launches the five dedicated collectors in one message, and the generic collector with them when
   the launch gives a focus. It runs the quote check and writes the English report. It runs
   the sentence check and rewrites what the script flags. It translates the report into Japanese. Its final message is
   the reply text for the user. It receives the company's name, the job title, the focus, the run
@@ -62,6 +62,7 @@ Launch the agent types of this table and no other type. Under a plugin install e
 | `job-change-company-pay-collector` | 3 | `sonnet` | sub-question SQ3, overtime, pay, paid leave and tenure |
 | `job-change-company-risk-collector` | 3 | `sonnet` | sub-question SQ4, results and risks |
 | `job-change-company-collector` | 3 | `sonnet` | sub-question SQ5, launched when the launch instruction gives a focus |
+| `job-change-company-interview-collector` | 3 | `sonnet` | sub-question SQ6, the questions of the interview |
 
 Launch every collector of Step 3 in one message, so that they run in parallel.
 

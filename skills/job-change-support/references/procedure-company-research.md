@@ -1,10 +1,11 @@
 # Company research procedure
 
-Turns one company into a sourced report. The report first says what the company is. That covers its business, history, group and sites. It covers also the philosophy, the 行動指針 and the 求める人物像 it states. It then covers four points to read before applying:
+Turns one company into a sourced report. The report first says what the company is. That covers its business, history, group and sites. It covers also the philosophy, the 行動指針 and the 求める人物像 it states. It then covers five points to read before applying:
 
 - the work in the posted role
 - overtime and pay as they are
 - the latest results and risks
+- the questions its interviews ask, as its own pages and interview reports state them
 - the points to verify in the interview
 
 The procedure follows research-team, with parallel collectors on a fixed tool budget and one writer. It is specialised to one company, so the sub-questions are fixed and the sources are graded A to D by `references/evidence-grading.md`. Scripts do the verification that research-team gives to agents. They check each quote against its cached page and each sentence against the passages it cites. The scripts are under `scripts/research_team/`.
@@ -84,7 +85,7 @@ The harness delivers each agent's completion twice, first as its report and then
 
 1. Identify the company: a name, a posting id, or a posting check already on disk. Resolve the slug through "Company slug resolution" in SKILL.md.
 2. Collect the local materials, which are every `{DATA_ROOT}/companies/{slug}/postings/*/posting-check.json`. Take `legal_entity_name` and `job_title` from the latest one. When there is none, write `unknown` for both and go on without a question.
-3. Take a focus from the request's own words (「特に残業を」「海外展開を」) and leave it as `none` when the request has no such words. A focus becomes SQ5, and a run without one has four sub-questions.
+3. Take a focus from the request's own words (「特に残業を」「海外展開を」) and leave it as `none` when the request has no such words. A focus becomes SQ5. SQ6, on the interview, is part of every run, so a run without a focus has five sub-questions.
 4. Get the as-of date with Bash and create `{RUN}`. Then launch the lead as the section How to start describes.
 
 ### Step 2 Identity and brief
@@ -123,6 +124,7 @@ The user decides whether to apply to {company name} for {job title, or "a role n
 - SQ3: What do the official figures and the secondary sources say about overtime, pay, paid leave and tenure at {legal entity}?
 - SQ4: What are the latest results and risks of {legal entity}? The results cover the revenue and profit trend and the 自己資本比率. The risks cover 事業等のリスク, restructuring, 行政処分 and lawsuits, and an entry in the MHLW violation list.
 - SQ5: {the user's focus, when given}
+- SQ6: What do the selection interviews of {company name} ask? Cover the selection steps and the points that the company's own pages say its interviews look at. Cover also the questions that interview reports on review sites state for mid-career hiring, with the stage, the job and the date of each report.
 
 ## Hypotheses
 
@@ -140,7 +142,7 @@ The user decides whether to apply to {company name} for {job title, or "a role n
 
 ### Step 3 Collect
 
-Launch the four dedicated collectors in one message with `model: sonnet`, and launch the generic collector in the same message when SQ5 exists. The collectors then run in parallel.
+Launch the five dedicated collectors in one message with `model: sonnet`, and launch the generic collector in the same message when SQ5 exists. The collectors then run in parallel.
 
 | Sub-question | Agent |
 |---|---|
@@ -149,6 +151,7 @@ Launch the four dedicated collectors in one message with `model: sonnet`, and la
 | SQ3, overtime, pay, paid leave and tenure | `job-change-company-pay-collector` |
 | SQ4, results and risks | `job-change-company-risk-collector` |
 | SQ5, the user's focus | `job-change-company-collector` |
+| SQ6, the questions of the interview | `job-change-company-interview-collector` |
 
 Every collector gets this launch prompt, with the values of the brief's Identity section. A dedicated collector has its sub-question, its tool budget and its output paths in its own definition.
 
@@ -194,7 +197,7 @@ As of {YYYY-MM-DD}. Legal entity: {legal entity}. Job title: {job title}.
 
 ## Answer
 
-{One sentence on what the company is, then 3-6 sentences on the four points, each fact with its ids [E3]. Then "Points to verify in the interview:" and a list derived from the gaps and the disagreements, with no ids.}
+{One sentence on what the company is, then 3-6 sentences on the work, overtime and pay, results and risks, and the questions of the interview, each fact with its ids [E3]. Then "Points to verify in the interview:" and a list derived from the gaps and the disagreements, with no ids.}
 
 ## Findings
 
@@ -205,6 +208,8 @@ As of {YYYY-MM-DD}. Legal entity: {legal entity}. Job title: {job title}.
 ### Overtime, pay and leave
 
 ### Results and risks
+
+### Questions asked in the interview
 
 ### {The user's focus, when SQ5 exists}
 
@@ -226,6 +231,7 @@ Rules for the text:
 - Write every date as `YYYY-MM-DD` or `YYYY-MM` and every count in Arabic digits, so the translation carries the same numbers.
 - Write each figure with the digits of the passage. Rounding a figure and converting its unit are the two changes allowed, as in 7,234,567円 written as 7.2 million yen. A count or a difference that the report works out itself stays out of a cited sentence.
 - In a sentence that rests on C or D items alone, state the publisher or call the source reviews, and give the response count in digits. Close the sentence with the limit, using the word bias or self-selected.
+- Under Questions asked in the interview, a question from interview reports is stated as reported, with the number of reports, their date range and the limit, and never as what the company will ask. The selection steps and the points the company's pages state are quotations from the company.
 
 ### Step 6 Verify
 
@@ -255,7 +261,7 @@ Translate `report.md` in one pass with the Write tool into `{RUN}/draft.ja.md`: 
 
 Write the reply text in Japanese, from `report.ja.md` alone, conclusion first. The lead returns this text as its final message, and the main session relays it.
 
-1. **結論:** the Answer's sentences on what the company is and on the four points, with their ids.
+1. **結論:** the Answer's sentences on what the company is and on the work, overtime and pay, results and risks, and the questions of the interview, with their ids.
 2. **面接で確かめる点:** the list from the Answer.
 3. **異論と限界:** the opposing evidence and the gaps, in up to five lines.
 4. **検証:** the sentences checked and the flags left, from the last run of `verify_claims.py`. Add one line on the grades used, with the count of cited items per grade from `sources.md`.
@@ -273,6 +279,7 @@ Never state whether the user should apply. Put a step that was skipped, or an ag
 | `job-change-company-pay-collector` | `references/roles/company-pay-collector.md` | sonnet |
 | `job-change-company-risk-collector` | `references/roles/company-risk-collector.md` | sonnet |
 | `job-change-company-collector` | `references/roles/company-collector.md` | sonnet |
+| `job-change-company-interview-collector` | `references/roles/company-interview-collector.md` | sonnet |
 
 The lead writes the brief and the report and rewrites what the script flags, so it runs on opus. A collector searches within a budget and `check.py` checks each item it writes, so it runs on sonnet. The form of an agent's name under a plugin install and the procedure without sub-agents are in `references/role-execution.md`.
 
@@ -305,4 +312,4 @@ All are under `{SCRIPTS}`, which is `scripts/research_team/`. `verify_claims.py`
 | `references/company-index-format.md` | The slug | Step 1 |
 | `references/posting-check-format.md` | `legal_entity_name`, `job_title` and the figures the collectors read as local material | Step 1 |
 | `references/roles/research-lead.md` | The role prompt of the lead | How to start |
-| `references/roles/company-profile-collector.md`, `company-work-collector.md`, `company-pay-collector.md`, `company-risk-collector.md`, `company-collector.md` | The role prompts of the collectors | Step 3 |
+| `references/roles/company-profile-collector.md`, `company-work-collector.md`, `company-pay-collector.md`, `company-risk-collector.md`, `company-interview-collector.md`, `company-collector.md` | The role prompts of the collectors | Step 3 |

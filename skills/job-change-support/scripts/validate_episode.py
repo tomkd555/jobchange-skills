@@ -4,6 +4,9 @@
 --notes を付けると、求人ごとのメモ（talks/{求人 ID}/{NN}-{エピソード ID}.md）も検査する。
 仕様の原本は references/episode-format.md である。
 
+schema 1.1 の記録は、行動ごとの深掘りの層（basis、obstacle）と別の観点（angles）を必須とする。
+schema 1.0 の記録にこれらがなければ WARN とし、聞き取りで尋ねるよう促す。
+
 回答と比べる項目は、validate_document.py と同じ 4 種類（数値、英字の言葉、カタカナの言葉、名称）である。
 記録の文字列にあって回答にない項目は ERROR とする。メモの数値で回答にないものは ERROR、
 メモの言葉と名称で回答にないものは、応募先の資料（--target）にあれば WARN、なければ ERROR とする。
@@ -30,12 +33,17 @@ from field_catalog import is_date  # noqa: E402
 from validate_company_index import ValidationResult  # noqa: E402
 from validate_document import Item, Source, extract, load_target, load_text  # noqa: E402
 
-KNOWN_SCHEMA_VERSIONS = ("1.0",)
+KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1")
 THEMES = ("success", "failure", "hardest", "requirement", "other")
 NULLABLE_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "lesson")
-NOTE_HEADINGS = ("SITUATION（状況）", "TASK（タスク）", "ACTION（アクション）", "RESULT（結果）", "学び")
+ANGLES = ("others", "alternatives", "second_scene")
+LAYER_FIELDS = ("basis", "obstacle")
+NOTE_HEADINGS = (
+    "SITUATION（状況）", "TASK（タスク）", "ACTION（アクション）", "RESULT（結果）", "学び", "深掘り", "別の観点"
+)
 CRITERION_PREFIX = "応募先の評価基準:"
 _REQUIRED_HEADINGS = NOTE_HEADINGS[:4]
+_OPTIONAL_HEADINGS = NOTE_HEADINGS[4:]
 _EPISODE_ID_RE = re.compile(r"^e[0-9]{3}$")
 _TITLE_RE = re.compile(r"^# \S")
 
@@ -80,6 +88,63 @@ def _check_object_list(
                 result.add_error(f"{path}.{name}", f"{name} は空白以外の文字を含む文字列か null で書く")
             elif value is not None:
                 strings.append((f"{path}.{name}", value))
+    return strings
+
+
+def _check_old_layers(actions: Any, result: ValidationResult) -> list[tuple[str, str]]:
+    """schema 1.0 の行動にある深掘りの層だけを検査し、回答と比べる文字列を返す。"""
+    strings: list[tuple[str, str]] = []
+    if not isinstance(actions, list):
+        return strings
+    for i, item in enumerate(actions):
+        if not isinstance(item, dict):
+            continue
+        for name in LAYER_FIELDS:
+            if name not in item:
+                continue
+            value = item[name]
+            if not _is_text_or_null(value):
+                result.add_error(f"actions[{i}].{name}", f"{name} は空白以外の文字を含む文字列か null で書く")
+            elif value is not None:
+                strings.append((f"actions[{i}].{name}", value))
+    return strings
+
+
+def _lacks_deep_dive(document: dict) -> bool:
+    """深掘りの層か別の観点が記録にないとき True を返す。"""
+    if "angles" not in document:
+        return True
+    actions = document.get("actions")
+    if not isinstance(actions, list):
+        return False
+    return any(isinstance(a, dict) and any(name not in a for name in LAYER_FIELDS) for a in actions)
+
+
+def _check_angles(angles: Any, result: ValidationResult) -> list[tuple[str, str]]:
+    """別の観点（angles）を検査し、回答と比べる文字列を返す。"""
+    strings: list[tuple[str, str]] = []
+    if not isinstance(angles, list) or not 2 <= len(angles) <= 3:
+        result.add_error("angles", "angles は 2〜3 件の配列で書く")
+        return strings
+    seen: set[str] = set()
+    for i, item in enumerate(angles):
+        path = f"angles[{i}]"
+        if not isinstance(item, dict):
+            result.add_error(path, "angles の要素はオブジェクトで書く")
+            continue
+        angle = item.get("angle")
+        if angle not in ANGLES:
+            result.add_error(f"{path}.angle", f"angle は {', '.join(ANGLES)} のいずれかで書く")
+        elif angle in seen:
+            result.add_error(f"{path}.angle", f"angle が重複している: {angle}")
+        else:
+            seen.add(angle)
+        if "answer" not in item:
+            result.add_error(f"{path}.answer", "answer は必須である")
+        elif not _is_text_or_null(item["answer"]):
+            result.add_error(f"{path}.answer", "answer は空白以外の文字を含む文字列か null で書く")
+        elif item["answer"] is not None:
+            strings.append((f"{path}.answer", item["answer"]))
     return strings
 
 
@@ -131,8 +196,24 @@ def _check_record(document: dict, stem: str | None, result: ValidationResult) ->
         else:
             result.add_error(key, f"{key} は空白以外の文字を含む文字列か null で書く")
 
+    version = document.get("schema_version")
+    deep = version != "1.0"
     if "actions" in present:
-        strings += _check_object_list(document, "actions", {"did": "text", "reason": "text_or_null"}, result, 1)
+        rules = {"did": "text", "reason": "text_or_null"}
+        if deep:
+            rules.update({name: "text_or_null" for name in LAYER_FIELDS})
+        strings += _check_object_list(document, "actions", rules, result, 1)
+        if not deep:
+            strings += _check_old_layers(document["actions"], result)
+    if "angles" in document:
+        strings += _check_angles(document["angles"], result)
+    elif deep:
+        result.add_error("angles", "angles は必須である")
+    if not deep and _lacks_deep_dive(document):
+        result.add_warning(
+            "schema_version",
+            "schema 1.0 の記録で、深掘りの層（basis、obstacle）か別の観点（angles）がない。聞き取りで尋ねて schema 1.1 で書く",
+        )
     if "confidential" in present:
         strings += _check_object_list(
             document, "confidential", {"item": "text", "say_instead": "text_or_null"}, result, 0
@@ -251,6 +332,26 @@ def _confidential_line(item: str, lines: list[str]) -> int | None:
     return None
 
 
+def _first_out_of_order(order: list[tuple[str, int]]) -> int | None:
+    """見出しの順序が正しければ None を返す。誤りがあれば順序を外れた最初の見出しの行番号を返し、
+    見出しが足りないだけのときは 0 を返す。
+
+    正しい順序は、必須の 4 つの見出しがこの順に並び、その後に任意の見出しが固定の順で 0 個以上続くものである。
+    """
+    for i, (name, number) in enumerate(order[: len(_REQUIRED_HEADINGS)]):
+        if name != _REQUIRED_HEADINGS[i]:
+            return number
+    if len(order) < len(_REQUIRED_HEADINGS):
+        return 0
+    last = -1
+    for name, number in order[len(_REQUIRED_HEADINGS):]:
+        index = _OPTIONAL_HEADINGS.index(name) if name in _OPTIONAL_HEADINGS else -1
+        if index <= last:
+            return number
+        last = index
+    return None
+
+
 def _check_notes_form(notes: str, result: ValidationResult) -> None:
     lines = _lines(notes)
     first = next(((i, line) for i, line in enumerate(lines, start=1) if line.strip()), None)
@@ -276,13 +377,12 @@ def _check_notes_form(notes: str, result: ValidationResult) -> None:
             current = name
         elif current is not None and stripped:
             counts[current] += 1
-    names = [name for name, _ in order]
-    if names not in (list(_REQUIRED_HEADINGS), list(NOTE_HEADINGS)):
-        # 順序を外れた最初の見出しの行を示す。見出しが足りないだけのときは、行を示せない。
-        wrong = next((n for i, (name, n) in enumerate(order) if i >= len(NOTE_HEADINGS) or name != NOTE_HEADINGS[i]), None)
+    wrong = _first_out_of_order(order)
+    if wrong is not None:
         result.add_error(
             f"{wrong} 行目" if wrong else "--notes",
-            f"見出しは {'、'.join(_REQUIRED_HEADINGS)} の順に書き、学びを書く場合はその後に続ける",
+            f"見出しは {'、'.join(_REQUIRED_HEADINGS)} の順に書き、"
+            f"{'、'.join(_OPTIONAL_HEADINGS)} を書く場合はその後にこの順で続ける",
         )
     warned: set[str] = set()
     for name, number in order:
