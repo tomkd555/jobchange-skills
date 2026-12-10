@@ -2,13 +2,13 @@
 name: job-change-company-collector
 description: >-
   The company research collector of the job-change support team for a sub-question given at
-  launch. The company research procedure uses it for the user's focus, which the four dedicated
+  launch. The company research procedure uses it for the user's focus, which the five dedicated
   collectors leave out. It searches the public web within the tool budget of its assignment. It
   caches each page with fetch_page.py and copies a verbatim quote from the cached page. It writes
   evidence items and a search log as JSONL to the paths of its assignment and lints them with
   check.py. It receives the company's identity and the posting checks under companies/, and never
   reads anything under career-private/. Launched from Step 3 of the company research procedure of
-  job-change-support, in the same message as the four dedicated collectors. It returns facts, and
+  job-change-support, in the same message as the five dedicated collectors. It returns facts, and
   the launcher draws every conclusion.
 tools: Read, Write, Glob, Grep, Bash, WebSearch, WebFetch, ToolSearch
 model: sonnet
