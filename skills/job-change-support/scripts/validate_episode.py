@@ -6,14 +6,20 @@
 
 schema 1.1 の記録は、行動ごとの深掘りの層（basis、obstacle）と別の観点（angles）を必須とする。
 schema 1.0 の記録にこれらがなければ WARN とし、聞き取りで尋ねるよう促す。
+schema 1.2 の記録は、1.1 の必須の項目に加えて、書類から確認した項目（career_entry、from_document）を必須とする。
+1.0 と 1.1 の記録は、この 2 つの項目がなくても通る。
 
 回答と比べる項目は、validate_document.py と同じ 4 種類（数値、英字の言葉、カタカナの言葉、名称）である。
 記録の文字列にあって回答にない項目は ERROR とする。メモの数値で回答にないものは ERROR、
 メモの言葉と名称で回答にないものは、応募先の資料（--target）にあれば WARN、なければ ERROR とする。
 
+回答の「> {書類名}: {引用}」の行は、書類の文を引用した行である（書き方は references/episode-format.md）。
+引用は、NFKC で正規化し空白、改行、幅のない文字を無視して、--source の書類のどれかにあるかを調べる。
+引用の行は回答の一部なので、その中の項目は記録とメモとの比較で回答にあるものとして扱う。
+
 CLI:
     python validate_episode.py <episode.json> --answers <answers.md>
-        [--notes <notes.md> [--target <応募先の資料> ...]] [--json]
+        [--source <書類> ...] [--notes <notes.md> [--target <応募先の資料> ...]] [--json]
 
 終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
 """
@@ -31,9 +37,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from field_catalog import is_date  # noqa: E402
 from validate_company_index import ValidationResult  # noqa: E402
-from validate_document import Item, Source, extract, load_target, load_text  # noqa: E402
+from validate_document import (  # noqa: E402
+    Item, Source, extract, load_target, load_text, quote_in_source, split_lines,
+)
 
-KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1")
+KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2")
 THEMES = ("success", "failure", "hardest", "requirement", "other")
 NULLABLE_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "lesson")
 ANGLES = ("others", "alternatives", "second_scene")
@@ -44,7 +52,10 @@ NOTE_HEADINGS = (
 CRITERION_PREFIX = "応募先の評価基準:"
 _REQUIRED_HEADINGS = NOTE_HEADINGS[:4]
 _OPTIONAL_HEADINGS = NOTE_HEADINGS[4:]
+DOCUMENT_NAMES = ("履歴書", "職務経歴書", "経歴の箇条書き")
 _EPISODE_ID_RE = re.compile(r"^e[0-9]{3}$")
+_ENTRY_ID_RE = re.compile(r"^c[0-9]{2}$")
+_QUOTE_LINE_RE = re.compile(rf"^>\s*({'|'.join(DOCUMENT_NAMES)})\s*:\s*(.+)$")
 _TITLE_RE = re.compile(r"^# \S")
 
 
@@ -237,7 +248,70 @@ def _check_record(document: dict, stem: str | None, result: ValidationResult) ->
         for key in nulls:
             if key not in seen:
                 result.add_warning(key, f"{key} が null で、not_recalled にない。聞き取りでこの項目を尋ねる")
+
+    if document.get("schema_version") == "1.2":
+        _check_v12_fields(document, result)
     return strings
+
+
+def _check_v12_fields(document: dict, result: ValidationResult) -> None:
+    """バージョン 1.2 で加わった career_entry と from_document を検査する。"""
+    for key in ("career_entry", "from_document"):
+        if key not in document:
+            result.add_error(key, f"{key} は必須である")
+    if "career_entry" in document:
+        entry = document["career_entry"]
+        if entry is not None and (not isinstance(entry, str) or not _ENTRY_ID_RE.match(entry)):
+            result.add_error("career_entry", "career_entry は c と 2 桁の数字か null で書く")
+    if "from_document" not in document:
+        return
+    names = document["from_document"]
+    if not isinstance(names, list):
+        result.add_error("from_document", "from_document は配列で書く")
+        return
+    seen: set[str] = set()
+    for name in names:
+        if name not in NULLABLE_FIELDS:
+            result.add_error("from_document", f"null を許すフィールドの名前で書く: {name}")
+        elif name in seen:
+            result.add_error("from_document", f"名前が重複している: {name}")
+        elif not _is_nonempty_str(document.get(name)):
+            result.add_error("from_document", f"{name} は from_document にあるので文字列で書く")
+        else:
+            seen.add(name)
+
+
+def _quotations(answers: str) -> list[tuple[int, str]]:
+    """回答の引用の行を (行番号, 引用) で返す。
+
+    引用の行は、NFKC で正規化した行が「> {書類名}: {引用}」の形のものである。「>」の後の空白はなくてよい。
+    段落の中のどこにあってもよい。形に合わない「>」で始まる行は、利用者の回答の文として扱う。
+    行番号は LF で数える。
+    """
+    found: list[tuple[int, str]] = []
+    for number, line in enumerate(split_lines(answers), start=1):
+        match = _QUOTE_LINE_RE.match(_normalize(line))
+        if match:
+            found.append((number, match.group(2).strip()))
+    return found
+
+
+def _check_quotations(
+    answers: str, sources: Sequence[str], from_document: Any, result: ValidationResult
+) -> None:
+    """回答の引用が --source の書類にあるかを検査する。"""
+    quotations = _quotations(answers)
+    named = isinstance(from_document, list) and bool(from_document)
+    if not quotations:
+        if named:
+            result.add_error("from_document", "from_document に名前があるが、回答に引用の行がない")
+        return
+    if not sources:
+        result.add_error("--source", "回答に引用の行があるので、--source で書類を指定する")
+        return
+    for number, quote in quotations:
+        if not any(quote_in_source(quote, text) for text in sources):
+            result.add_error(f"{number} 行目", f"引用が --source のどの書類にもない: {quote}")
 
 
 def _missing_items(text: str, answers: Source) -> Iterator[Any]:
@@ -422,10 +496,12 @@ def validate(
     stem: str | None = None,
     notes: str | None = None,
     targets: Sequence[str] = (),
+    sources: Sequence[str] = (),
 ) -> ValidationResult:
     """エピソードの記録を回答に照らして検査する。notes を渡すと、メモも検査する。
 
     stem は記録のファイル名から .json を除いたもので、None のときは episode_id との比較を省く。
+    sources は回答の引用の照合先にする書類の本文で、回答に引用の行があるときに必要である。
     """
     result = ValidationResult()
     if not isinstance(document, dict):
@@ -435,6 +511,8 @@ def validate(
         result.add_error("--answers", "回答のファイルが空である")
         return result
     source = Source(answers)
+    from_document = document.get("from_document") if document.get("schema_version") == "1.2" else None
+    _check_quotations(answers, sources, from_document, result)
     for path, text in _check_record(document, stem, result):
         for item in _missing_items(text, source):
             result.add_error(path, f"{item.kind}「{item.text}」は回答に書かれていない")
@@ -456,9 +534,18 @@ def format_report(result: ValidationResult, path: str) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
     parser = argparse.ArgumentParser(description="エピソードの記録を、利用者の回答に照らして検証する。--notes でメモも検証する")
     parser.add_argument("path", help="エピソードの記録 episodes/{エピソード ID}.json")
     parser.add_argument("--answers", required=True, help="回答のファイル episodes/{エピソード ID}.answers.md")
+    parser.add_argument(
+        "--source", action="append", default=[],
+        help="回答の引用の行と比べる書類。career/sources/ の .md ファイルで、以前の版を含む。回答に引用の行があるとき指定し、複数回指定できる",
+    )
     parser.add_argument("--notes", help="求人ごとのメモ talks/{求人 ID}/{NN}-{エピソード ID}.md")
     parser.add_argument(
         "--target", action="append", default=[], help="応募先の資料（posting-check.json、report.md）。--notes と使い、複数回指定できる"
@@ -478,11 +565,12 @@ def main(argv: list[str] | None = None) -> int:
                 answers = load_text(args.answers)
                 notes = load_text(args.notes) if args.notes else None
                 targets = [load_target(p) for p in args.target]
+                sources = [load_text(p) for p in args.source]
             except (OSError, ValueError) as e:
                 result.add_error("$", f"ファイルを読めない: {e}")
             else:
                 stem = os.path.splitext(os.path.basename(args.path))[0]
-                result = validate(document, answers, stem, notes, targets)
+                result = validate(document, answers, stem, notes, targets, sources)
     if args.json:
         print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
     else:

@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "built_at": "2026-12-12",
+  "sources": ["resume", "cv"],
+  "entries": [
+    {
+      "entry_id": "c01",
+      "label": {"quote": "予約管理サービスの運用", "source": "cv"},
+      "period": {"quote": "2024 年 4 月から 9 月", "source": "cv"},
+      "statements": [
+        {"field": "other", "quote": "ううう株式会社（2018 年 4 月から現在）", "source": "cv"},
+        {"field": "other", "quote": "2018 年 4 月 ううう株式会社 入社", "source": "resume"},
+        {"field": "period", "quote": "2024 年 4 月 予約管理サービスの運用チームへ配属", "source": "resume"},
+        {"field": "situation", "quote": "AWS 上の予約管理サービスをインフラ担当 4 名で運用", "source": "cv"},
+        {"field": "role", "quote": "夜間対応の当番の取りまとめと、自動化の設計と実装を担当", "source": "cv"},
+        {"field": "result", "quote": "夜間の呼び出しを月 12 件から 3 件に削減", "source": "cv"}
+      ]
+    },
+    {
+      "entry_id": "c02",
+      "label": {"quote": "社内ポータルの改修", "source": "cv"},
+      "period": {"quote": "2022 年 4 月から 2023 年 3 月", "source": "cv"},
+      "statements": [
+        {"field": "role", "quote": "申請画面の改修を担当し", "source": "cv"},
+        {"field": "result", "quote": "入力項目を 20 件から 8 件に整理", "source": "cv"}
+      ]
+    }
+  ],
+  "outside": {"resume": [1, 2, 3, 4, 7]}
+}

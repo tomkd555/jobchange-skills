@@ -11,7 +11,8 @@ description: >-
   The decision compares two to five postings or offers with swing weighting and records the
   decision. The application document procedure rewrites the user's own 自己PR and 職務要約 for one
   posting, and a script reports each figure and each name that the user's text lacks. The episode
-  procedure interviews the user, asks every action of a work episode down four layers and the
+  procedure reads the user's 履歴書 and 職務経歴書, interviews the user from them, asks every
+  action of a work episode down four layers and the
   whole episode from other angles, and stores it in STAR order. For one posting it fits the
   episodes to the criteria, writes notes of about 90 seconds, links the questions that the
   company's interviews ask to the criteria and runs a mock interview without any rating. The
@@ -49,7 +50,7 @@ Each procedure is a file under `references/` and uses only this skill's own file
 3. **Every fact carries a source URL and a grade.** The grade is A (official), B (reliable secondary), C (review sites), D (hearsay); the canonical definition is `references/evidence-grading.md`. The posting check uses grade A sources only. The company research uses A to D, and a sentence resting on C or D names its source, its response count and its bias.
 4. **Personal information never leaves the main session.** Every agent of the plugin has web tools, and the permission table of `references/pii-boundary.md` lists them. An agent receives the anonymised condition sheet, or the company name, the posting text and the files under `companies/`. It never receives a path or a value under `career-private/`. The canonical definition is `references/pii-boundary.md`.
 5. **The user's data is JSON with one field catalog.** Four files share the field ids, value shape and enumerations of `references/field-catalog.md`: `wishes.json`, `posting-check.json`, `matches/{posting id}.json` and the decision records. `scripts/export_flat.py` writes them to one CSV.
-6. **The skill never requests the current employer's name or the current salary.** Both stay out of every file the procedures build. The user's own application text and the answers of an episode interview are stored as given. They may state either.
+6. **The skill never requests the current employer's name or the current salary.** Both stay out of every file the procedures build, with one exception: the career map, which quotes the user's documents word for word. The user's own application text and the answers of an episode interview are stored as given. The 履歴書 and the 職務経歴書 the user hands over are stored as given as well. They may state either.
 7. **One question per AskUserQuestion call.** Every question to the user goes out alone. The check in `references/question-protocol.md` comes first (known answers, state, earlier answers, options). Figures and sentences to correct are asked in a plain message. The episode interview puts its questions in plain messages. The person interviewed chooses one per message or five blocks (`references/procedure-episodes.md`).
 
 ## Out of scope
@@ -96,6 +97,11 @@ Tell the user the path of the configuration file that was created, and continue.
 | `career-private/matches/{posting id}.json` | The match of one posting against the conditions, and its unknown fields. Specification `references/matches-format.md` | posting check (main session) |
 | `career-private/decisions/{decision id}.json` | One comparison and its outcome. Specification `references/decision-format.md` | decision |
 | `career-private/documents/{posting id}/` | The original text, the memo and the rewritten text of each application document section. Layout in `references/procedure-documents.md` | application documents (main session) |
+| `career-private/career/sources/resume.md` | The text of the user's 履歴書, unchanged | episodes (main session) |
+| `career-private/career/sources/cv.md` | The text of the user's 職務経歴書, unchanged | episodes (main session) |
+| `career-private/career/sources/chronology.md` | The user's chronology in bullet points, and each addition or correction to the career map, as the user wrote it | episodes (main session) |
+| `career-private/career/sources/{name}.{YYYYMMDD}.md` | An earlier version of a document, kept so that quotations confirmed from it still resolve | episodes (main session) |
+| `career-private/career/map.json` | The career map with one entry per job or project, each string a quotation of a source. Specification `references/career-map-format.md` | episodes (main session) |
 | `career-private/episodes/{episode id}.answers.md` | The user's answers of one episode interview, unchanged | episodes (main session) |
 | `career-private/episodes/{episode id}.json` | The STAR record of one episode. Specification `references/episode-format.md` | episodes (main session) |
 | `career-private/talks/{posting id}/` | The criteria of one posting with the episode chosen for each (`index.md`), one notes file per criterion, the question table (`questions.md`) and the mock interviews (`mock/`). Layout in `references/procedure-episodes.md` | episodes (main session) |
@@ -127,7 +133,7 @@ On FAIL, repair the list with the user following "Repairing a broken list" in `r
 | Rewrite application text for a posting | `references/procedure-documents.md` | 「この求人に合わせて自己PRを書き換えて」「職務要約を応募先に合わせて直して」「履歴書の自己PRをこの会社向けにして」 |
 | Organise work episodes in STAR form, fit them to one posting, list the questions of its interviews, or run a mock interview | `references/procedure-episodes.md` | 「エピソードを整理したい」「経験の棚卸しをしたい」「成功体験を STAR で整理して」「アクメクラウドの面接に向けてエピソードを合わせて」「アクメクラウドの面接で聞かれる質問を調べて」「アクメクラウドの模擬面接をして」 |
 
-A request about a company with a posting at hand goes to the posting check first. The company research then adds secondary sources and a verified report on top of it. A company name with no posting goes to the company research. It starts without a question and hands the run to the research lead. A request to rewrite application text goes to the application document procedure. It runs the posting check first when the posting has none. A request about episodes or STAR or a review of past work goes to the episode procedure. It goes to Part 1 when the request lacks a posting. It goes to Parts 2 and 3 when the request gives a posting or a company. A request for the questions of a company's interviews goes to Part 4, and a request for a mock interview goes to Part 5. When the request fits none of these, give the recommended order in one line. Search first, then check the postings the user wants to consider. Research the companies that remain and compare them. For each posting the user applies to, rewrite the application text and prepare the episode notes. The episode interview can run at any point, before any posting exists. Read the procedure file and follow it with `{DATA_ROOT}` resolved. Start the reply with the conclusion itself, and include only sections that have content.
+A request about a company with a posting at hand goes to the posting check first. The company research then adds secondary sources and a verified report on top of it. A company name with no posting goes to the company research. It starts without a question and hands the run to the research lead. A request to rewrite application text goes to the application document procedure. It runs the posting check first when the posting has none. A request about episodes or STAR or a review of past work goes to the episode procedure. It goes to Part 1 when the request lacks a posting. A request that hands over a 履歴書 or a 職務経歴書 for episodes goes to Part 1, which builds the career map first. It goes to Parts 2 and 3 when the request gives a posting or a company. A request for the questions of a company's interviews goes to Part 4, and a request for a mock interview goes to Part 5. When the request fits none of these, give the recommended order in one line. Search first, then check the postings the user wants to consider. Research the companies that remain and compare them. For each posting the user applies to, rewrite the application text and prepare the episode notes. The episode interview can run at any point, before any posting exists. Read the procedure file and follow it with `{DATA_ROOT}` resolved. Start the reply with the conclusion itself, and include only sections that have content.
 
 ## Harness without sub-agents
 
@@ -148,8 +154,10 @@ On a harness that cannot launch sub-agents (Codex), the procedure reads the role
 | `scripts/validate_matches.py` | Posting check. Exit 0 PASS, 1 FAIL |
 | `scripts/validate_decision.py` | Decision. `--fill` computes the derived values. Exit 0 PASS, 1 FAIL |
 | `scripts/validate_document.py` | Application documents. `{rewritten} --original {original} [--memo {memo}] [--target {file} ...]` reports the figures and names the user's text lacks. Exit 0 PASS, 1 FAIL |
-| `scripts/validate_episode.py` | Episodes. `{record} --answers {answers} [--notes {notes} [--target {file} ...]]` reports each figure and name that the user's answers lack. Exit 0 PASS, 1 FAIL |
+| `scripts/validate_episode.py` | Episodes. `{record} --answers {answers} [--notes {notes} [--target {file} ...]] [--source {file} ...]` reports each figure and name that the user's answers lack. Exit 0 PASS, 1 FAIL |
 | `scripts/check_mock.py` | Episodes, mock interview. `{mock} --answers {answers} [--answers ...] [--target {file} ...]` lists each figure and name of the user's mock answers that every answers file lacks. Exit 0 none, 1 listed, 2 unreadable |
+| `scripts/docx_text.py` | Episodes. `{file.docx} --out {text file}` writes the text of a Word file, one line per paragraph or table row. Exit 0 success, 1 for a file that is no Word document |
+| `scripts/validate_career_map.py` | Episodes. `{map.json} --source {file} [--source {file} ...] [--json]` checks that every quote of the career map occurs in its source and lists what the map leaves out. Exit 0 PASS, 1 FAIL |
 | `scripts/research_team/*.py` | Company research. `verify_claims.py`, and copies of research-team's `triage_sources.py`, `fetch_page.py`, `check.py` and `report_check.py` (`NOTICE-research-team.md` beside them). The usage table is in `references/procedure-company-research.md` |
 
 Unit tests: `cd {SKILL_DIR} && python -m unittest discover -s scripts/tests`. Fictitious examples are under `assets/`.
@@ -165,6 +173,7 @@ Unit tests: `cd {SKILL_DIR} && python -m unittest discover -s scripts/tests`. Fi
 | `references/evidence-grading.md` | Grades A to D and how to word a claim on each |
 | `references/role-execution.md` | Running a role without sub-agents |
 | `references/question-protocol.md` | One question per AskUserQuestion call, the tool's constraints, the check before asking, contradictory answers |
+| `references/career-map-format.md` | The career map `career/map.json` and the checks of `validate_career_map.py` |
 | `references/episode-format.md` | The episode record, the answers file, the notes file, the question table, the mock interview file and the checks of `validate_episode.py` and `check_mock.py` |
 | `references/interview-questions.md` | The questions that mid-career interviews in Japan ask, with their intents and stages, and the questions left out of the practice |
 | `references/procedure-job-search.md`, `references/procedure-posting-check.md`, `references/procedure-company-research.md`, `references/procedure-decision.md`, `references/procedure-documents.md`, `references/procedure-episodes.md` | The procedure files. Each lists the references it reads |

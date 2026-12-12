@@ -48,6 +48,7 @@ If the file pointed to by `JOB_CHANGE_CONFIG` does not exist, that setting is ig
 │   ├─ matches/{posting id}.json
 │   ├─ decisions/{decision id}.json
 │   ├─ documents/{posting id}/  ← The original, the memo and the rewritten text of each application document section
+│   ├─ career/sources/, career/map.json  ← The 履歴書 and 職務経歴書 the user handed over, the chronology and the career map built from them
 │   ├─ episodes/{episode id}.json, {episode id}.answers.md  ← The STAR record of each episode and the user's answers
 │   └─ talks/{posting id}/      ← The criteria of one posting, the episode chosen for each and the notes
 ├─ companies/{company slug}/postings/{posting id}/posting-check.json  ← Per-posting deliverables (non-personal information)
@@ -79,7 +80,7 @@ When only an individual path is needed, use `--path` with one of these keys:
 
 - `data_root`, `private`, `companies`, `job_search`
 - `wishes`, `company_index`
-- `matches`, `decisions`, `documents`, `episodes`, `talks`
+- `matches`, `decisions`, `documents`, `career`, `episodes`, `talks`
 
 ```bash
 python .../jc_config.py --path wishes
