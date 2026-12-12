@@ -10,7 +10,7 @@ The record lies outside `references/field-catalog.md`, and `scripts/export_flat.
 
 ```json
 {
-  "schema_version": "1.1",
+  "schema_version": "1.2",
   "episode_id": "e001",
   "recorded_at": "2026-12-09",
   "theme": "success",
@@ -38,7 +38,9 @@ The record lies outside `references/field-catalog.md`, and `scripts/export_flat.
     {"angle": "second_scene", "answer": null}
   ],
   "confidential": [{"item": "アクメ請求", "say_instead": "社内の請求システム"}],
-  "not_recalled": ["success_measure"]
+  "not_recalled": ["success_measure"],
+  "career_entry": "c01",
+  "from_document": ["period", "result"]
 }
 ```
 
@@ -48,7 +50,7 @@ The fields below are required. The strings are Japanese in the user's wording.
 
 | Field | Rule |
 |---|---|
-| `schema_version` | `"1.1"`. `"1.0"` is the earlier version, which lacks `basis`, `obstacle` and `angles`. Another value is WARN |
+| `schema_version` | `"1.2"`. `"1.1"` lacks `career_entry` and `from_document`. `"1.0"` lacks these and `basis`, `obstacle` and `angles`. Both earlier versions stay known. Another value is WARN |
 | `episode_id` | `e` plus three digits, equal to the file name without `.json` |
 | `recorded_at` | A real date `YYYY-MM-DD` |
 | `theme` | One of the themes below: what the lead question of the episode interview asked for |
@@ -65,6 +67,10 @@ The fields below are required. The strings are Japanese in the user's wording.
 | `angles` | Array of two or three angle elements, each angle once. Required from schema 1.1 |
 | `confidential` | Array of confidential elements. Empty when the user says nothing has to be withheld |
 | `not_recalled` | Array of names of nullable fields, each name once. Each named field is `null` |
+| `career_entry` | Version 1.2. `c` plus two digits, the `entry_id` of the row of the career map (`references/career-map-format.md`) the event belongs to, or `null` for an event outside the map |
+| `from_document` | Version 1.2. Array of names of nullable fields, each name once: the fields whose value the user confirmed from a quoted sentence of a document. Each named field holds text |
+
+A record of version 1.0 or 1.1 passes without `career_entry` and `from_document`. A record of version 1.2 holds both, besides every field version 1.1 requires.
 
 The nullable fields:
 
@@ -119,6 +125,14 @@ A layer is `null` when the user answered 覚えていない or the answer added 
 ## The answers file
 
 `{episode id}.answers.md` holds the user's answers of one episode interview, one answer per paragraph in the order given. The wording, the figures and the symbols stay as the user wrote them. The question text is left out. A theme the user wrote through Other is the first paragraph. A correction and an item the user adds later, including a fact the user confirms after a mock interview, are appended as new paragraphs.
+
+A line that holds a sentence of a document that a reminder displayed and the user confirmed is a quotation line:
+
+```markdown
+> 職務経歴書: 夜間の呼び出しを月 12 件から 3 件に削減
+```
+
+A quotation line is any line of the answers file that matches `> {履歴書 | 職務経歴書 | 経歴の箇条書き}: {quote}` after NFKC. It can stand alone, in a paragraph of quotation lines, or in a paragraph that also holds reply lines. The space after `>` can be missing. The name is that of the document the sentence comes from: 履歴書 for `resume`, 職務経歴書 for `cv` and 経歴の箇条書き for `chronology`. The user's reply follows as the next paragraph. A sentence the user rejected is left out, and a partly confirmed sentence is cut to the confirmed part. A line that opens with `>` and lacks this form is the user's own text, in every schema version. A quotation is part of the answers file, so its figures and names count as answers when the record and the notes are compared. Lines are counted by LF.
 
 The answers file is the log of facts. The record is its index in STAR order. The record is complete and follows the order of events. The emphasis for one employer is chosen in the notes.
 
@@ -217,12 +231,14 @@ Every line of the user's answers starts with `>`, and no other line does. A line
 ## Validation (validate_episode.py)
 
 ```
-python validate_episode.py <episode.json> --answers <answers.md> [--notes <notes.md> [--target <file> ...]] [--json]
+python validate_episode.py <episode.json> --answers <answers.md> [--notes <notes.md> [--target <file> ...]] [--source <file> ...] [--json]
 ```
 
 Exit code 0 is PASS (WARN alone counts as PASS), 1 is FAIL.
 
 The script compares four kinds of items with the answers: figures, words in Latin letters, katakana words and names. It reads them as `scripts/validate_document.py` does, and the section Validation of `references/procedure-documents.md` defines each kind. Kanji and hiragana wording, the order of the sentences and the 文体 are free. The record and the notes can therefore turn spoken answers into written sentences.
+
+`--source` is repeatable. Each file is a document of `{DATA_ROOT}/career-private/career/sources/`. The script looks for each quotation of the answers file in these files, after NFKC and with spaces, line breaks and zero-width characters ignored. A quotation must occur in one file as a whole, at an occurrence whose ends do not cut a number: it does not start with a digit that follows a digit, `.` or `,` in the file, and it does not end with a digit that a digit, or `.` or `,` and a digit, follows. One clean occurrence is enough.
 
 `--target` is optional and repeatable, and it belongs to `--notes`. A file ending in `.json` is read as the strings it holds. Any other file is read as text. With no `--target`, the notes are compared with the answers alone.
 
@@ -230,10 +246,14 @@ ERROR:
 
 - the record fails to parse as JSON, or the root is a value other than an object
 - a field is missing or breaks its rule in the tables above
-- (schema 1.1) `angles`, or `basis` or `obstacle` of an action, is missing
+- (schema 1.1 and later) `angles`, or `basis` or `obstacle` of an action, is missing
 - `angles` holds fewer than two or more than three elements, or one angle twice
 - `episode_id` differs from the file name without `.json`
 - a field named in `not_recalled` holds text
+- `schema_version` is `"1.2"` and `career_entry` or `from_document` is missing or breaks its rule
+- a quotation line of the answers file holds a quote absent from every `--source` file
+- the answers file holds a quotation line and no `--source` is given, or a `--source` file cannot be read
+- (schema 1.2) `from_document` names a field and the answers file holds no quotation line
 - the answers file is empty or cannot be read
 - a string of the record holds a figure or a Latin word or a katakana word or a name that the answers lack (the message gives the field path)
 - `--target` is given without `--notes`, or a `--target` file cannot be read

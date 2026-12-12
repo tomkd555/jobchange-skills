@@ -1,0 +1,48 @@
+{
+  "schema_version": "1.2",
+  "episode_id": "e002",
+  "recorded_at": "2026-12-12",
+  "theme": "success",
+  "headline": "申請画面の入力項目を 20 件から 8 件に減らした",
+  "period": "2022 年 4 月から 2023 年 3 月",
+  "situation": "社内ポータルの申請画面について、入力が多いという声があった",
+  "role": "申請画面の改修を担当した",
+  "task": "入力にかかる時間を短くする",
+  "success_measure": null,
+  "constraints": null,
+  "actions": [
+    {
+      "did": "利用者の問い合わせを集計し、入力されない項目を洗い出した",
+      "reason": "使われない項目から削れば、画面が短くなると考えた",
+      "basis": "問い合わせの記録と、利用者が途中でやめた画面の履歴",
+      "obstacle": "履歴の取り方が画面ごとに違い、項目を数えにくかった。一覧を作ってそろえた"
+    }
+  ],
+  "result": "入力項目を 20 件から 8 件に整理した",
+  "lesson": "利用者の声を先に集めると、直す項目を決めやすい",
+  "angles": [
+    {
+      "angle": "others",
+      "answer": "上司から、ほかの画面にも同じ進め方を使ってほしいと言われた"
+    },
+    {
+      "angle": "alternatives",
+      "answer": "画面を作り直す方法もあったが、期間が足りないので選ばなかった"
+    },
+    {
+      "angle": "second_scene",
+      "answer": null
+    }
+  ],
+  "confidential": [],
+  "not_recalled": [
+    "success_measure",
+    "constraints"
+  ],
+  "career_entry": "c02",
+  "from_document": [
+    "period",
+    "role",
+    "result"
+  ]
+}

@@ -13,7 +13,7 @@ The procedure runs in the main session only, with no agent. No web tool therefor
 
 | Part | Input | Output |
 |---|---|---|
-| 1 Episode interview | The user's answers | `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` |
+| 1 Episode interview | The user's 履歴書 and 職務経歴書 or chronology, and the user's answers | `career/map.json`, `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` |
 | 2 Criteria of one posting | `posting-check.json`, the newest research report, criteria the request states | The criteria table of the reply and of `talks/{posting id}/index.md` |
 | 3 Notes for one posting | One stored episode and one criterion it answers | `talks/{posting id}/{NN}-{episode id}.md` |
 | 4 Questions of one posting | `index.md`, the interview questions of the company research, `references/interview-questions.md` | `talks/{posting id}/questions.md` |
@@ -23,14 +23,14 @@ Part 1 runs alone when the request comes without a posting, and the stored episo
 
 ## Principles
 
-1. **The user's answers are the only source of an episode's facts.** The record and the notes take each period, figure, role, name and result from the answers file. A question states only the figures and names that the user has already said. Every fact in the answers file therefore comes from the user's own memory.
+1. **The user's words are the only source of an episode's facts.** They are the answers of the episode interview and the sentences of the user's own documents that the user confirmed for the episode. The record and the notes take each period, figure, role, name and result from the answers file. A value inferred beyond those words is asked as a question. A question states only the figures and names that the user has already said or that a document the user handed over holds, quoted word for word. Every fact in the answers file therefore comes from the user's own memory or the user's own documents.
 2. **One full record, and the emphasis chosen per employer.** The answers file is the log of facts. The record is its index in STAR order, complete and in the order of events. The emphasis for one employer is chosen in Part 3, for one criterion at a time. The Hello Work pamphlet says the content to stress differs by the company applied to [hellowork]. Preparation helps through knowing the criteria the employer assesses [atic-2009, atic-2014].
 3. **Parts 2 to 5 read stored files.** Their inputs are the answers files, the records, the posting check, the research run and the question catalog. The conversation of Part 1 is left out. They therefore give the same result in a new session. Part 5 adds the answers the user speaks in it.
-4. **Scripts check the result.** `scripts/validate_episode.py` reports every figure and name of a record or a notes file that the answers lack. `scripts/check_mock.py` reports every figure and name of the user's mock answers that the answers lack. The check of these files is these two scripts alone.
+4. **Scripts check the result.** `scripts/validate_episode.py` reports every figure and name of a record or a notes file that the answers lack. `scripts/check_mock.py` reports every figure and name of the user's mock answers that the answers lack. `scripts/validate_career_map.py` compares each quote of the career map with its source. The check of these files is these three scripts alone.
 5. **The procedure prepares material and asks questions, and the user speaks.** Amazon advises against memorizing STAR answers [amazon-3tips]. Employers treat generated answers during an interview as grounds for disqualification [itpro]. The notes are lines to speak from, prepared before the interview. In the mock interview the user answers aloud without the notes.
 6. **No rating.** No reply of this procedure rates an episode or an answer. It gives no score, no grade, no judgement of good or bad, no prediction of the outcome and no model answer. The review of a mock interview states what the records and the answers show. The user chooses the episode for each criterion, and the procedure quotes the sentences that show a criterion and proposes an order.
 7. **Every question of the company has a source.** A question of Part 4 comes from the company's own pages, from interview reports on review sites or from the catalog of `references/interview-questions.md`, and the table names its source. A question that no source states is never added. The questions of Parts 1 and 5 have the fixed wording of this file.
-8. **The answers are stored as the user gave them.** An employer name or a salary is never asked for. The user's own answers may state either, and the files under `episodes/` and `talks/` keep them unchanged. These files stay in the main session.
+8. **The answers are stored as the user gave them.** An employer name or a salary is never asked for. The user's own answers may state either, and the files under `career/`, `episodes/` and `talks/` keep them unchanged. These files stay in the main session.
 
 ## Data layout
 
@@ -38,7 +38,12 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 
 | Path | Contents | Written by |
 |---|---|---|
-| `career-private/episodes/{episode id}.answers.md` | The user's answers of one episode interview, unchanged, one answer per paragraph, in the order given. The question text is left out | main session |
+| `career-private/career/sources/resume.md` | The text of the 履歴書 the user handed over, unchanged | main session |
+| `career-private/career/sources/cv.md` | The text of the 職務経歴書, unchanged | main session |
+| `career-private/career/sources/chronology.md` | The user's chronology in bullet points, and each addition or correction to the map, appended as the user wrote it | main session |
+| `career-private/career/sources/{name}.{YYYYMMDD}.md` | An earlier version of a document, kept so that quotations confirmed from it still resolve | main session |
+| `career-private/career/map.json` | The career map. Specification `references/career-map-format.md` | main session |
+| `career-private/episodes/{episode id}.answers.md` | The user's answers of one episode interview, unchanged, one answer per paragraph, in the order given. A line of the form `> {書類名}: {quote}` quotes a sentence of a document that the user confirmed. The question text is left out | main session |
 | `career-private/episodes/{episode id}.json` | The STAR record of the episode. Specification `references/episode-format.md` | main session |
 | `career-private/talks/{posting id}/index.md` | The criteria of one posting with their sources, and the episode chosen for each | main session |
 | `career-private/talks/{posting id}/{NN}-{episode id}.md` | The notes of one episode for one criterion of that posting | main session |
@@ -50,13 +55,15 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 
 `{episode id}` is `e` plus three digits, the next free number in `episodes/`. `{NN}` is the two-digit row number of the criterion in `index.md`. One episode can answer several criteria, each from its own angle [amazon-8]. Each criterion therefore has its own notes file. `{n}` is the next free number of the mock interviews of that date.
 
-In the commands below, `{EP}` = `{DATA_ROOT}/career-private/episodes` and `{TALK}` = `{DATA_ROOT}/career-private/talks/{posting id}`. `{POSTING}` = `{DATA_ROOT}/companies/{slug}/postings/{posting id}`, and `{RUN}` = the newest research run of the company.
+The inputs of Step 0 are pasted text, `.txt`, `.md` and `.docx` files. `scripts/docx_text.py` turns a `.docx` file into text. A `.pdf` file gets a reply that requests the Word file or the pasted text. The folder `career/` is personal information, read and written by the main session alone. The documents may state the current employer and the salary. They are stored as given. The procedure requests neither.
+
+In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career`, `{EP}` = `{DATA_ROOT}/career-private/episodes` and `{TALK}` = `{DATA_ROOT}/career-private/talks/{posting id}`. `{POSTING}` = `{DATA_ROOT}/companies/{slug}/postings/{posting id}`, and `{RUN}` = the newest research run of the company.
 
 ## Part 1 Episode interview
 
-The questions of the episode interview are plain messages. AskUserQuestion carries the three choices: the theme, the unit of the questions and whether to record another episode. Each answer is appended to `{episode id}.answers.md` when it arrives, as the user wrote it.
+The questions of the episode interview are plain messages. AskUserQuestion carries five choices: whether documents exist, the map row, the theme, the unit of the questions and whether to record another episode. Each answer is appended to `{episode id}.answers.md` when it arrives, as the user wrote it.
 
-Before Step 1, look in `{EP}` for an answers file that has no record beside it. When one exists, continue that episode. Ask Step 1 again and read the answers. The interview goes on at the first field they leave open. A paragraph that fits several fields, such as a 覚えていない after a block, leaves all of them open. Those fields are asked again.
+Step 0 runs when `{CAREER}/map.json` is absent and when the user hands over a new document. Before Step 1, look in `{EP}` for an answers file that has no record beside it. When one exists, continue that episode. Ask Step 1 again and read the answers. The interview goes on at the first field they leave open. A paragraph that fits several fields, such as a 覚えていない after a block, leaves all of them open. Those fields are asked again.
 
 ### Single form and block form
 
@@ -65,7 +72,7 @@ The person interviewed chooses the unit of the questions in Step 1b.
 - **Single form.** Each message holds one question, as `references/question-protocol.md` prescribes for an answer in free text. Steps 5 to 10 walk the table below one row at a time.
 - **Block form.** Steps 5 to 10 go out as five messages. Each message gives its block name and lists the single questions of the block as numbered lines.
 
-Steps 2 to 4 and Steps 11 to 13 are the same in both forms.
+Steps 0 to 4 and Steps 11 to 13 are the same in both forms. The reminders and the cue lines of Steps 5 to 8 follow the form: see "Reminders and cue lines" below.
 
 | Block | Field | Single question |
 |---|---|---|
@@ -136,30 +143,67 @@ The cognitive interview's instruction to take the perspective of other people is
 
 | Step | What the main session does | Fixed wording |
 |---|---|---|
-| 1 Theme | Without a posting: one AskUserQuestion, with the themes that have no stored episode first. A theme the user writes through Other is recorded as `other`. Its wording goes into the answers file as the first answer. With a criterion from Part 2: the theme is `requirement`, and this question is skipped | 成功した仕事／失敗から学んだ仕事／最も難しかった仕事 |
+| 0a Documents | Runs when `{CAREER}/map.json` is absent and when the user hands over a new document. One AskUserQuestion | 書類を渡す／書類なしで始める |
+| 0b Intake | With documents: one plain message asks for them. Each text is stored unchanged under `{CAREER}/sources/` as `resume.md` and `cv.md`. When the user hands over a new version of a document that `{CAREER}/sources/` already holds, the stored file is renamed to `{name}.{YYYYMMDD}.md` first (the date of the rename; a second rename on one day adds `-2`), the new text is stored as `{name}.md`, and the map is rebuilt from the current files `resume.md`, `cv.md` and `chronology.md`. A stored answers file keeps quotations of the earlier wording, and the earlier file lets `validate_episode.py` still find them. Without documents: one plain message asks for the chronology, stored as `chronology.md` | 履歴書と職務経歴書のファイルのパスを教えてください。本文を貼り付けても構いません。Word（.docx）、テキスト、Markdown を読めます。／これまでの仕事を、時期と担当した業務や案件ごとに、古い順に箇条書きで教えてください。 |
+| 0c Map | Writes `{CAREER}/map.json` by `references/career-map-format.md`: one entry per job or project, every string a quotation. Takes periods from the 履歴書 where the 職務経歴書 lacks them. A rebuilt map keeps the `entry_id` of every row it already had, and a new row takes the next free number, so that the `career_entry` of each stored record keeps its row. Runs `validate_career_map.py`. Each WARN line goes into an entry or into `outside` | |
+| 0d Check | Shows the map as a table (No., 時期, 所属・案件, 書類の記述, 記録済みのエピソード), lists under it by headline each stored record that has no `career_entry` (schema 1.0 or 1.1), and asks in a plain message. Each addition and correction is appended to `chronology.md`. A line of a document that the user corrected goes into `outside`, and the entry quotes the correction from `chronology`. Then the map is rebuilt and validated | この一覧に載っていない仕事はありますか。違うところも教えてください。なければ「なし」と答えてください。 |
+| 1 Entry and theme | One AskUserQuestion offers up to 3 map rows, rows with no episode first, and ほかの仕事を表示する while rows remain. When the map holds one row, the question offers that row and the option 「一覧にない仕事を記録する」, since the tool needs two options (`references/question-protocol.md`). Other and that option take an event outside the map (`career_entry` `null`). With a criterion from Part 2, the rows whose quoted sentences show the criterion come first, by the rule of Part 2 Step 4. Then the theme: without a posting, one AskUserQuestion with the themes that have no stored episode first. A theme the user writes through Other is recorded as `other`. Its wording goes into the answers file as the first answer. With a criterion from Part 2: the theme is `requirement`, and the theme question is skipped | Map row: どの仕事の出来事を記録しますか？ Theme: 成功した仕事／失敗から学んだ仕事／最も難しかった仕事 |
 | 1b Unit | One AskUserQuestion at the first episode of a session. Later episodes keep the answer | 1 問ずつ答える／5 つのまとまりで答える |
-| 2 Briefing | One message before the lead question | 1 つの出来事について順に伺います。ご自身がしたことは「私は」で話してください。覚えていない点は「覚えていない」と答えてください。 |
-| 3 Lead question | Asks for the top case of the theme, one event, with time to recall and concrete cues | The table of lead questions below |
+| 2 Briefing | One message before the lead question. After the three existing sentences it adds one that applies to the reminders | 1 つの出来事について順に伺います。ご自身がしたことは「私は」で話してください。覚えていない点は「覚えていない」と答えてください。書類の記述を示した質問には、この出来事に当てはまるかどうかを答えてください。 |
+| 3 Lead question | Asks for the top case of the theme inside the chosen row, one event, with time to recall and concrete cues | The table of lead questions below |
+| 3 Recall aid | When the user cannot name an event: one message, then the lead question again [jobcard] | その時期の 1 日の流れを、順に教えてください。 |
 | 4 First account | Headline and scenes, received with no question in between | その出来事に見出しを 1 行で付けてください。続けて、主な場面を 3〜5 個、起きた順に挙げてください。 |
-| 5 Context | Period and team, then the user's own role | The rows of 状況と役割 |
-| 6 Task | Goal, success measure, constraints | The rows of 目標と制約 |
-| 7 Actions | Each scene in order, down the four layers: the action with its words and thoughts, the reason for the choice, what the user looked at to decide, and what went worst and how the user dealt with it | The rows of 行動と理由 |
-| 8 Result | The change and its figures | The row of `result` |
+| 5 Context | Period and team, then the user's own role. For each statement of the chosen row whose `field` is the field at hand, the reminder goes out in place of the single question | The rows of 状況と役割; the reminder below |
+| 6 Task | Goal, success measure, constraints. Statements of the chosen row get the reminder. The single question of a field without a statement opens with one cue line | The rows of 目標と制約; the reminder and the cue line below |
+| 7 Actions | Each scene in order, down the four layers: the action with its words and thoughts, the reason for the choice, what the user looked at to decide, and what went worst and how the user dealt with it. The first question of the first scene opens with one cue line | The rows of 行動と理由; the cue line below |
+| 8 Result | The change and its figures. Statements of the chosen row get the reminder | The row of `result`; the reminder below |
 | 9 Lesson | What the user learned and what the user changes next time | The row of `lesson` |
 | 10 Angles | The three angles, in the order of the table | The rows of 別の観点 |
 | 11 Confidential items | Names, amounts and unreleased matters, with the wording to use in their place | ここまでの話に、社外で話せない社名、金額、未公表の内容はありますか。ある場合は、その言葉と、代わりに使う言い方を教えてください。 |
-| 12 Record | Writes the record and runs the validator. Shows the record and requests corrections | 違うところだけ教えてください。 |
-| 13 Next | One AskUserQuestion: another theme or the end | 別のエピソードを記録する／終了する |
+| 12 Record | Writes the record, version 1.2, and runs the validator with `--source` for every `.md` file under `{CAREER}/sources/`, the dated earlier versions included. Shows the record, with the mark after each field in `from_document`, and requests corrections | 違うところだけ教えてください。／（書類の記述を確認） |
+| 13 Next | The reply shows the map with the episode of each row. One AskUserQuestion: another episode or the end | 別のエピソードを記録する／終了する |
 
-Lead questions of Step 3. Each one ends with the same second sentence: 案件、相手、時期を手がかりに、時間をかけて思い出してください。
+Lead questions of Step 3. Each one ends with the same second sentence: 案件、相手、時期を手がかりに、時間をかけて思い出してください。 With a chosen map row, the first sentence names the row. An event outside the map keeps the first sentence of the column on the left.
 
-| Theme | First sentence |
+| Theme | First sentence | First sentence with a chosen map row |
+|---|---|---|
+| `success` | これまでの仕事で、最も成果が大きかった出来事を 1 つ挙げてください。 | {時期} の「{所属・案件}」の仕事のうち、最も成果が大きかった出来事を 1 つ挙げてください。 |
+| `failure` | これまでの仕事で、失敗から最も多くを学んだ出来事を 1 つ挙げてください。 | {時期} の「{所属・案件}」の仕事のうち、失敗から最も多くを学んだ出来事を 1 つ挙げてください。 |
+| `hardest` | これまでの仕事で、最も難しかった出来事を 1 つ挙げてください。 | {時期} の「{所属・案件}」の仕事のうち、最も難しかった出来事を 1 つ挙げてください。 |
+| `requirement` | 応募先の評価基準「{criterion}」に最も近い仕事のうち、成果が最も大きかった出来事を 1 つ挙げてください。 | {時期} の「{所属・案件}」の仕事のうち、応募先の評価基準「{criterion}」に最も近く、成果が最も大きかった出来事を 1 つ挙げてください。 |
+| `other` | {the user's theme} の仕事のうち、成果が最も大きかった出来事を 1 つ挙げてください。 | {時期} の「{所属・案件}」の仕事のうち、{the user's theme} の仕事で、成果が最も大きかった出来事を 1 つ挙げてください。 |
+
+`{時期}` is the `period` quote of the row, and `{所属・案件}` is its `label` quote. A row whose `period` is `null` drops 「{時期} の」 from the sentence.
+
+Reminders and cue lines of Steps 5 to 8. `{書類名}` is 履歴書 for the source `resume`, 職務経歴書 for `cv` and 経歴の箇条書き for `chronology`. The `period` quote of the chosen row counts as a statement with the `field` `period`. An event outside the map has no row, and Steps 5 to 8 then use the single questions alone.
+
+- **Reminder.** For each statement of the chosen row whose `field` is the field at hand, the reminder goes out in place of the single question. It reads 「{書類名}には「{quote}」とあります。この出来事でも、そのとおりですか。違う点があれば教えてください。」 A reply that leaves the field open is followed by the single question. The same holds for the other field of a single question that covers two fields, such as `period` and `situation`. The user's reply confirms the sentence, or corrects it. The confirmed sentence, or its confirmed part, is appended to the answers file as a quotation line `> {書類名}: {quote}`, before the reply. A rejected sentence stays out of the answers file.
+- **Cue line.** The single question of `task`, `success_measure` and `constraints`, and the first question of Step 7, open with one cue line: 「{書類名}には「{quote}」とあります。」 The cue is the first statement of the chosen row that the cue table finds. The question after the cue line keeps its wording from the table of single questions. A row with none of the listed statements gets the single question alone. In the block form, the cue precedes its question on the same numbered line, and the reminders of a block are numbered lines among its questions. For Step 7 the cue is the second line of the block message.
+
+The cue table. The cue is a sentence of the user's own document, and the answer stays the user's own.
+
+| Question | Cue: the first statement of the chosen row with this `field`, in this order |
 |---|---|
-| `success` | これまでの仕事で、最も成果が大きかった出来事を 1 つ挙げてください。 |
-| `failure` | これまでの仕事で、失敗から最も多くを学んだ出来事を 1 つ挙げてください。 |
-| `hardest` | これまでの仕事で、最も難しかった出来事を 1 つ挙げてください。 |
-| `requirement` | 応募先の評価基準「{criterion}」に最も近い仕事のうち、成果が最も大きかった出来事を 1 つ挙げてください。 |
-| `other` | {the user's theme} の仕事のうち、成果が最も大きかった出来事を 1 つ挙げてください。 |
+| `task` | `result`, `role` |
+| `success_measure` | `result`, `task` |
+| `constraints` | `situation`, `role` |
+| Step 7, actions and reasons (once, before the first scene) | `action`, `result`, `role` |
+
+Step 0 commands:
+
+```bash
+python {SKILL_DIR}/scripts/docx_text.py {file}.docx --out {CAREER}/sources/{resume | cv}.md
+python {SKILL_DIR}/scripts/validate_career_map.py {CAREER}/map.json --source {CAREER}/sources/{name}.md [--source {CAREER}/sources/{name}.md ...]
+```
+
+Pass `--source` for each of `resume.md`, `cv.md` and `chronology.md` that exists. The dated earlier versions are left out. The script reports an ERROR for a `--source` file that `sources` of the map does not list, so a map rebuilt after Step 0d lists `chronology`.
+
+| Result of `validate_career_map.py` | Action |
+|---|---|
+| ERROR | Correct the map and run the script again. A quote the source lacks is rewritten word for word from the source |
+| WARN on a line of a source | Put the line into an entry as a quote, or its number into `outside` when the line holds contact details, education, licences, 志望動機 or 本人希望. For a line of a document that the user corrected in Step 0d, put its number into `outside` and quote the correction from `chronology` in the entry. Then run the script again |
+| WARN on an entry with `period` `null` | Go on. Step 5 asks for the period |
+| PASS | Go on |
 
 The sources behind the steps:
 
@@ -177,11 +221,18 @@ The sources behind the steps:
 - Steps 7 and 8 take the most questions. Candidates' own stories run thin on action and result [storytelling].
 - Step 11 exists because recruiters warn against disclosing confidential matters of an employer [amazon-mistakes, crex].
 - Step 13 offers another theme because a candidate brings several episodes to one interview [kaonavi, amazon-lp].
+- Steps 0a to 0d start from the documents. A chronology supplies recall cues that an abstract question lacks: events of the same period and the order of employers [belli-cal]. A calendar gave higher quality reports than a question list in 12 of 23 comparisons [psid-ehc]. Practitioners ask one fixed set of questions for each job [topgrading, cummings]. The MHLW Job Card guide goes from a chart to 3 episodes and then to the 職務経歴シート [jobcard]. Without documents, Step 0b collects the chronology in one message, and the map is built from it.
+- A 職務経歴書 has no fixed form, and the キャリア式 has no single chronology [mynavi-career, mynavi-chrono]. Step 0c therefore takes periods from the 履歴書 where the 職務経歴書 lacks them, and Step 5 asks for a period the documents leave out.
+- The map and the reminders hold verbatim quotations alone. A shown value draws false confirmation: 69.9% of 393 respondents left a false preload uncorrected, more often with complex histories [eggs-2015]. A script compares each quote with its source.
+- The reminder names its source and asks whether the statement still holds, the wording that survey experiments found most accurate [jssam-2019]. A field with no statement keeps its open question, as reactive dependent interviewing does [jssam-2019, field-methods-2013].
+- The cue line is quoted word for word, since supplied details and confirmatory feedback raise false reports [confab-2023, implant-2023]. Step 3 recall aid and the cue table keep the answer the user's own.
+- LLM extraction fails mostly by leaving entries out and by merging two roles [npj-llm, resumebench]. A second LLM pass detects omissions at chance level, and a check that lists the source's facts and verifies each one recovers detection [omission]. `validate_career_map.py` therefore reports every figure and name of a document that the map leaves out, and Step 0d asks which work the map lacks.
+- Acceptance alone cannot separate a correct value from approval without reading [unedited]. Step 12 therefore marks the fields that the user confirmed from a document.
 
 ### Rules of the episode interview
 
 - A read-back repeats the user's words.
-- The probes in the table answer three faults. Each probe is used once per answer. They apply to block answers as they do to single answers.
+- The probes in the table answer two faults. Each probe is used once per answer. They apply to block answers as they do to single answers.
 
   | Fault in the answer | Probe |
   |---|---|
@@ -192,30 +243,37 @@ The sources behind the steps:
 - A layer of an action and an angle are questions about fields of their own. They are no repeat of a probe.
 - A field answered with 覚えていない gets `null` and an entry in `not_recalled`. The episode interview then moves on. Pressing for an answer invites a guess [ci-meta]. In a field experiment of structured interviews, follow-up probes went with more faking [faking].
 - The episode interview never requests the current employer's name or the current salary.
+- The 履歴書, the 職務経歴書 and the chronology may state either. `career/sources/` keeps them as given, and `career/map.json` quotes them word for word.
+- A reminder quotes the document word for word and names it. A paraphrase or a value the document lacks is never shown as a reminder.
+- After a confirmation, the next message is the next question. The procedure adds no praise and no agreement [confab-2023].
+- 覚えていない is accepted for a reminder as for any question. The field is then `null` and listed in `not_recalled`.
+- The block form lists the reminders of a block as numbered lines among its questions.
 
 ### Step 12 Record
 
-1. Write `{EP}/{episode id}.json` with the Write tool, by `references/episode-format.md`. Each string takes its figures, Latin and katakana words and names from the answers file in the user's form.
-2. Validate:
+1. Write `{EP}/{episode id}.json` with the Write tool, by `references/episode-format.md`, as version 1.2. Each string takes its figures, Latin and katakana words and names from the answers file in the user's form. `career_entry` is the `entry_id` of the chosen map row, or `null` for an event outside the map. `from_document` lists the nullable fields whose value the user confirmed from a quoted sentence.
+2. Validate, with one `--source` for every `.md` file under `{CAREER}/sources/`, the dated earlier versions included:
 
    ```bash
-   python {SKILL_DIR}/scripts/validate_episode.py {EP}/{episode id}.json --answers {EP}/{episode id}.answers.md
+   python {SKILL_DIR}/scripts/validate_episode.py {EP}/{episode id}.json --answers {EP}/{episode id}.answers.md --source {CAREER}/sources/{name}.md [--source {CAREER}/sources/{name}.md ...]
    ```
 
    | Result | Action |
    |---|---|
    | ERROR on a field rule | Correct the record and run the script again |
+   | ERROR on a quotation absent from every source | Rewrite the quotation line word for word from the source file and run the script again. When the quotation comes from an earlier version, check that the dated file is passed |
    | ERROR on an item absent from the answers | Rewrite the string in the user's form and run the script again. When the record needs an item the answers lack, ask the user for it in a plain message. The formal name behind an abbreviation is an example. Append the answer to the answers file and run the script again |
    | WARN on a `null` field | Ask the single question of that field, then write the answer or the `not_recalled` entry |
    | WARN on a record of schema 1.0 | Ask the layers `basis` and `obstacle` of each action and the three angles, append the answers, and write the record as schema 1.1 |
    | PASS | Go on |
 
-3. Show the record under the four STAR labels, 学び, 深掘り and 別の観点, and ask 「違うところだけ教えてください。」. A correction is appended to the answers file before the record changes. Then the script runs again. The script compares the record with the whole answers file. A value the user has corrected therefore still passes it. After a correction, show the changed fields again in the corrected wording. The user's reply confirms them.
+3. Show the record under the four STAR labels, 学び, 深掘り and 別の観点, with the mark （書類の記述を確認） after each field in `from_document`, and ask 「違うところだけ教えてください。」. A correction is appended to the answers file before the record changes. Then the script runs again. The script compares the record with the whole answers file. A value the user has corrected therefore still passes it. After a correction, show the changed fields again in the corrected wording. The user's reply confirms them.
 4. The reply that closes Part 1 gives:
    - the record
    - the `not_recalled` fields, and the layers and the angles left `null`
    - the result line of the script
    - the two file paths
+   - the map with the episode of each row
 
    It says that the notes and the mock interview for one posting can start in a new session. It gives requests such as 「{会社名} の面接に向けてエピソードを合わせて」 and 「{会社名} の模擬面接をして」 as examples.
 
@@ -232,7 +290,7 @@ The sources behind the steps:
    - A criterion that names conduct or a value is shown by these fields. They are the `reason`, the `basis` and the `obstacle` of an action, `constraints` together with the action taken under them, `lesson`, and the angles `others` and `alternatives`. The published scales rate the self-direction of an action and the difficulty it met [kaonavi, opm, tldv].
    - A criterion with no YES gets 0 件.
 5. Order the episodes of each criterion by the number of quoted sentences. On a tie the newer `recorded_at` comes first. Show the table with the first episode proposed for each criterion and its quoted sentences. Ask in a plain message for the rows to change. The user chooses the episode for each criterion, or none.
-6. Run Part 1 for each criterion with 0 件 that the user wants covered. Use the theme `requirement` and that criterion.
+6. Run Part 1 for each criterion with 0 件 that the user wants covered. Use the theme `requirement` and that criterion. The map rows whose quoted sentences show the criterion by Step 4 come first in the choice of Step 1.
 7. Write `{TALK}/index.md`:
 
    ```markdown
@@ -300,10 +358,10 @@ Write one file per criterion with a chosen episode. Its path is `{TALK}/{NN}-{ep
 Validate each file:
 
 ```bash
-python {SKILL_DIR}/scripts/validate_episode.py {EP}/{episode id}.json --answers {EP}/{episode id}.answers.md --notes {TALK}/{NN}-{episode id}.md --target {POSTING}/posting-check.json --target {RUN}/report.md --target {RUN}/report.ja.md
+python {SKILL_DIR}/scripts/validate_episode.py {EP}/{episode id}.json --answers {EP}/{episode id}.answers.md --notes {TALK}/{NN}-{episode id}.md --target {POSTING}/posting-check.json --target {RUN}/report.md --target {RUN}/report.ja.md [--source {CAREER}/sources/{name}.md ...]
 ```
 
-Pass each of the two report files that the run holds. Leave both out when the company has no run.
+Pass each of the two report files that the run holds. Leave both out when the company has no run. Pass `--source` for every `.md` file under `{CAREER}/sources/`, the dated earlier versions included, when the answers file holds a quotation line.
 
 | Result | Action |
 |---|---|
@@ -375,10 +433,12 @@ Reply in Japanese: the review, the result line of `check_mock.py`, and the path 
 ## Validation (validate_episode.py)
 
 ```
-python validate_episode.py <episode.json> --answers <answers.md> [--notes <notes.md> [--target <file> ...]] [--json]
+python validate_episode.py <episode.json> --answers <answers.md> [--notes <notes.md> [--target <file> ...]] [--source <file> ...] [--json]
 ```
 
 Exit code 0 is PASS (WARN alone counts as PASS), 1 is FAIL. The list of ERROR and WARN checks is in `references/episode-format.md`.
+
+`--source` is optional and repeatable. It names a document file that the quotation lines of the answers file are compared with. A quote absent from every `--source` file is ERROR, and so is a quotation line with no `--source` given.
 
 The script compares four kinds of items with the answers: figures, Latin words, katakana words and names. These are the career facts, and they stay at ERROR, as in `scripts/validate_document.py`. Kanji and hiragana wording, the order of the sentences and the 文体 are free.
 
@@ -410,14 +470,17 @@ The script reads the lines of the mock file that start with `>`, which are the u
 
 | Script | Use |
 |---|---|
-| `scripts/jc_config.py` | `--path episodes` and `--path talks` print the two directories |
-| `scripts/validate_episode.py` | `{record} --answers {answers} [--notes {notes} [--target {file} ...]] [--json]`. Exit 0 PASS (WARN only counts as PASS), 1 FAIL |
+| `scripts/jc_config.py` | `--path career`, `--path episodes` and `--path talks` print the three directories |
+| `scripts/docx_text.py` | `{file.docx} --out {text file}`. Writes one line per paragraph or table row. Exit 0 success, 1 for a file that is no Word document |
+| `scripts/validate_career_map.py` | `{map.json} --source {file} [--source {file} ...] [--json]`. Exit 0 PASS (WARN only counts as PASS), 1 FAIL |
+| `scripts/validate_episode.py` | `{record} --answers {answers} [--notes {notes} [--target {file} ...]] [--source {file} ...] [--json]`. Exit 0 PASS (WARN only counts as PASS), 1 FAIL |
 | `scripts/check_mock.py` | `{mock} --answers {answers} [--answers ...] [--target {file} ...] [--json]`. Exit 0 no item, 1 items listed, 2 unreadable file |
 
 ## References
 
 | File | Holds | Read at |
 |---|---|---|
+| `references/career-map-format.md` | The career map and the checks of `validate_career_map.py` | Part 1 |
 | `references/episode-format.md` | The record, the answers file, the notes file, the question table, the mock file and the checks of the two scripts | Parts 1, 3, 4 and 5 |
 | `references/interview-questions.md` | The common questions of mid-career interviews with their stages and intents | Part 4 |
 | `references/posting-check-format.md` | `posting-check.json` and the requirement fields | Part 2 |
@@ -425,12 +488,12 @@ The script reads the lines of the mock file that start with `>`, which are the u
 | `references/procedure-company-research.md` | The layout of a research run, its report and the sub-question SQ6 on the interview | Parts 2 and 4 |
 | `references/procedure-documents.md` | How a posting and its posting check are identified | Part 2 |
 | `references/evidence-grading.md` | Grade D of one interview report | Part 4 |
-| `references/pii-boundary.md` | That `episodes/` and `talks/` stay in the main session | Every part |
+| `references/pii-boundary.md` | That `career/`, `episodes/` and `talks/` stay in the main session | Every part |
 | `references/question-protocol.md` | One question per AskUserQuestion call, free text in plain messages, and the block form | Parts 1 and 5 |
 
 ## Sources
 
-Read on 2026-12-08 and 2026-12-10. A date is the one the page or the paper states.
+Read on 2026-12-08 and 2026-12-10. The rows from eggs-2015 to resumebench were read on 2026-12-12. A date is the one the page or the paper states.
 
 | Key | Publisher | Title | Date | URL |
 |---|---|---|---|---|
@@ -475,3 +538,19 @@ Read on 2026-12-08 and 2026-12-10. A date is the one the page or the paper state
 | faking | Purdue University | Essays on faking in the employment interview | 2005 | https://docs.lib.purdue.edu/dissertations/AAI3210738 |
 | mynavi | マイナビエージェント | 中途採用・転職面接の質問と回答例まとめ | 2026-01-08 | https://mynavi-agent.jp/knowhow/career_interview/ |
 | opm | U.S. Office of Personnel Management | Structured Interviews: A Practical Guide | 2008-09 | https://www.opm.gov/policy-data-oversight/assessment-and-selection/structured-interviews/guide.pdf |
+| eggs-2015 | Survey Research Methods (Eggs and Jäckle) | Dependent Interviewing and Sub-Optimal Responding | 2015 | https://ojs.ub.uni-konstanz.de/srm/article/view/5860/5602 |
+| belli-cal | Statistics Sweden conference paper (Belli et al.) | Comparison of verbal behaviors between calendar and standardized conventional questionnaires | undated paper | https://www.scb.se/contentassets/ca21efb41fee47d293bbee5bf7be7fb3/comparison-of-verbal-behaviors-between-calendar-and-standardized-conventional-questionnaires.pdf |
+| jssam-2019 | Journal of Survey Statistics and Methodology | Is That Still the Same? Has That Changed? On the Accuracy of Measuring Change with Dependent Interviewing | 2019 | https://repository.essex.ac.uk/24498/1/JSSAM%20-%20dependent%20interviewing%20v3%20-%20Essex%20deposit.pdf |
+| field-methods-2013 | Field Methods | Evaluating the Effect of Dependent Interviewing on the Quality of Measures of Change | 2013 | https://doi.org/10.1177/1525822x13491860 |
+| psid-ehc | Panel Study of Income Dynamics, University of Michigan | Event History Calendar (PSID Technical Series Paper 2003-01) | 2003 | https://psidtest.isr.umich.edu/publications/Papers/tsp/2003-01_EHC.pdf |
+| topgrading | Recruitee | Your guide to topgrading interviews: Process, interview questions and criticisms | undated page | https://recruitee.com/blog/topgrading-interviews |
+| cummings | David Cummings on Startups | Chronological In Depth Survey Interviews | 2017-03-04 | https://davidcummings.org/2017/03/04/chronological-in-depth-survey-interviews/ |
+| jobcard | 厚生労働省 (東京ハローワーク) | ジョブ・カードを使ってキャリア・プランをデザインしよう! | 2026 | https://jsite.mhlw.go.jp/tokyo-hellowork/content/contents/jobcardguide2_2026.pdf |
+| npj-llm | npj Digital Medicine | A framework to assess clinical safety and hallucination rates of LLMs for medical text summarisation | 2025 | https://doi.org/10.1038/s41746-025-01670-7 |
+| omission | arXiv | LLM Judges Verify Presence, Not Absence: Omission Blindness in AI Clinical Notes and What Recovers It | 2026 | https://arxiv.org/html/2608.31016 |
+| unedited | medRxiv | The unedited acceptance rate: a review-fidelity metric for human-in-the-loop clinical AI | 2026-11 | https://doi.org/10.64898/2026.11.19.26368546 |
+| mynavi-career | マイナビエージェント | 職務経歴書のキャリア式とは? | 2026-12-08 | https://mynavi-agent.jp/knowledge/prepare/1092.html |
+| mynavi-chrono | マイナビエージェント | 編年体式・逆編年体式の職務経歴書 | 2026-01-08 | https://mynavi-agent.jp/knowledge/prepare/683.html |
+| confab-2023 | Memory | Factors affecting the forced confabulation effect: a meta-analysis of laboratory studies | 2023 | https://doi.org/10.1080/09658211.2023.2185931 |
+| implant-2023 | International Journal of Clinical and Health Psychology | Implanting rich autobiographical false memories: Meta-analysis for forensic practice and judicial judgment making | 2023 | https://doi.org/10.1016/j.ijchp.2023.100386 |
+| resumebench | Association for Computational Linguistics | ResumeBench (EMNLP 2025 main, 2025.emnlp-main.1626) | 2025 | https://aclanthology.org/2025.emnlp-main.1626.pdf |

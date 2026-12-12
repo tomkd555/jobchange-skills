@@ -9,7 +9,7 @@ This is the canonical definition of the boundary that keeps the user's personal 
 | Company research (`procedure-company-research.md`) | What the lead and the collectors may receive, and that every file in the run directory under `companies/` is free of personal information |
 | Decision (`procedure-decision.md`) | Confirms that the comparison runs in the main session with no agent |
 | Application documents (`procedure-documents.md`) | Confirms that the rewrite runs in the main session with no agent, and that `documents/` holds the user's own text |
-| Episodes (`procedure-episodes.md`) | Confirms that the episode interview, the notes, the question table and the mock interview run in the main session with no agent. It also confirms that `episodes/` and `talks/` hold the user's own answers, and that the company's interview questions come from the research run under `companies/` |
+| Episodes (`procedure-episodes.md`) | Confirms that the episode interview, the notes, the question table and the mock interview run in the main session with no agent. It also confirms that `career/`, `episodes/` and `talks/` hold the user's own words, and that the company's interview questions come from the research run under `companies/` |
 
 The enumeration of targets, the exceptions and the permission for each role live here alone. The role prompts (`agents/*.md` and `skills/*/references/roles/*.md`) repeat the substance of the principle verbatim, because a role prompt travels alone to a sub-agent that may not open this file. When this file changes, update every role prompt in the same change.
 
@@ -19,7 +19,7 @@ Treat the following as personal information, and never use any of it for externa
 
 ### What the skills never record
 
-The name of the user's current employer and the user's current salary are never asked for. The procedures keep them out of the files they create. They can appear in application text the user wrote and in the answers the user gives in an episode interview. Both are stored as given under `documents/` and under `episodes/` and `talks/`. The main session alone reads them there.
+The name of the user's current employer and the user's current salary are never asked for. The procedures keep them out of the files they create, with the user's own text as the exception. They can appear in application text the user wrote and in the answers the user gives in an episode interview. Both are stored as given under `documents/` and under `episodes/` and `talks/`. They can also appear in the 履歴書 and the 職務経歴書 the user hands over for the episode interview, which are stored as given under `career/sources/`. `career/map.json` quotes those documents word for word and holds what they state. The main session alone reads them there.
 
 ### Files under career-private/
 
@@ -32,6 +32,7 @@ Everything under `{DATA_ROOT}/career-private/` is personal information, both its
 | `matches/{posting id}.json` | Which conditions a posting meets, fails or leaves unknown for this user |
 | `decisions/{decision id}.json` | The candidates compared, the weights, the chosen option and the follow-up |
 | `documents/{posting id}/` | The user's own application text, the memo of the request and the rewritten text, which state the user's career |
+| `career/sources/`, `career/map.json` | The user's 履歴書, 職務経歴書 and chronology, and the career map built from them. All state the user's career |
 | `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` | The user's answers of an episode interview and their STAR record. Both state the user's career |
 | `talks/{posting id}/` | The criteria of a posting the user prepares for plus the episodes chosen for them and the notes built from those episodes. The question table that links the company's interview questions to those episodes, and the mock interviews with the user's spoken answers |
 | Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, files directly under `documents/`) | The career record and the interview notes; left in place, never read by this version |
@@ -77,4 +78,4 @@ On a harness that cannot launch a sub-agent (Codex), the main body reads the rol
 
 ## What a machine can check
 
-No mechanical lint for leaked personal information remains in this version: the two items it used to detect (the current employer's name and the current salary) are recorded in no file the skill builds, so there is nothing to extract them from. The protection rests on what is passed before any material leaves the main session. A validator PASS is no evidence that the boundary was honoured.
+No mechanical lint for leaked personal information remains in this version: the two items it used to detect (the current employer's name and the current salary) are recorded in no file the skill builds outside `career-private/`, where the user's own text and the career map quoted from it may hold them. The protection still rests on what is passed before any material leaves the main session. A validator PASS is no evidence that the boundary was honoured.

@@ -226,6 +226,45 @@ def _json_strings(node: Any) -> Iterator[str]:
         yield node
 
 
+_QUOTE_IGNORED_RE = re.compile(r"[\s\u200b-\u200d\u2060\ufeff]+")
+
+
+def split_lines(text: str) -> list[str]:
+    """文章を LF で行に分ける。行末の CR は除き、最後の LF の後の空の行は数えない。
+
+    改ページ、U+2028、NEL は行の区切りにしないので、行番号はエディターの行と同じである。
+    """
+    lines = text.split("\n")
+    if lines and lines[-1] == "":
+        lines.pop()
+    return [line[:-1] if line.endswith("\r") else line for line in lines]
+
+
+def quote_in_source(quote: str, text: str) -> bool:
+    """引用が出典にあるかを返す。
+
+    NFKC で正規化し、空白、改行、幅のない文字を無視して比べる。引用の両端が数値を切る位置は一致としない。
+    引用が数字で始まるとき、直前が数字、「.」、「,」なら切っている。引用が数字で終わるとき、直後が数字、
+    または数字が続く「.」、「,」なら切っている。切らない位置が 1 つでもあれば一致とする。
+    """
+    q = _QUOTE_IGNORED_RE.sub("", _normalize(quote))
+    s = _QUOTE_IGNORED_RE.sub("", _normalize(text))
+    if not q:
+        return False
+    start = s.find(q)
+    while start != -1:
+        end = start + len(q)
+        cut_before = q[0].isdigit() and start > 0 and (s[start - 1].isdigit() or s[start - 1] in ".,")
+        after = s[end:end + 2]
+        cut_after = q[-1].isdigit() and (
+            after[:1].isdigit() or (after[:1] in (".", ",") and len(after) > 1 and after[1].isdigit())
+        )
+        if not (cut_before or cut_after):
+            return True
+        start = s.find(q, start + 1)
+    return False
+
+
 def load_text(path: str) -> str:
     with open(path, encoding="utf-8-sig") as f:
         return f.read()
