@@ -13,9 +13,9 @@ The procedure runs in the main session only, with no agent. No web tool therefor
 
 | Round | `rounds` | Label shown to the user | Asks | Questions |
 |---|---|---|---|---|
-| 1 | `focus` | 山場の行動 | The action that decided the result, down four layers: the concrete steps, the reason, the basis and the difficulty | 4 at most |
+| 1 | `focus` | 結果を左右した行動 | The action that decided the result, down four layers: the concrete steps, the reason, the basis and the difficulty | 4 at most |
 | 2 | `result` | 結果の裏付け | How success was judged, the conditions behind the result, the user's own part in it and what other people said | 4 at most |
-| 3 | `judgement` | 判断と再現 | Who started the work, the constraints, the methods not chosen, the lesson and a second scene | 5 at most |
+| 3 | `judgement` | 判断と学び | Who started the work, the constraints, the methods not chosen, the lesson and a second scene | 5 at most |
 | 4 | `actions` | ほかの行動 | The reason, the basis and the difficulty of each other action, one action at a time | 3 at most for each action |
 
 The rounds run in this order. A stored episode is ready for the notes of a posting after any round, and each further round adds material for follow-up questions.
@@ -49,7 +49,7 @@ In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career`, `{EP}` 
 
 Each question has fixed wording. `{行動}` is the `did` of the action in the user's words, and `{結果}` is `result` in the user's words. Key is the name the record and `not_recalled` use for the question.
 
-### Round 1 山場の行動 (`focus`)
+### Round 1 結果を左右した行動 (`focus`)
 
 The four layers of the action that the user chose in Step 2. Each layer asks about the answer of the layer before it.
 
@@ -64,14 +64,14 @@ The four layers of the action that the user chose in Step 2. Each layer asks abo
 
 | Key | Field | Question |
 |---|---|---|
-| `success_measure` | 達成の判定 | 目標の達成は、何で判定することになっていましたか。 |
-| `angles.premise` | 成果の前提 | 結果の「{結果}」について、行動の前の状態と、かかった期間、関わった人数を教えてください。 |
+| `success_measure` | 達成の基準 | 目標の達成は、何で判定することになっていましたか。 |
+| `angles.premise` | 前の状態・期間・人数 | 結果の「{結果}」について、行動の前の状態と、かかった期間、関わった人数を教えてください。 |
 | `angles.own_part` | 自分の貢献 | その結果のうち、ご自身の行動によると言える部分はどこですか。ほかの人が担った部分も教えてください。 |
 | `angles.others` | 周囲の反応 | その結果について、上司や同僚、相手は実際に何と言いましたか。 |
 
 When `result` is `null` and outside `not_recalled`, the question of `result` from the organisation procedure comes first: その行動の結果、何が変わりましたか。数値で表せるものは数値で教えてください。 When `result` is `null` and in `not_recalled`, the questions of `angles.premise` and `angles.own_part` read その結果 in place of 結果の「{結果}」.
 
-### Round 3 判断と再現 (`judgement`)
+### Round 3 判断と学び (`judgement`)
 
 | Key | Field | Question |
 |---|---|---|
@@ -104,7 +104,7 @@ Interviewers say that a candidate's own account usually holds three things: the 
   - 理由: why the user chose that way [moneyforward, kaonavi, indeed-reason].
   - 判断の材料: the most important factor considered in taking the action [opm].
   - 困難と対処: the trouble met and how it was handled [kaonavi]. A person who cannot tell the trouble met may not have been at the centre of the work [bizreach-sowa], and the hardest point of a job is something only the person in charge can tell [bizreach-questions].
-- **達成の判定 and 成果の前提.** Recruiters ask how success was measured [amazon-3tips] and for the result in figures [amazon-tips, opm, tldv]. Interviewers make the conditions behind a result explicit, such as the resources, the period and the target, and compare them with their own company's [saponet-manual]. The environment changes the level of a result [bizreach-sowa].
+- **達成の基準 and 前の状態・期間・人数.** Recruiters ask how success was measured [amazon-3tips] and for the result in figures [amazon-tips, opm, tldv]. Interviewers make the conditions behind a result explicit, such as the resources, the period and the target, and compare them with their own company's [saponet-manual]. The environment changes the level of a result [bizreach-sowa].
 - **自分の貢献.** An account of a result can hide that the leader or other members did the work, so interviewers ask for the role the person played [bi-morimoto]. A candidate's presentation leans toward appeal, and the split of roles and the degree of contribution are hard to see from it [saponet-50].
 - **周囲の反応.** The competency interview asks what the people around said about the result [kaonavi-level, doda-competency]. Interviewers compare the candidate's view of themselves with the view of the people around them [hataractive].
 - **きっかけ.** The scales of the competency interview separate an action done because someone said so from an action the person chose with a reason of their own [kaonavi, doda-competency]. Whether the person was told by a boss, copied someone or thought it out shows whether the result can be repeated [doda-facts].
@@ -145,7 +145,7 @@ Steps 3 and 4 repeat for each round, and in round 4 for each action.
 Show the record under the four STAR labels, with its actions numbered, and the rounds already finished. Then send the briefing in the same message:
 
 ```text
-この記録をもとに、面接官が続けて尋ねる点を伺います。質問は 1 つのまとまりで最大 5 問です。まとまりごとに記録を保存し、続けるかどうかを選べます。覚えていない点は「覚えていない」、あとで答えたい点は「あとで」、やめるときは「中断」と答えてください。
+この記録をもとに、面接官が続けて尋ねる点を伺います。質問は 4 つに分かれていて、1 回は最大 5 問です。1 回ごとに記録を保存し、続けるかどうかを選べます。覚えていない点は「覚えていない」、あとで答えたい点は「あとで」、やめるときは「中断」と答えてください。
 ```
 
 ### Step 2 The decisive action
@@ -192,7 +192,7 @@ One AskUserQuestion offers the actions of the record as options, each in the use
 
 3. Show the fields this round added, under their labels, in the wording of the record.
 4. One AskUserQuestion. Question: 追加した内容に違うところがなければ、次を選んでください。違うところは「その他」に書いてください。 Options:
-   - 次のまとまりへ進む（{label of the next round}、最大 {n} 問）
+   - 続ける（{label of the next round}、最大 {n} 問）
    - ここで終える
 
    Inside round 4, while an action with an open layer is left, the first option reads 次の行動へ進む（「{行動}」、最大 3 問）.

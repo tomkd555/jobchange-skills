@@ -83,7 +83,7 @@ python {SKILL_DIR}/scripts/episode_status.py {EP} --map {CAREER}/map.json
    - A criterion with no YES gets 0 件.
 5. Order the episodes of each criterion by the number of quoted sentences. On a tie the newer `recorded_at` comes first. Show the table with the first episode proposed for each criterion and its quoted sentences. Ask in a plain message for the rows to change. The user chooses the episode for each criterion, or none.
 6. Run the organisation procedure for each criterion with 0 件 that the user wants covered, by its section "An episode for one criterion" (`references/procedure-episode-organize.md`). It uses the theme `requirement` and that criterion, and it offers the candidates of `episodes/candidates.md` that have no record first.
-7. A chosen episode whose record has `deep_dive` `null` holds the frame alone. Offer the deep dive in one AskUserQuestion that names the episode by its headline. Question: 「{headline}」はまだ深掘りしていません。メモを作る前に深掘りしますか？ Options: 山場の行動だけ深掘りする／今の記録でメモを作る. The first option runs round 1 of `references/procedure-episode-deep-dive.md` for that episode and returns here.
+7. A chosen episode whose record has `deep_dive` `null` holds the frame alone. Offer the deep dive in one AskUserQuestion that names the episode by its headline. Question: 「{headline}」はまだ深掘りしていません。メモを作る前に深掘りしますか？ Options: 結果を左右した行動だけ深掘りする／今の記録でメモを作る. The first option runs round 1 of `references/procedure-episode-deep-dive.md` for that episode and returns here.
 8. Write `{TALK}/index.md`:
 
    ```markdown
@@ -124,7 +124,7 @@ Write one file per criterion with a chosen episode. Its path is `{TALK}/{NN}-{ep
 
 ## 別の観点
 - きっかけ: {answer of trigger}
-- 成果の前提: {answer of premise}
+- 前の状態・期間・人数: {answer of premise}
 - 自分の貢献: {answer of own_part}
 - 周囲の反応: {answer of others}
 - 選ばなかった方法: {answer of alternatives}
@@ -143,7 +143,7 @@ Write one file per criterion with a chosen episode. Its path is `{TALK}/{NN}-{ep
 
 - The detail lines, 深掘り and 別の観点 serve follow-up questions [par, amazon-8]. An interviewer asks for more after a short answer and digs into what it leaves [cnbc].
 - 深掘り holds one item per action of the record that has a layer with text, in the record's order. The item is the `did`, and its nested lines are 具体的な進め方, 理由, 判断の材料 and 困難と対処. A `null` layer leaves its line out. The section is left out when no action has a layer with text.
-- 別の観点 holds one line per angle with an answer, labelled きっかけ, 成果の前提, 自分の貢献, 周囲の反応, 選ばなかった方法 and 別の場面. The section is left out when no angle has an answer.
+- 別の観点 holds one line per angle with an answer, labelled きっかけ, 前の状態・期間・人数, 自分の貢献, 周囲の反応, 選ばなかった方法 and 別の場面. The section is left out when no angle has an answer.
 
 ### Common rules
 

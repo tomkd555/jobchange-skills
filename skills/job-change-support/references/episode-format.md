@@ -140,7 +140,7 @@ The five fields are the layers of the action, in the order the questions go.
 
 | `angle` | Label | Holds |
 |---|---|---|
-| `premise` | 成果の前提 | The state before the action, the period it took and the number of people involved |
+| `premise` | 前の状態・期間・人数 | The state before the action, the period it took and the number of people involved |
 | `own_part` | 自分の貢献 | The part of the result that came from the user's own action, and the part other people carried |
 | `others` | 周囲の反応 | What the people around actually said |
 | `trigger` | きっかけ | Who proposed the work and what set it off |
@@ -247,7 +247,7 @@ The first non-empty line is the title in the form `# {headline}`. In the title, 
 | `RESULT（結果）` | Required | 本文 and detail lines |
 | `学び` | Optional, after the four | 本文 and detail lines |
 | `深掘り` | Optional, after the ones above | One item per action that has a layer with text: the `did`, with the nested lines 具体的な進め方, 理由, 判断の材料 and 困難と対処 |
-| `別の観点` | Optional, after the ones above | One line per angle with an answer: きっかけ, 成果の前提, 自分の貢献, 周囲の反応, 選ばなかった方法, 別の場面 |
+| `別の観点` | Optional, after the ones above | One line per angle with an answer: きっかけ, 前の状態・期間・人数, 自分の貢献, 周囲の反応, 選ばなかった方法, 別の場面 |
 
 In the five blocks from SITUATION to 学び, a line that does not start with `- ` belongs to the 本文, which is said in about 90 seconds, and a line that starts with `- ` is a detail line. The procedure gives the length of the 本文, and no script checks it.
 
@@ -399,7 +399,7 @@ The stage of a record:
 |---|---|
 | 整理済み | Schema 1.3 with `deep_dive` `null` |
 | 深掘り n/4 | Schema 1.3 with a deep-dive element that holds `n` rounds. The column 次に聞くこと names the rounds left |
-| 整理と深掘り済み（schema {version}） | An earlier schema. The column 次に聞くこと names the items the deep dive can add |
+| 整理と深掘り済み（以前の形式） | An earlier schema. The column 次に聞くこと names the items the deep dive can add |
 
 ## Check of the mock answers (check_mock.py)
 

@@ -42,9 +42,9 @@ THEME_LABELS = {
     "other": "そのほか",
 }
 ROUND_LABELS = {
-    "focus": "山場の行動",
+    "focus": "結果を左右した行動",
     "result": "結果の裏付け",
-    "judgement": "判断と再現",
+    "judgement": "判断と学び",
     "actions": "ほかの行動",
 }
 FIELD_LABELS = {
@@ -52,7 +52,7 @@ FIELD_LABELS = {
     "situation": "状況",
     "role": "役割",
     "task": "目標",
-    "success_measure": "達成の判定",
+    "success_measure": "達成の基準",
     "constraints": "制約",
     "result": "結果",
     "lesson": "学び",
@@ -244,7 +244,7 @@ def _key_label(key: str) -> str:
 
 def _stage_label(info: dict) -> str:
     if info["stage"] == "legacy":
-        return f"整理と深掘り済み（schema {info['schema_version']}）"
+        return "整理と深掘り済み（以前の形式）"
     if info["stage"] == "organized":
         return "整理済み"
     return f"深掘り {len(info['rounds_done'])}/{len(ROUNDS)}"
@@ -255,12 +255,12 @@ def _next_label(info: dict) -> str:
     if info["open_fields"]:
         parts.append("整理の残り: " + "、".join(_key_label(k) for k in info["open_fields"]))
     if info["stage"] == "legacy":
-        parts.append("新しい項目（具体的な進め方、成果の前提、自分の貢献、きっかけ）は深掘りで追加できる")
+        parts.append("新しい項目（具体的な進め方、前の状態・期間・人数、自分の貢献、きっかけ）は深掘りで追加できる")
     elif info["rounds_open"]:
         parts.append("深掘りの残り: " + "、".join(ROUND_LABELS[name] for name in info["rounds_open"]))
     stale = [key for name in info.get("rounds_done", []) for key in info.get("open_keys", {}).get(name, [])]
     if stale:
-        parts.append("終えたまとまりの未回答: " + "、".join(stale))
+        parts.append("答えが残っている質問: " + "、".join(stale))
     return "。".join(parts) if parts else "なし"
 
 

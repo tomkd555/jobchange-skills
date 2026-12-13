@@ -368,7 +368,7 @@ def _check_deep_dive(document: dict, result: ValidationResult) -> list[str] | No
         else:
             done.append(name)
     if "focus" in done and focus_ok and focus is None:
-        result.add_error("deep_dive.focus", "rounds に focus があるので、focus に山場の行動の番号を書く")
+        result.add_error("deep_dive.focus", "rounds に focus があるので、focus に結果を左右した行動の番号を書く")
     return done
 
 
