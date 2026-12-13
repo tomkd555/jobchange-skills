@@ -55,31 +55,31 @@ The four layers of the action that the user chose in Step 2. Each layer asks abo
 
 | Key | Layer | Question |
 |---|---|---|
-| `actions[n].detail` | 具体的な進め方 | 「{行動}」について伺います。最初に何をして、次に何をしましたか。誰かに伝えた言葉があれば、そのまま教えてください。 |
-| `actions[n].reason` | 理由 | その方法を選んだ理由は何でしたか。 |
-| `actions[n].basis` | 判断の材料 | その方法に決めたとき、何を見て判断しましたか。 |
-| `actions[n].obstacle` | 困難と対処 | その行動の途中で最もうまくいかなかったことは何で、どう対処しましたか。 |
+| `actions[n].detail` | 具体的な進め方 | 「{行動}」について詳しく伺います。まず何から着手し、次にどう動きましたか。周囲に伝えた言葉があれば、そのときの言い回しのまま教えてください。 |
+| `actions[n].reason` | 理由 | その方法を選んだ理由は何ですか。 |
+| `actions[n].basis` | 判断の材料 | その方法に決める際、何を判断の材料にしましたか。 |
+| `actions[n].obstacle` | 困難と対処 | 進める中で一番うまくいかなかったことは何ですか。また、どう対処したかも教えてください。 |
 
 ### Round 2 結果の裏付け (`result`)
 
 | Key | Field | Question |
 |---|---|---|
-| `success_measure` | 達成の基準 | 目標の達成は、何で判定することになっていましたか。 |
-| `angles.premise` | 前の状態・期間・人数 | 結果の「{結果}」について、行動の前の状態と、かかった期間、関わった人数を教えてください。 |
-| `angles.own_part` | 自分の貢献 | その結果のうち、ご自身の行動によると言える部分はどこですか。ほかの人が担った部分も教えてください。 |
-| `angles.others` | 周囲の反応 | その結果について、上司や同僚、相手は実際に何と言いましたか。 |
+| `success_measure` | 達成の基準 | 目標を達成できたかどうかは、何をもって判断する決まりでしたか。 |
+| `angles.premise` | 前の状態・期間・人数 | 結果の「{結果}」について、取り組む前の状態、かかった期間、関わった人数を教えてください。 |
+| `angles.own_part` | 自分の貢献 | その結果のうち、ご自身の行動が直接つながった部分はどこですか。ほかのメンバーが担った部分とあわせて教えてください。 |
+| `angles.others` | 周囲の反応 | その結果を受けて、上司や同僚、関係者からは実際にどんな言葉をかけられましたか。 |
 
-When `result` is `null` and outside `not_recalled`, the question of `result` from the organisation procedure comes first: その行動の結果、何が変わりましたか。数値で表せるものは数値で教えてください。 When `result` is `null` and in `not_recalled`, the questions of `angles.premise` and `angles.own_part` read その結果 in place of 結果の「{結果}」.
+When `result` is `null` and outside `not_recalled`, the question of `result` from the organisation procedure comes first: その行動の結果、状況はどう変わりましたか。数値で表せる成果があれば、具体的な数字も教えてください。 When `result` is `null` and in `not_recalled`, the question of `angles.premise` reads その結果 in place of 結果の「{結果}」.
 
 ### Round 3 判断と学び (`judgement`)
 
 | Key | Field | Question |
 |---|---|---|
-| `angles.trigger` | きっかけ | この取り組みは、誰の発案で、何がきっかけで始まりましたか。 |
-| `constraints` | 制約 | その仕事を難しくしていた制約や障害は何でしたか。 |
-| `angles.alternatives` | 選ばなかった方法 | その出来事で取れたほかの方法は何で、なぜそれを選びませんでしたか。 |
-| `lesson` | 学び | この出来事から学んだことと、もう一度行うなら変える点を教えてください。 |
-| `angles.second_scene` | 別の場面 | 同じやり方を、ほかの仕事でも使った場面を 1 つ教えてください。 |
+| `angles.trigger` | きっかけ | 誰の発案で、何がきっかけとなって始まった取り組みですか。 |
+| `constraints` | 制約 | その仕事を進める上で、ネックになっていた制約や障壁は何でしたか。 |
+| `angles.alternatives` | 選ばなかった方法 | ほかに取り得た選択肢は何でしたか。また、それを選ばなかった理由も教えてください。 |
+| `lesson` | 学び | この経験から学んだことと、今もう一度やり直すなら変えたい点を教えてください。 |
+| `angles.second_scene` | 別の場面 | 同じやり方をほかの仕事にも応用した場面があれば、一つ教えてください。 |
 
 ### Round 4 ほかの行動 (`actions`)
 
@@ -87,13 +87,13 @@ For each action other than the one chosen in Step 2, in the record's order. The 
 
 | Key | Layer | Question |
 |---|---|---|
-| `actions[n].reason` | 理由 | その方法を選んだ理由は何でしたか。 |
-| `actions[n].basis` | 判断の材料 | その方法に決めたとき、何を見て判断しましたか。 |
-| `actions[n].obstacle` | 困難と対処 | その行動の途中で最もうまくいかなかったことは何で、どう対処しましたか。 |
+| `actions[n].reason` | 理由 | その方法を選んだ理由は何ですか。 |
+| `actions[n].basis` | 判断の材料 | その方法に決める際、何を判断の材料にしましたか。 |
+| `actions[n].obstacle` | 困難と対処 | 進める中で一番うまくいかなかったことは何ですか。また、どう対処したかも教えてください。 |
 
 - A record with one action has no round 4: the round joins `rounds` without a question.
 - The round takes one action at a time. Steps 3 and 4 run once for each action, and the round joins `rounds` when no layer of another action is open.
-- A record with four or more actions gets one AskUserQuestion before the round, as a multi-select question with the other actions as options, four to a question: 理由と困難を残しておきたい行動はどれですか？ The layers of an action the user leaves out are closed without a question: their keys go into `not_recalled`.
+- A record with four or more actions gets one AskUserQuestion before the round, as a multi-select question with the other actions as options, four to a question: 選んだ理由や苦労した点も残しておきたい行動はどれですか？ The layers of an action the user leaves out are closed without a question: their keys go into `not_recalled`.
 
 ### What the questions rest on
 
@@ -137,7 +137,7 @@ Steps 3 and 4 repeat for each round, and in round 4 for each action.
 
 3. Take the episode the request names by its id or its headline. A request that names a posting takes the episodes that `{TALK}/index.md` gives for its criteria, the ones with the fewest finished rounds first.
 4. Otherwise one AskUserQuestion offers up to 3 episodes, the ones with the fewest finished rounds first, and ほかのエピソードを表示する while more remain. With one episode there is no question. Question: どのエピソードを深掘りしますか？
-5. With no stored record, run `references/procedure-episode-organize.md` first. An episode the script lists under 聞き取りの途中 is finished there first.
+5. With no stored record, run `references/procedure-episode-organize.md` first. An episode the script lists under 聞き取り中 is finished there first.
 6. A record of schema 1.0, 1.1 or 1.2 is rewritten as schema 1.3 before Step 1: see "Records of an earlier schema" below.
 
 ### Step 1 Record
@@ -145,7 +145,7 @@ Steps 3 and 4 repeat for each round, and in round 4 for each action.
 Show the record under the four STAR labels, with its actions numbered, and the rounds already finished. Then send the briefing in the same message:
 
 ```text
-この記録をもとに、面接官が続けて尋ねる点を伺います。質問は 4 つに分かれていて、1 回は最大 5 問です。1 回ごとに記録を保存し、続けるかどうかを選べます。覚えていない点は「覚えていない」、あとで答えたい点は「あとで」、やめるときは「中断」と答えてください。
+ここまでの記録をもとに、面接官から深掘りされそうなポイントを伺います。質問は 4 つのパートに分かれており、1 パートあたり最大 5 問です。パートごとに記録を保存し、次に進むかどうかを選べます。覚えていない点は「覚えていない」、あとで答えたい場合は「あとで」、途中でやめるときは「中断」と入力してください。
 ```
 
 ### Step 2 The decisive action
@@ -191,7 +191,7 @@ One AskUserQuestion offers the actions of the record as options, each in the use
    | PASS | Go on |
 
 3. Show the fields this round added, under their labels, in the wording of the record.
-4. One AskUserQuestion. Question: 追加した内容に違うところがなければ、次を選んでください。違うところは「その他」に書いてください。 Options:
+4. One AskUserQuestion. Question: 追加した内容に誤りがなければ、次の進め方を選んでください。修正したい点がある場合は「その他」にご記入ください。 Options:
    - 続ける（{label of the next round}、最大 {n} 問）
    - ここで終える
 
@@ -202,7 +202,7 @@ One AskUserQuestion offers the actions of the record as options, each in the use
 
 ### Step 5 Close
 
-1. Ask for the confidential items of this session in a plain message: 「今回の回答に、社外で話せない社名、金額、未公表の内容はありますか。ある場合は、その言葉と、代わりに使う言い方を教えてください。なければ「なし」と答えてください。」 Each item is added to `confidential`, and the validator runs again. A session that added no answer skips the question.
+1. Ask for the confidential items of this session in a plain message: 「今回の回答に、社外へ出せない企業名や金額、未公表の情報は含まれていますか。ある場合は、該当する言葉と伏せる際の言い換え表現を教えてください。なければ「なし」とお答えください。」 Each item is added to `confidential`, and the validator runs again. A session that added no answer skips the question.
 2. Run the status script and show the row of the episode.
 3. The closing reply gives:
    - the fields added in this session

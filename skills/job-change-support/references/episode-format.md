@@ -387,19 +387,19 @@ The script reads every `e###.json`, every `e###.answers.md` and `candidates.md` 
 | Block of the output | Holds |
 |---|---|
 | The table | One row per record: the id, the headline, the theme, the map row, the stage and what a later sitting asks |
-| 聞き取りの途中 | The ids with an answers file and no record |
-| 記録がまだない候補 | The rows of `candidates.md` with an empty column エピソード |
-| 読めなかったもの | A row of `candidates.md` outside its form, and a record that fails to parse, each with its file |
-| テーマごとの件数 | The count of records for each theme |
-| 経歴の一覧の行ごと | With `--map`: the records and the open candidates of each row of the career map |
+| 聞き取り中 | The ids with an answers file and no record |
+| 未記録の候補 | The rows of `candidates.md` with an empty column エピソード |
+| 読み取れなかった項目 | A row of `candidates.md` outside its form, and a record that fails to parse, each with its file |
+| テーマ別の件数 | The count of records for each theme |
+| 経歴一覧の行別 | With `--map`: the records and the open candidates of each row of the career map |
 
 The stage of a record:
 
 | Stage | The record |
 |---|---|
 | 整理済み | Schema 1.3 with `deep_dive` `null` |
-| 深掘り n/4 | Schema 1.3 with a deep-dive element that holds `n` rounds. The column 次に聞くこと names the rounds left |
-| 整理と深掘り済み（以前の形式） | An earlier schema. The column 次に聞くこと names the items the deep dive can add |
+| 深掘り n/4 | Schema 1.3 with a deep-dive element that holds `n` rounds. The column 次に伺うこと names the rounds left |
+| 整理・深掘り済み（旧形式） | An earlier schema. The column 次に伺うこと names the items the deep dive can add |
 
 ## Check of the mock answers (check_mock.py)
 

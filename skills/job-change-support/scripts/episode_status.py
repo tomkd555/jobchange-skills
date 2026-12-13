@@ -4,9 +4,9 @@
 候補の一覧（candidates.md）を読み、次のことを示す。評価はしない。示すのはファイルにある状態だけである。
 
 - エピソードごとの段階（整理済み、深掘りのまとまりの数）と、まだ尋ねていない項目
-- 回答のファイルだけがあり、記録がまだないエピソード（聞き取りの途中）
-- 記録がまだない候補
-- テーマごと、経歴の一覧の行ごとの件数（--map を付けたとき、エピソードのない行も示す）
+- 回答のファイルだけがあり、記録がまだないエピソード（聞き取り中）
+- 未記録の候補
+- テーマごと、経歴一覧の行別の件数（--map を付けたとき、エピソードのない行も示す）
 
 仕様の原本は references/episode-format.md である。まとまりと項目の対応は validate_episode.py と同じものを使う。
 
@@ -39,7 +39,7 @@ THEME_LABELS = {
     "failure": "失敗から学んだ仕事",
     "hardest": "最も難しかった仕事",
     "requirement": "応募先の評価基準",
-    "other": "そのほか",
+    "other": "その他",
 }
 ROUND_LABELS = {
     "focus": "結果を左右した行動",
@@ -71,7 +71,7 @@ def read_candidates(text: str) -> tuple[list[dict], list[str]]:
 
     表の行は「| k01 | c01 | 利用者の書いた 1 行 | e001 |」の形である。経歴の欄は c と 2 桁の数字か「-」、
     エピソードの欄は e と 3 桁の数字か、空か、「見送り」である。「見送り」の候補は一覧に残り、
-    記録がまだない候補には数えない。本文の「|」は「\\|」と書く。
+    未記録の候補には数えない。本文の「|」は「\\|」と書く。
     """
     candidates: list[dict] = []
     problems: list[str] = []
@@ -244,7 +244,7 @@ def _key_label(key: str) -> str:
 
 def _stage_label(info: dict) -> str:
     if info["stage"] == "legacy":
-        return "整理と深掘り済み（以前の形式）"
+        return "整理・深掘り済み（旧形式）"
     if info["stage"] == "organized":
         return "整理済み"
     return f"深掘り {len(info['rounds_done'])}/{len(ROUNDS)}"
@@ -253,21 +253,21 @@ def _stage_label(info: dict) -> str:
 def _next_label(info: dict) -> str:
     parts: list[str] = []
     if info["open_fields"]:
-        parts.append("整理の残り: " + "、".join(_key_label(k) for k in info["open_fields"]))
+        parts.append("未整理の項目: " + "、".join(_key_label(k) for k in info["open_fields"]))
     if info["stage"] == "legacy":
         parts.append("新しい項目（具体的な進め方、前の状態・期間・人数、自分の貢献、きっかけ）は深掘りで追加できる")
     elif info["rounds_open"]:
         parts.append("深掘りの残り: " + "、".join(ROUND_LABELS[name] for name in info["rounds_open"]))
     stale = [key for name in info.get("rounds_done", []) for key in info.get("open_keys", {}).get(name, [])]
     if stale:
-        parts.append("答えが残っている質問: " + "、".join(stale))
+        parts.append("未回答の質問: " + "、".join(stale))
     return "。".join(parts) if parts else "なし"
 
 
 def format_report(status: dict, directory: str) -> str:
     lines = [f"エピソードの一覧: {directory}", ""]
     if status["episodes"]:
-        lines += ["| ID | 見出し | テーマ | 経歴 | 段階 | 次に聞くこと |", "|---|---|---|---|---|---|"]
+        lines += ["| ID | 見出し | テーマ | 経歴 | 段階 | 次に伺うこと |", "|---|---|---|---|---|---|"]
         for info in status["episodes"]:
             headline = str(info["headline"] or "").replace("|", "\\|")
             lines.append(
@@ -277,24 +277,24 @@ def format_report(status: dict, directory: str) -> str:
     else:
         lines.append("記録済みのエピソードはない。")
     if status["in_progress"]:
-        lines += ["", "聞き取りの途中（回答があり、記録がまだない）: " + "、".join(status["in_progress"])]
+        lines += ["", "聞き取り中（回答済み・未記録）: " + "、".join(status["in_progress"])]
     if status["candidates_open"]:
-        lines += ["", "記録がまだない候補:"]
+        lines += ["", "未記録の候補:"]
         lines += [
             f"- {c['candidate_id']} [{c['career_entry'] or '-'}] {c['line']}" for c in status["candidates_open"]
         ]
-    lines += ["", "テーマごとの件数: " + "、".join(
+    lines += ["", "テーマ別の件数: " + "、".join(
         f"{THEME_LABELS[theme]} {count} 件" for theme, count in status["by_theme"].items()
     )]
     if status["career_entries"]:
-        lines += ["", "経歴の一覧の行ごと:"]
+        lines += ["", "経歴一覧の行別:"]
         for entry in status["career_entries"]:
             period = f"{entry['period']} " if entry["period"] else ""
             held = "、".join(entry["episodes"]) if entry["episodes"] else "0 件"
             waiting = f"（候補 {'、'.join(entry['candidates'])}）" if entry["candidates"] else ""
             lines.append(f"- {entry['entry_id']} {period}{entry['label'] or ''}: {held}{waiting}")
     if status["problems"]:
-        lines += ["", "読めなかったもの:"] + [f"- {p}" for p in status["problems"]]
+        lines += ["", "読み取れなかった項目:"] + [f"- {p}" for p in status["problems"]]
     return "\n".join(lines)
 
 

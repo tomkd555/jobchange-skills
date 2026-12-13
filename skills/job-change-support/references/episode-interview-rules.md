@@ -40,7 +40,7 @@ Three answers are accepted for every question of both interviews. The first mess
 
 ## The unit of the questions
 
-The person interviewed chooses the unit once per session, in one AskUserQuestion before the first message that holds two or more questions. Question: 質問をどの単位で受け取りますか？ Options: 1 問ずつ答える／まとめて答える. A sitting with one open question has no such question.
+The person interviewed chooses the unit once per session, in one AskUserQuestion before the first message that holds two or more questions. Question: 質問はどのように進めますか？ Options: 1 問ずつ答える／まとめて答える. A sitting with one open question has no such question.
 
 - **Single form (1 問ずつ答える).** Each message holds one question, as `references/question-protocol.md` prescribes for an answer in free text. It is the first option. Survey items shown one at a time left 7.2% of the data missing, against 13.8% for items shown all at once [nosek-2012].
 - **Block form (まとめて答える).** The open questions of one unit go out in one message as numbered lines, under a first line that names the unit. The user answers by number. It saves round trips. After the answer, each field the answer leaves open gets its single question once, one message each, so that the block form ends with the same fields filled as the single form.
@@ -48,10 +48,10 @@ The person interviewed chooses the unit once per session, in one AskUserQuestion
 A block message takes this form:
 
 ```text
-結果の裏付けについて、3 問伺います。番号を付けて答えてください。
-1. 目標の達成は、何で判定することになっていましたか。
-2. その結果のうち、ご自身の行動によると言える部分はどこですか。ほかの人が担った部分も教えてください。
-3. その結果について、上司や同僚、相手は実際に何と言いましたか。
+結果の裏付けについて、3 問伺います。番号を付けてお答えください。
+1. 目標を達成できたかどうかは、何をもって判断する決まりでしたか。
+2. その結果のうち、ご自身の行動が直接つながった部分はどこですか。ほかのメンバーが担った部分とあわせて教えてください。
+3. その結果を受けて、上司や同僚、関係者からは実際にどんな言葉をかけられましたか。
 ```
 
 ## Storing an answer
@@ -67,8 +67,8 @@ The probes in the table answer two faults. Each probe is used once per answer, i
 
 | Fault in the answer | Probe |
 |---|---|
-| The subject is 「私たち」 | 「私たち」のうち、ご自身がした部分はどれですか。 |
-| A general statement, or a hypothetical | そのとき実際にしたことを、1 つの場面で教えてください。 |
+| The subject is 「私たち」 | 「私たち」とおっしゃった中で、ご自身が担当した部分はどこですか。 |
+| A general statement, or a hypothetical | そのとき実際に取った行動を、具体的な場面を一つ挙げて教えてください。 |
 
 The Behavioral Event Interview script holds both probes [bei]. The critical incident technique requests what happened in one incident [ecit]. A layer of an action and an angle are questions about fields of their own. They are no repeat of a probe.
 

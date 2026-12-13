@@ -65,7 +65,7 @@ In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career` and `{EP
    ```
 
    Leave `--map` out while `{CAREER}/map.json` is absent.
-3. An episode the script lists under 聞き取りの途中 has an answers file and no record. Continue it first: see "Resuming" below.
+3. An episode the script lists under 聞き取り中 has an answers file and no record. Continue it first: see "Resuming" below.
 4. Step 0 runs when `{CAREER}/map.json` is absent and when the user hands over a new document. Otherwise start at Step 1, or at Step 2 when `candidates.md` holds a candidate without a record and the request adds none.
 
 ## Step 0 Documents and the career map
@@ -73,9 +73,9 @@ In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career` and `{EP
 | Step | What the main session does | Fixed wording |
 |---|---|---|
 | 0a Documents | One AskUserQuestion. A request that already hands over a document or says that none exists skips it | 書類を渡す／書類なしで始める |
-| 0b Intake | With documents: one plain message asks for them. Each text is stored unchanged under `{CAREER}/sources/` as `resume.md` and `cv.md`. When the user hands over a new version of a document that `{CAREER}/sources/` already holds, the stored file is renamed to `{name}.{YYYYMMDD}.md` first (the date of the rename; a second rename on one day adds `-2`), the new text is stored as `{name}.md`, and the map is rebuilt from the current files `resume.md`, `cv.md` and `chronology.md`. A stored answers file keeps quotations of the earlier wording, and the earlier file lets `validate_episode.py` still find them. Without documents: one plain message asks for the chronology, stored as `chronology.md` | 履歴書と職務経歴書のファイルのパスを教えてください。本文を貼り付けても構いません。Word（.docx）、テキスト、Markdown を読めます。／これまでの仕事を、時期と担当した業務や案件ごとに、古い順に箇条書きで教えてください。 |
+| 0b Intake | With documents: one plain message asks for them. Each text is stored unchanged under `{CAREER}/sources/` as `resume.md` and `cv.md`. When the user hands over a new version of a document that `{CAREER}/sources/` already holds, the stored file is renamed to `{name}.{YYYYMMDD}.md` first (the date of the rename; a second rename on one day adds `-2`), the new text is stored as `{name}.md`, and the map is rebuilt from the current files `resume.md`, `cv.md` and `chronology.md`. A stored answers file keeps quotations of the earlier wording, and the earlier file lets `validate_episode.py` still find them. Without documents: one plain message asks for the chronology, stored as `chronology.md` | 履歴書と職務経歴書のファイルパスを教えてください。本文をそのまま貼り付けていただいても構いません。Word（.docx）、テキスト、Markdown 形式に対応しています。／これまでのお仕事を、時期と担当業務・案件ごとに、古い順に箇条書きで教えてください。 |
 | 0c Map | Writes `{CAREER}/map.json` by `references/career-map-format.md`: one entry per job or project, every string a quotation. Takes periods from the 履歴書 where the 職務経歴書 lacks them. A rebuilt map keeps the `entry_id` of every row it already had, and a new row takes the next free number, so that the `career_entry` of each stored record keeps its row. Runs `validate_career_map.py`. Each WARN line goes into an entry or into `outside` | |
-| 0d Check | Shows the map as a table (No., 時期, 所属・案件, 書類の記述, 記録済みのエピソード), lists under it by headline each stored record that has no `career_entry`, and asks in a plain message. Each addition and correction is appended to `chronology.md`. A line of a document that the user corrected goes into `outside`, and the entry quotes the correction from `chronology`. Then the map is rebuilt and validated | この一覧に載っていない仕事はありますか。違うところも教えてください。なければ「なし」と答えてください。 |
+| 0d Check | Shows the map as a table (No., 時期, 所属・案件, 書類の記載, 記録済みのエピソード), lists under it by headline each stored record that has no `career_entry`, and asks in a plain message. Each addition and correction is appended to `chronology.md`. A line of a document that the user corrected goes into `outside`, and the entry quotes the correction from `chronology`. Then the map is rebuilt and validated | この一覧に載っていない仕事や、内容が異なる部分はありますか。なければ「なし」とお答えください。 |
 
 No. is the number of the row: the row with the `entry_id` `c03` is 3.
 
@@ -101,7 +101,7 @@ The candidates are events of the user's work, one line each in the user's words.
 2. Ask for the candidates in one plain message:
 
    ```text
-   この一覧の仕事から、面接で話せそうな出来事を、思いつくだけ 1 行ずつ挙げてください。行の先頭に一覧の番号を付けてください。成果が出た仕事、失敗から学んだ仕事、最も難しかった仕事、転機になった仕事を手がかりにしてください。順番は問いません。手帳や予定表、メールの履歴を見ながらで構いません。1 つだけでも構いません。あとから追加できます。
+   この一覧の仕事の中から、面接で話せそうな出来事を思いつくまま 1 行ずつ挙げてください。行の先頭には一覧の番号を付けてください。成果が出た仕事、失敗から学んだ仕事、最も難しかった仕事、転機になった仕事などを手がかりにすると探しやすくなります。順番は問いませんし、まずは一つだけでも構いません（あとから追加できます）。手帳や予定表、メールの履歴を見ながら進めていただいても大丈夫です。
    ```
 
 3. Write each line to `{EP}/candidates.md` as one row, by `references/episode-format.md`. The number at the head of a line goes into the column 経歴 as the `entry_id` of that row, and the rest of the line goes into the column 出来事 unchanged. A line without a number gets `-` in the column 経歴. A map row for which the user names no event is left as it is, and no message asks for one.
@@ -110,19 +110,19 @@ The candidates are events of the user's work, one line each in the user's words.
 
    | Theme | Lead question |
    |---|---|
-   | `success` | この一覧の仕事から、最も成果が大きかった出来事を 1 つ、1 行で挙げてください。行の先頭に一覧の番号を付けてください。案件、相手、時期を手がかりに、時間をかけて思い出してください。 |
-   | `failure` | この一覧の仕事から、失敗から最も多くを学んだ出来事を 1 つ、1 行で挙げてください。行の先頭に一覧の番号を付けてください。案件、相手、時期を手がかりに、時間をかけて思い出してください。 |
-   | `hardest` | この一覧の仕事から、最も難しかった出来事を 1 つ、1 行で挙げてください。行の先頭に一覧の番号を付けてください。案件、相手、時期を手がかりに、時間をかけて思い出してください。 |
-   | `other` | この一覧の仕事から、{the user's theme} の仕事で成果が最も大きかった出来事を 1 つ、1 行で挙げてください。行の先頭に一覧の番号を付けてください。案件、相手、時期を手がかりに、時間をかけて思い出してください。 |
+   | `success` | この一覧の仕事の中から、最も成果が大きかった出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。 |
+   | `failure` | この一覧の仕事の中から、失敗から最も多くを学んだ出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。 |
+   | `hardest` | この一覧の仕事の中から、最も難しかった出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。 |
+   | `other` | この一覧の仕事の中から、{the user's theme} の仕事で最も成果が大きかった出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。 |
 
-6. When the user cannot name an event, send one recall aid and then the question again [jobcard]: 「その時期の 1 日の流れを、順に教えてください。」
+6. When the user cannot name an event, send one recall aid and then the question again [jobcard]: 「その時期の 1 日の仕事の流れを、順に教えてください。」
 7. The second set of cues goes out when the user asks for more candidates, and when the user chooses 候補を追加する in Step 6:
 
    ```text
-   次の手がかりで思い当たる出来事があれば、同じ形で挙げてください。なければ「なし」と答えてください。
-   1. 仕事の進め方や仕組みの課題を自分で見つけて変えた出来事
-   2. 予期しない事態に対応した出来事
-   3. 上司や関係部署の納得を得た出来事
+   次の切り口で思い当たる出来事があれば、同じ形式で挙げてください。なければ「なし」とお答えください。
+   1. 仕事の進め方や仕組みの課題に自ら気づき、改善した出来事
+   2. 予期せぬトラブルや事態に対応した出来事
+   3. 上司や関係部署を説得し、納得を得た出来事
    4. 顧客や社外の相手と利害を調整した出来事
    5. メンバーや後輩を育てた出来事
    ```
@@ -150,7 +150,7 @@ The sources behind the step:
 One plain message asks for the whole event. It carries the briefing, so no message precedes it:
 
 ```text
-「{出来事}」を、面接で話せる形に整理します。何が起きて、ご自身が何をして、どうなったかを、最初から最後まで話してください。話し言葉や箇条書き、音声入力で構いません。ご自身がしたことは「私は」で書いてください。覚えていない点は「覚えていない」と書いて構いません。あとで答えたい質問には「あとで」、やめるときは「中断」と答えてください。
+「{出来事}」を面接で話せる形に整理します。どんな状況で、ご自身が何をして、結果どうなったのかを、最初から最後まで順を追って教えてください。話し言葉や箇条書き、音声入力でも構いません。ご自身の行動は主語を「私は」にして書いてください。なお、覚えていない点は「覚えていない」、あとで答えたい場合は「あとで」、途中でやめるときは「中断」と入力してください。
 ```
 
 `{出来事}` is the candidate's line. The account is appended to the answers file as the user wrote it, and no question interrupts it.
@@ -164,11 +164,11 @@ Map the account to the fields of the frame, in the order of the table. A field i
 
 | Field | Single question |
 |---|---|
-| `period`, `situation` | その出来事の時期と、チームの体制を教えてください。 |
-| `role` | その中で、ご自身の担当と責任の範囲は何でしたか。 |
-| `task` | そのとき達成すべき目標は何でしたか。 |
-| `actions[].did` | そのとき、ご自身が実際にしたことを、起きた順に 3〜5 個挙げてください。 |
-| `result` | その行動の結果、何が変わりましたか。数値で表せるものは数値で教えてください。 |
+| `period`, `situation` | その出来事があった時期と、当時のチーム体制を教えてください。 |
+| `role` | その中で、ご自身の担当領域と責任の範囲はどこまででしたか。 |
+| `task` | 当時、達成すべき目標は何でしたか。 |
+| `actions[].did` | そのときご自身が実際に取った行動を、起きた順に 3〜5 個挙げてください。 |
+| `result` | その行動の結果、状況はどう変わりましたか。数値で表せる成果があれば、具体的な数字も教えてください。 |
 
 1. `actions` takes one element for each action of the user that the account states, in the order of events. The `did` of an element is that action in the user's words. The question on `actions` goes out only when the account states no action of the user.
 2. Before the first question, say how many follow: 「あと {n} 点だけ伺います。」 With no open field, go to Step 5.
@@ -181,8 +181,8 @@ Map the account to the fields of the frame, in the order of the table. A field i
 
 `{書類名}` is 履歴書 for the source `resume`, 職務経歴書 for `cv` and 経歴の箇条書き for `chronology`. The `period` quote of the chosen row counts as a statement with the `field` `period`. An event outside the map has no row, and Step 4 then uses the single questions alone.
 
-- **Reminder.** For each statement of the chosen row whose `field` is an open field, the reminder goes out in place of the single question. It reads 「{書類名}には「{quote}」とあります。この出来事でも、そのとおりですか。違う点があれば教えてください。」 A reply that leaves the field open is followed by the single question. The same holds for the other field of a single question that covers two fields, `period` and `situation`. The user's reply confirms the sentence, or corrects it. The confirmed sentence, or its confirmed part, is appended to the answers file as a quotation line `> {書類名}: {quote}`, before the reply. A rejected sentence stays out of the answers file. The field is then listed in `from_document`.
-- **Cue line.** The single questions of `task` and `actions[].did` open with one cue line: 「{書類名}には「{quote}」とあります。」 The cue is the first statement of the chosen row that the cue table finds. The question after the cue line keeps its wording. A row with none of the listed statements gets the single question alone. In the block form, the cue precedes its question on the same numbered line, and the reminders are numbered lines among the questions.
+- **Reminder.** For each statement of the chosen row whose `field` is an open field, the reminder goes out in place of the single question. It reads 「{書類名}には「{quote}」と記載されています。この出来事についても同じ内容で合っていますか。異なる点があれば教えてください。」 A reply that leaves the field open is followed by the single question. The same holds for the other field of a single question that covers two fields, `period` and `situation`. The user's reply confirms the sentence, or corrects it. The confirmed sentence, or its confirmed part, is appended to the answers file as a quotation line `> {書類名}: {quote}`, before the reply. A rejected sentence stays out of the answers file. The field is then listed in `from_document`.
+- **Cue line.** The single questions of `task` and `actions[].did` open with one cue line: 「{書類名}には「{quote}」と記載されています。」 The cue is the first statement of the chosen row that the cue table finds. The question after the cue line keeps its wording. A row with none of the listed statements gets the single question alone. In the block form, the cue precedes its question on the same numbered line, and the reminders are numbered lines among the questions.
 
 The cue table. The cue is a sentence of the user's own document, and the answer stays the user's own.
 
@@ -224,8 +224,8 @@ The sources behind the step:
    | WARN on a `null` field of the frame | The user answered あとで, or the field was never asked. Ask its single question when it was never asked. A field answered あとで stays open, and the reply lists it |
    | PASS | Go on |
 
-3. Show the record under the four STAR labels, with the mark （書類の記述を確認） after each field in `from_document`, and ask: 「違うところだけ教えてください。なければ「なし」と答えてください。」 A correction is appended to the answers file before the record changes. Then the script runs again. The script compares the record with the whole answers file, so a value the user has corrected still passes it. After a correction, show the changed fields again in the corrected wording.
-4. Ask for the confidential items: 「ここまでの話に、社外で話せない社名、金額、未公表の内容はありますか。ある場合は、その言葉と、代わりに使う言い方を教えてください。なければ「なし」と答えてください。」 Each item goes into `confidential` with its `say_instead` wording. In the block form, items 3 and 4 are the two numbered lines of one message.
+3. Show the record under the four STAR labels, with the mark （書類の記載を確認済み） after each field in `from_document`, and ask: 「修正が必要な点だけ教えてください。なければ「なし」とお答えください。」 A correction is appended to the answers file before the record changes. Then the script runs again. The script compares the record with the whole answers file, so a value the user has corrected still passes it. After a correction, show the changed fields again in the corrected wording.
+4. Ask for the confidential items: 「ここまでの内容に、社外へ出せない企業名や金額、未公表の情報は含まれていますか。ある場合は、該当する言葉と伏せる際の言い換え表現を教えてください。なければ「なし」とお答えください。」 Each item goes into `confidential` with its `say_instead` wording. In the block form, items 3 and 4 are the two numbered lines of one message.
 5. Write the episode id into the column エピソード of the candidate's row in `candidates.md`.
 
 Acceptance alone cannot separate a correct value from approval without reading [unedited]. Step 5 therefore marks the fields that the user confirmed from a document. Recruiters warn against disclosing confidential matters of an employer [amazon-mistakes, crex].
@@ -251,7 +251,7 @@ Acceptance alone cannot separate a correct value from approval without reading [
 Part 2 of `references/procedure-episodes.md` sends a criterion of a posting that no stored episode shows. The steps then run with these changes:
 
 1. Step 1 shows the candidates without a record in one AskUserQuestion, up to 3, with the question 評価基準「{criterion}」に最も近い出来事はどれですか？ The candidates whose line names the work or the conduct of the criterion come first. Other takes an event the list lacks.
-2. With no candidate without a record, the lead question goes out in a plain message: 「応募先の評価基準「{criterion}」に最も近い仕事のうち、成果が最も大きかった出来事を 1 つ、1 行で挙げてください。行の先頭に一覧の番号を付けてください。案件、相手、時期を手がかりに、時間をかけて思い出してください。」
+2. With no candidate without a record, the lead question goes out in a plain message: 「応募先の評価基準「{criterion}」に最も近い仕事の中から、一番成果が大きかった出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。」
 3. The theme is `requirement`. Step 2 skips the theme question.
 4. Step 6 returns to Part 2 in place of its question.
 
