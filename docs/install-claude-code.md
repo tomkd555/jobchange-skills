@@ -80,6 +80,9 @@ If exit code 0 is returned along with output showing `data_root` and the absolut
 7. Say 「エピソードを整理したい」, hand over a 職務経歴書 (a `.docx` file or pasted text), name one or more events as candidates, and give the account of one of them. Confirm that the episode organisation writes `career-private/career/map.json`, `career-private/episodes/candidates.md`, `career-private/episodes/e001.answers.md` and `career-private/episodes/e001.json`. Confirm that `validate_episode.py` PASSes.
 8. Say 「e001 を深掘りして」, choose the decisive action and answer the first round. Confirm that the episode deep dive adds the answers to `e001.answers.md`, that `deep_dive.rounds` of `e001.json` holds `focus`, and that `episode_status.py` shows 深掘り 1/4 for the episode.
 
+9. Say 「転職理由の答えを作りたい」 and write three or four bullet points of your own. Confirm that the answer scripts list the elements the memo lacks, ask for them, and write `career-private/interview/common/{question id}.memo.md`, `.json` and `.md`. Confirm that the script is in spoken Japanese, that `validate_script.py` PASSes and that `interview_status.py` lists the answer.
+10. Say 「面接準備をしたい」 and confirm that the interview preparation shows one table of what is prepared (documents, episodes, scripts, postings) and asks where to start.
+
 ## Common pitfalls
 
 - **Python cannot be found.** Each skill invokes the validation scripts through the `python` command. In an environment where only `python3` works, set the configuration file's `python` to `python3`.

@@ -10,6 +10,7 @@ This is the canonical definition of the boundary that keeps the user's personal 
 | Decision (`procedure-decision.md`) | Confirms that the comparison runs in the main session with no agent |
 | Application documents (`procedure-documents.md`) | Confirms that the rewrite runs in the main session with no agent, and that `documents/` holds the user's own text |
 | Episodes (`procedure-episode-organize.md`, `procedure-episode-deep-dive.md`, `procedure-episodes.md`) | Confirms that the two episode interviews, the notes, the question table and the mock interview run in the main session with no agent. It also confirms that `career/`, `episodes/` and `talks/` hold the user's own words, and that the company's interview questions come from the research run under `companies/` |
+| Interview preparation and answer scripts (`procedure-interview-prep.md`, `procedure-interview-scripts.md`) | Confirms that the memo, the answer record and the script are written in the main session with no agent, and that `interview/` holds the user's own words. The words about a company in a script come from the posting check and the research run under `companies/` |
 
 The enumeration of targets, the exceptions and the permission for each role live here alone. The role prompts (`agents/*.md` and `skills/*/references/roles/*.md`) repeat the substance of the principle verbatim, because a role prompt travels alone to a sub-agent that may not open this file. When this file changes, update every role prompt in the same change.
 
@@ -19,7 +20,7 @@ Treat the following as personal information, and never use any of it for externa
 
 ### What the skills never record
 
-The name of the user's current employer and the user's current salary are never asked for. The procedures keep them out of the files they create, with the user's own text as the exception. They can appear in application text the user wrote and in the answers the user gives in the episode interviews. Both are stored as given under `documents/` and under `episodes/` and `talks/`. They can also appear in the 履歴書 and the 職務経歴書 the user hands over for the episode interview, which are stored as given under `career/sources/`. `career/map.json` quotes those documents word for word and holds what they state. The main session alone reads them there.
+The name of the user's current employer and the user's current salary are never asked for. The procedures keep them out of the files they create, with the user's own text as the exception. They can appear in application text the user wrote, in the answers the user gives in the episode interviews and in the memos the user writes for the answer scripts. They are stored as given under `documents/`, under `episodes/` and `talks/` and under `interview/`. They can also appear in the 履歴書 and the 職務経歴書 the user hands over for the episode interview, which are stored as given under `career/sources/`. `career/map.json` quotes those documents word for word and holds what they state. The main session alone reads them there.
 
 ### Files under career-private/
 
@@ -35,6 +36,7 @@ Everything under `{DATA_ROOT}/career-private/` is personal information, both its
 | `career/sources/`, `career/map.json` | The user's 履歴書, 職務経歴書 and chronology, and the career map built from them. All state the user's career |
 | `episodes/candidates.md`, `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` | The events the user named as candidates, the user's answers of the episode interviews and their STAR record. All state the user's career |
 | `talks/{posting id}/` | The criteria of a posting the user prepares for plus the episodes chosen for them and the notes built from those episodes. The question table that links the company's interview questions to those episodes, and the mock interviews with the user's spoken answers |
+| `interview/common/`, `interview/{posting id}/` | The user's memos for the answers to interview questions, the answer records and the scripts. They state the user's career, the reasons for the job change, the terms the user wishes for and the user's view of an employer |
 | Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, files directly under `documents/`) | The career record and the interview notes; left in place, never read by this version |
 
 A derived value stays inside the boundary of its source. A match result is derived from the conditions and is personal information even though the posting check it was derived from is not.
@@ -68,7 +70,7 @@ Whether a role may read under `career-private/` is decided by whether that role 
 | `job-change-posting-researcher` | Yes (WebSearch, WebFetch) | Never. Does not open a file there even when given the path. Reads no `job-search/` file and no other posting's directory |
 | `job-change-research-lead` | Yes (WebSearch, WebFetch, and `fetch_page.py` through Bash) | Never. Does not open a file there even when given the path. Reads the posting checks and the research run of its own company only |
 | `job-change-company-collector` and the five dedicated collectors (`job-change-company-profile-collector`, `job-change-company-work-collector`, `job-change-company-pay-collector`, `job-change-company-risk-collector`, `job-change-company-interview-collector`) | Yes (WebSearch, WebFetch) | Never. Does not open a file there even when given the path. Reads the posting checks and the research run of its own company only |
-| The main session. It runs the decision procedure and the application document procedure and the three episode procedures and the matching step of the posting check and the intake of the company research (the intake resolves the company slug) | Holds web tools but uses none while doing this work | May read and write |
+| The main session. It runs the decision procedure and the application document procedure and the interview preparation with its four procedures (the two episode interviews, the answer scripts and the preparation for one posting) and the matching step of the posting check and the intake of the company research (the intake resolves the company slug) | Holds web tools but uses none while doing this work | May read and write |
 
 Adding one web tool to a role is enough to make that role unable to receive personal information. When a role's `tools` changes, update this table and the role prompt in the same change.
 
