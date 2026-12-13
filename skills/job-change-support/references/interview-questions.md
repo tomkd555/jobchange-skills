@@ -2,6 +2,8 @@
 
 The catalog of questions that Part 4 of the episode procedure (`references/procedure-episodes.md`) puts into every question table, beside the questions of the company's own pages and of interview reports. Each row keeps the intent its source states. Part 4 links a question to the criteria of a posting through that intent, and Part 5 asks the questions in the order of the stages below.
 
+The answer scripts (`references/procedure-interview-scripts.md`) work from a wider catalog, `references/interview-question-templates.md`. It gives each question an answer template, and its section The questions of the question table names the question that matches each of C01 to C17.
+
 ## How a company builds its questions
 
 A company sets its evaluation items from the 人物像 it seeks, defines each item as behaviour, and prepares the questions that judge each item.
