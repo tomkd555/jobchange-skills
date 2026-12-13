@@ -8,6 +8,11 @@ schema 1.1 の記録は、行動ごとの深掘りの層（basis、obstacle）�
 schema 1.0 の記録にこれらがなければ WARN とし、聞き取りで尋ねるよう促す。
 schema 1.2 の記録は、1.1 の必須の項目に加えて、書類から確認した項目（career_entry、from_document）を必須とする。
 1.0 と 1.1 の記録は、この 2 つの項目がなくても通る。
+schema 1.3 の記録は、整理と深掘りを別の手順で書く。1.2 の必須の項目に加えて、深掘りの進み具合（deep_dive）と
+行動ごとの具体的な進め方（detail）を必須とする。別の観点は 6 種類（others、alternatives、second_scene、
+premise、own_part、trigger）になり、まだ尋ねていない観点は書かなくてよい。not_recalled には、行動の層
+（actions[0].basis の形）と別の観点（angles.others の形）も書ける。null で not_recalled にない項目は
+「まだ尋ねていない」項目で、その項目を含むまとまりが deep_dive.rounds にあるときだけ WARN とする。
 
 回答と比べる項目は、validate_document.py と同じ 4 種類（数値、英字の言葉、カタカナの言葉、名称）である。
 記録の文字列にあって回答にない項目は ERROR とする。メモの数値で回答にないものは ERROR、
@@ -41,11 +46,22 @@ from validate_document import (  # noqa: E402
     Item, Source, extract, load_target, load_text, quote_in_source, split_lines,
 )
 
-KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2")
+KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3")
+STAGED_VERSIONS = ("1.3",)
+DOCUMENT_VERSIONS = ("1.2", "1.3")
 THEMES = ("success", "failure", "hardest", "requirement", "other")
 NULLABLE_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "lesson")
 ANGLES = ("others", "alternatives", "second_scene")
+ANGLES_STAGED = (*ANGLES, "premise", "own_part", "trigger")
 LAYER_FIELDS = ("basis", "obstacle")
+LAYERS_STAGED = ("detail", "reason", "basis", "obstacle")
+# 深掘りのまとまり（deep_dive.rounds）と、まとまりごとに尋ねる項目。手順 references/procedure-episode-deep-dive.md と同じにする。
+ROUNDS = ("focus", "result", "judgement", "actions")
+ROUND_FIELDS = {"result": ("success_measure",), "judgement": ("constraints", "lesson")}
+ROUND_ANGLES = {"result": ("premise", "own_part", "others"), "judgement": ("trigger", "alternatives", "second_scene")}
+FOCUS_LAYERS = LAYERS_STAGED
+OTHER_ACTION_LAYERS = ("reason", "basis", "obstacle")
+DEEP_FIELDS = tuple(name for names in ROUND_FIELDS.values() for name in names)
 NOTE_HEADINGS = (
     "SITUATION（状況）", "TASK（タスク）", "ACTION（アクション）", "RESULT（結果）", "学び", "深掘り", "別の観点"
 )
@@ -55,6 +71,8 @@ _OPTIONAL_HEADINGS = NOTE_HEADINGS[4:]
 DOCUMENT_NAMES = ("履歴書", "職務経歴書", "経歴の箇条書き")
 _EPISODE_ID_RE = re.compile(r"^e[0-9]{3}$")
 _ENTRY_ID_RE = re.compile(r"^c[0-9]{2}$")
+_LAYER_KEY_RE = re.compile(rf"^actions\[(0|[1-9][0-9]*)\]\.({'|'.join(LAYERS_STAGED)})$")
+_ANGLE_KEY_RE = re.compile(rf"^angles\.({'|'.join(ANGLES_STAGED)})$")
 _QUOTE_LINE_RE = re.compile(rf"^>\s*({'|'.join(DOCUMENT_NAMES)})\s*:\s*(.+)$")
 _TITLE_RE = re.compile(r"^# \S")
 
@@ -131,10 +149,18 @@ def _lacks_deep_dive(document: dict) -> bool:
     return any(isinstance(a, dict) and any(name not in a for name in LAYER_FIELDS) for a in actions)
 
 
-def _check_angles(angles: Any, result: ValidationResult) -> list[tuple[str, str]]:
-    """別の観点（angles）を検査し、回答と比べる文字列を返す。"""
+def _check_angles(angles: Any, result: ValidationResult, staged: bool = False) -> list[tuple[str, str]]:
+    """別の観点（angles）を検査し、回答と比べる文字列を返す。
+
+    staged（schema 1.3）のときは、6 種類の観点を 0 件以上、それぞれ 1 回まで書ける。
+    """
     strings: list[tuple[str, str]] = []
-    if not isinstance(angles, list) or not 2 <= len(angles) <= 3:
+    known = ANGLES_STAGED if staged else ANGLES
+    if staged:
+        if not isinstance(angles, list):
+            result.add_error("angles", "angles は配列で書く")
+            return strings
+    elif not isinstance(angles, list) or not 2 <= len(angles) <= 3:
         result.add_error("angles", "angles は 2〜3 件の配列で書く")
         return strings
     seen: set[str] = set()
@@ -144,8 +170,8 @@ def _check_angles(angles: Any, result: ValidationResult) -> list[tuple[str, str]
             result.add_error(path, "angles の要素はオブジェクトで書く")
             continue
         angle = item.get("angle")
-        if angle not in ANGLES:
-            result.add_error(f"{path}.angle", f"angle は {', '.join(ANGLES)} のいずれかで書く")
+        if angle not in known:
+            result.add_error(f"{path}.angle", f"angle は {', '.join(known)} のいずれかで書く")
         elif angle in seen:
             result.add_error(f"{path}.angle", f"angle が重複している: {angle}")
         else:
@@ -209,15 +235,18 @@ def _check_record(document: dict, stem: str | None, result: ValidationResult) ->
 
     version = document.get("schema_version")
     deep = version != "1.0"
+    staged = version in STAGED_VERSIONS
     if "actions" in present:
         rules = {"did": "text", "reason": "text_or_null"}
-        if deep:
+        if staged:
+            rules = {"did": "text", **{name: "text_or_null" for name in LAYERS_STAGED}}
+        elif deep:
             rules.update({name: "text_or_null" for name in LAYER_FIELDS})
         strings += _check_object_list(document, "actions", rules, result, 1)
         if not deep:
             strings += _check_old_layers(document["actions"], result)
     if "angles" in document:
-        strings += _check_angles(document["angles"], result)
+        strings += _check_angles(document["angles"], result, staged)
     elif deep:
         result.add_error("angles", "angles は必須である")
     if not deep and _lacks_deep_dive(document):
@@ -237,21 +266,137 @@ def _check_record(document: dict, stem: str | None, result: ValidationResult) ->
             names = []
         seen: set[str] = set()
         for name in names:
-            if name not in NULLABLE_FIELDS:
-                result.add_error("not_recalled", f"null を許すフィールドの名前で書く: {name}")
+            if staged and isinstance(name, str) and (_LAYER_KEY_RE.match(name) or _ANGLE_KEY_RE.match(name)):
+                if name in seen:
+                    result.add_error("not_recalled", f"名前が重複している: {name}")
+                elif _check_deep_key(document, name, result):
+                    seen.add(name)
+            elif name not in NULLABLE_FIELDS:
+                form = "null を許すフィールドの名前か、actions[0].basis、angles.others の形で書く" if staged else "null を許すフィールドの名前で書く"
+                result.add_error("not_recalled", f"{form}: {name}")
             elif name in seen:
                 result.add_error("not_recalled", f"名前が重複している: {name}")
             elif name in present and document[name] is not None:
                 result.add_error("not_recalled", f"{name} は not_recalled にあるので null で書く")
             else:
                 seen.add(name)
+        rounds = _check_deep_dive(document, result) if staged else None
         for key in nulls:
-            if key not in seen:
-                result.add_warning(key, f"{key} が null で、not_recalled にない。聞き取りでこの項目を尋ねる")
+            if key in seen:
+                continue
+            if staged and key in DEEP_FIELDS:
+                # 深掘りで尋ねる項目は、そのまとまりを終えたと書いてあるときだけ WARN とする。
+                done = next(name for name, fields in ROUND_FIELDS.items() if key in fields)
+                if rounds is not None and done in rounds:
+                    result.add_warning(key, f"{key} が null で、not_recalled にない。deep_dive.rounds に {done} があるので、深掘りでこの項目を尋ねる")
+                continue
+            result.add_warning(key, f"{key} が null で、not_recalled にない。聞き取りでこの項目を尋ねる")
+        if staged and rounds:
+            _check_rounds(document, rounds, seen, result)
+    elif staged:
+        _check_deep_dive(document, result)
 
-    if document.get("schema_version") == "1.2":
+    if document.get("schema_version") in DOCUMENT_VERSIONS:
         _check_v12_fields(document, result)
     return strings
+
+
+def _check_deep_key(document: dict, name: str, result: ValidationResult) -> bool:
+    """schema 1.3 の not_recalled にある行動の層と別の観点の名前を検査する。正しければ True を返す。"""
+    layer = _LAYER_KEY_RE.match(name)
+    if layer:
+        actions = document.get("actions")
+        index = int(layer.group(1))
+        if not isinstance(actions, list) or index >= len(actions) or not isinstance(actions[index], dict):
+            result.add_error("not_recalled", f"{name} が指す行動がない")
+            return False
+        if actions[index].get(layer.group(2)) is not None:
+            result.add_error("not_recalled", f"{name} は not_recalled にあるので null で書く")
+            return False
+        return True
+    angle = _ANGLE_KEY_RE.match(name).group(1)
+    if _angle_answers(document).get(angle) is not None:
+        result.add_error("not_recalled", f"{name} は not_recalled にあるので、answer を null で書くか要素を省く")
+        return False
+    return True
+
+
+def _angle_answers(document: dict) -> dict[str, Any]:
+    """別の観点の名前から answer への対応を返す。形の誤りは _check_angles が報告する。"""
+    answers: dict[str, Any] = {}
+    angles = document.get("angles")
+    for item in angles if isinstance(angles, list) else []:
+        if isinstance(item, dict) and isinstance(item.get("angle"), str):
+            answers.setdefault(item["angle"], item.get("answer"))
+    return answers
+
+
+def _check_deep_dive(document: dict, result: ValidationResult) -> list[str] | None:
+    """schema 1.3 の deep_dive を検査し、終えたまとまりの名前を返す。深掘りの前（null）と誤りのときは None を返す。"""
+    if "deep_dive" not in document:
+        result.add_error("deep_dive", "deep_dive は必須である")
+        return None
+    deep_dive = document["deep_dive"]
+    if deep_dive is None:
+        return None
+    if not isinstance(deep_dive, dict):
+        result.add_error("deep_dive", "deep_dive はオブジェクトか null で書く")
+        return None
+    for key in ("focus", "rounds", "updated_at"):
+        if key not in deep_dive:
+            result.add_error(f"deep_dive.{key}", f"{key} は必須である")
+    actions = document.get("actions")
+    count = len(actions) if isinstance(actions, list) else 0
+    focus = deep_dive.get("focus")
+    focus_ok = focus is None or (isinstance(focus, int) and not isinstance(focus, bool) and 0 <= focus < count)
+    if "focus" in deep_dive and not focus_ok:
+        result.add_error("deep_dive.focus", "focus は actions の要素の番号（0 から数える）か null で書く")
+    if "updated_at" in deep_dive and not is_date(deep_dive["updated_at"]):
+        result.add_error("deep_dive.updated_at", "updated_at は YYYY-MM-DD の実在する日付で書く")
+    rounds = deep_dive.get("rounds")
+    if "rounds" not in deep_dive:
+        return None
+    if not isinstance(rounds, list):
+        result.add_error("deep_dive.rounds", "rounds は配列で書く")
+        return None
+    done: list[str] = []
+    for name in rounds:
+        if name not in ROUNDS:
+            result.add_error("deep_dive.rounds", f"rounds は {', '.join(ROUNDS)} のいずれかで書く: {name}")
+        elif name in done:
+            result.add_error("deep_dive.rounds", f"名前が重複している: {name}")
+        else:
+            done.append(name)
+    if "focus" in done and focus_ok and focus is None:
+        result.add_error("deep_dive.focus", "rounds に focus があるので、focus に結果を左右した行動の番号を書く")
+    return done
+
+
+def _check_rounds(document: dict, rounds: list[str], listed: set[str], result: ValidationResult) -> None:
+    """終えたと書いてあるまとまりの、行動の層と別の観点に、まだ尋ねていない項目がないかを調べる。"""
+    actions = document.get("actions")
+    actions = actions if isinstance(actions, list) else []
+    deep_dive = document.get("deep_dive")
+    focus = deep_dive.get("focus") if isinstance(deep_dive, dict) else None
+    if not isinstance(focus, int) or isinstance(focus, bool) or not 0 <= focus < len(actions):
+        focus = None
+    open_keys: list[tuple[str, str]] = []
+    for index, action in enumerate(actions):
+        if not isinstance(action, dict):
+            continue
+        if index == focus:
+            done, layers = "focus", FOCUS_LAYERS
+        else:
+            done, layers = "actions", OTHER_ACTION_LAYERS
+        if done in rounds:
+            open_keys += [(done, f"actions[{index}].{name}") for name in layers if action.get(name) is None]
+    answers = _angle_answers(document)
+    for done, angles in ROUND_ANGLES.items():
+        if done in rounds:
+            open_keys += [(done, f"angles.{name}") for name in angles if answers.get(name) is None]
+    for done, key in open_keys:
+        if key not in listed:
+            result.add_warning(key, f"{key} が null で、not_recalled にない。deep_dive.rounds に {done} があるので、深掘りでこの項目を尋ねる")
 
 
 def _check_v12_fields(document: dict, result: ValidationResult) -> None:
@@ -511,7 +656,7 @@ def validate(
         result.add_error("--answers", "回答のファイルが空である")
         return result
     source = Source(answers)
-    from_document = document.get("from_document") if document.get("schema_version") == "1.2" else None
+    from_document = document.get("from_document") if document.get("schema_version") in DOCUMENT_VERSIONS else None
     _check_quotations(answers, sources, from_document, result)
     for path, text in _check_record(document, stem, result):
         for item in _missing_items(text, source):
