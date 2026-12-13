@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0",
+  "question_id": "S006",
+  "question": "転職理由を教えてください",
+  "template": "leaving_reason",
+  "scope": "common",
+  "recorded_at": "2026-12-13",
+  "updated_at": "2026-12-13",
+  "seconds": 60,
+  "elements": [
+    {"key": "conclusion", "points": ["設計の段階から関わりたい"]},
+    {
+      "key": "background",
+      "points": [
+        "今は運用が中心",
+        "構成は別の部署が決める",
+        "夜間対応の自動化をやって、設計を変えれば障害そのものを減らせると感じた"
+      ]
+    },
+    {
+      "key": "attempt",
+      "points": [
+        "上司に相談して、設計のレビューに 3 か月参加",
+        "担当を移る枠はないと言われた",
+        "レビューでは運用の側から見た懸念を 5 件出して、うち 2 件が構成に反映された"
+      ]
+    },
+    {
+      "key": "next",
+      "points": [
+        "設計と運用の両方を担当できるチームで働きたい",
+        "運用で分かったことを設計に戻したい"
+      ]
+    }
+  ],
+  "left_out": [],
+  "settled": [],
+  "episodes": []
+}

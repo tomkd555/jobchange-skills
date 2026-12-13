@@ -30,7 +30,7 @@ The stages are those of `references/interview-questions.md`, with the questions 
 
 1. **The user's words are the only source of the user's facts.** Every procedure below takes each period, figure, role, name, result, reason and wish from what the user wrote or said, or from a document the user handed over. A script checks each file against those words.
 2. **The parts are of use alone.** Each procedure ends with stored files that the others read as they are. The user can prepare one answer on the morning of an interview, or every part over some weeks.
-3. **The questions every interview asks come first.** A question that most interviews ask is one an interviewer expects an answer to. The table of this procedure therefore lists the core questions that have no script before anything else.
+3. **The standard questions come first.** The guides name a small set of standard questions and advise preparing their answers, and a course for interviewers states that most applicants come with answers prepared for them (`references/interview-question-templates.md`, Where the questions come from). The table of this procedure therefore lists the core questions that have no script before anything else.
 4. **No rating.** No reply of this procedure or of the four rates an answer, an episode or the user. A reply lists what a file holds and what it lacks, as facts.
 5. **Everything runs in the main session.** No agent receives the memo, the answers, the records or the scripts (`references/pii-boundary.md`).
 

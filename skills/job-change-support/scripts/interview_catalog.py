@@ -9,7 +9,7 @@
     from interview_catalog import load_catalog, load_style
     catalog = load_catalog()
     template = catalog.templates["leaving_reason"]
-    question = catalog.questions["S09"]
+    question = catalog.questions["S006"]
     rules = load_style()
 """
 from __future__ import annotations
@@ -36,7 +36,7 @@ SECONDS_MAX = 300
 _CODE_RE = re.compile(r"`([^`]*)`")
 _TEMPLATE_HEADING_RE = re.compile(r"^### `([a-z][a-z0-9_]*)`[ \t]+(.+?)[ \t]*$")
 _LENGTH_RE = re.compile(r"^Length:[ \t]*([0-9]+)[ \t]*seconds\b")
-_QUESTION_ID_RE = re.compile(r"^S[0-9]{2,3}$")
+_QUESTION_ID_RE = re.compile(r"^S[0-9]{3}$")
 _CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 _SEPARATOR_RE = re.compile(r":?-{2,}:?")
 VARIANT_SEPARATOR = "／"
@@ -234,7 +234,7 @@ def load_catalog(path: str | None = None) -> Catalog:
                 raise ValueError(f"{path}: 質問の表の列が足りない: {line}")
             question_id = cells[0]
             if not _QUESTION_ID_RE.match(question_id):
-                raise ValueError(f"{path}: 質問の ID は S と 2 桁か 3 桁の数字で書く: {line}")
+                raise ValueError(f"{path}: 質問の ID は S と 3 桁の数字で書く: {line}")
             if question_id in catalog.questions:
                 raise ValueError(f"{path}: 質問の ID が重複している: {question_id}")
             template = _code(cells[4])

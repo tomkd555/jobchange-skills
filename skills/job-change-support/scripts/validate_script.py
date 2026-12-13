@@ -325,7 +325,7 @@ def _check_spoken(script: str, seconds: Any, rules: Sequence[StyleRule], result:
                 continue
             if rule.pattern.search(line):
                 reported.add(rule.avoid)
-                message = f"「{rule.avoid}」は書き言葉、または面接に合わない言い方である。「{rule.say_instead}」と話す"
+                message = f"面接で話す言い方でない（{rule.avoid}）。言い換え: {rule.say_instead}"
                 (result.add_error if rule.level == "ERROR" else result.add_warning)(path, message)
         symbols = sorted(set(_SYMBOL_RE.findall(line)))
         if symbols:

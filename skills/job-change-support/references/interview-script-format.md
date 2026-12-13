@@ -25,11 +25,11 @@ The record lies outside `references/field-catalog.md`, and `scripts/export_flat.
 
 | Form | The question |
 |---|---|
-| `S` plus two or three digits | A question of the catalog `references/interview-question-templates.md` |
+| `S` plus three digits | A question of the catalog `references/interview-question-templates.md` |
 | `Q` plus two digits | A row of the question table `talks/{posting id}/questions.md`. Its scope is that posting id |
 | `X` plus two digits | A question the user wrote, the next free number in the folder |
 
-A catalog question with the scope `posting` in the catalog depends on the employer, and its answer lives under a posting id. A catalog question with the scope `common` lives under `common`. The user can ask for a version of it for one posting, which lives under that posting id beside the common one.
+A catalog question with the scope `posting` in the catalog depends on the employer, and its answer lives under a posting id. A catalog question with the scope `common` lives under `common`. The user can ask for a version of it for one posting, which lives under that posting id beside the common one. A draft of a `posting` question that is written before any posting check is stored lives under `common`.
 
 ## The memo file
 
@@ -51,8 +51,8 @@ The memo is the log of what the user said. The record is its index in the order 
 ```json
 {
   "schema_version": "1.0",
-  "question_id": "S09",
-  "question": "転職を考えた理由を教えてください。",
+  "question_id": "S006",
+  "question": "転職理由を教えてください",
   "template": "leaving_reason",
   "scope": "common",
   "recorded_at": "2026-12-13",
@@ -109,9 +109,9 @@ An optional element that is open is not asked. It is filled when the memo holds 
 ## The script file
 
 ```markdown
-# 転職を考えた理由を教えてください。
+# 転職理由を教えてください
 
-質問: S09 / 型: leaving_reason / 範囲: common / 目安: 60 秒
+質問: S006 / 型: leaving_reason / 範囲: common / 目安: 60 秒
 
 ## 台本
 設計の段階から関わる仕事がしたいと考えたのが、転職の理由です。
