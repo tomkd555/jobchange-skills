@@ -1,6 +1,6 @@
 # episodes/{episode id}.json specification (episode-format)
 
-The canonical specification of the episode record. A record holds one work episode of the user in STAR order, with four layers for each action and three other angles on the whole episode. The main session writes it at the end of an episode interview, and the episode procedure (`references/procedure-episodes.md`) reads it. `scripts/validate_episode.py` checks a record against this specification and against the answers the user gave. The same script checks a notes file against the record and the answers. This file also specifies the question table and the mock interview file of one posting, and `scripts/check_mock.py` checks the answers of a mock interview.
+The canonical specification of the episode record. A record holds one work episode of the user in STAR order, with the layers of each action and the other angles on the whole episode. Two procedures write it in the main session. The organisation procedure (`references/procedure-episode-organize.md`) writes the frame of the episode, and the deep-dive procedure (`references/procedure-episode-deep-dive.md`) adds the layers and the angles round by round. The episode procedure (`references/procedure-episodes.md`) reads it. `scripts/validate_episode.py` checks a record against this specification and against the answers the user gave. The same script checks a notes file against the record and the answers. `scripts/episode_status.py` lists the stage of every record. This file also specifies the candidates file, the question table and the mock interview file of one posting, and `scripts/check_mock.py` checks the answers of a mock interview.
 
 Location: `{DATA_ROOT}/career-private/episodes/{episode id}.json`, beside `{episode id}.answers.md`, which holds the user's answers unchanged. Both state the user's career, so they are personal information and live under `career-private/`. An agent with web tools never receives their path or their content.
 
@@ -10,9 +10,9 @@ The record lies outside `references/field-catalog.md`, and `scripts/export_flat.
 
 ```json
 {
-  "schema_version": "1.2",
+  "schema_version": "1.3",
   "episode_id": "e001",
-  "recorded_at": "2026-12-09",
+  "recorded_at": "2026-12-13",
   "theme": "success",
   "headline": "請求システムの移行を 3 か月で完了",
   "period": "2025 年 4 月から 6 月",
@@ -24,25 +24,29 @@ The record lies outside `references/field-catalog.md`, and `scripts/export_flat.
   "actions": [
     {
       "did": "移行の手順を 4 段階に分けた",
+      "detail": "最初に処理の一覧を作り、止められない処理を後の段階に回した",
       "reason": "処理を続けたまま切り替えるため",
       "basis": "前回の移行で止まった工程の記録",
       "obstacle": "2 段階目でデータの件数が合わず、差分を毎晩照合した"
     },
-    {"did": "段階ごとに検証の項目を決めた", "reason": null, "basis": null, "obstacle": null}
+    {"did": "段階ごとに検証の項目を決めた", "detail": null, "reason": null, "basis": null, "obstacle": null}
   ],
   "result": "6 月 20 日に移行を完了した",
-  "lesson": "検証の項目を最初に決めると手戻りが減る",
+  "lesson": null,
   "angles": [
-    {"angle": "others", "answer": "経理の担当者から、締め日に間に合ったと言われた"},
-    {"angle": "alternatives", "answer": "一度に切り替える方法もあったが、止まると請求が遅れるので選ばなかった"},
-    {"angle": "second_scene", "answer": null}
+    {"angle": "premise", "answer": "前回の移行は 5 か月かかった。今回は 5 名で 3 か月だった"},
+    {"angle": "own_part", "answer": "手順の分割と検証の項目は自分が決めた。切り替えの作業は 5 名で行った"},
+    {"angle": "others", "answer": "経理の担当者から、締め日に間に合ったと言われた"}
   ],
   "confidential": [{"item": "アクメ請求", "say_instead": "社内の請求システム"}],
-  "not_recalled": ["success_measure"],
+  "not_recalled": ["success_measure", "actions[0].reason"],
   "career_entry": "c01",
-  "from_document": ["period", "result"]
+  "from_document": ["period", "result"],
+  "deep_dive": {"focus": 0, "rounds": ["focus", "result"], "updated_at": "2026-12-13"}
 }
 ```
+
+`not_recalled` of this example is shortened: a record lists `actions[0].reason` only when that layer is `null`.
 
 ## Fields
 
@@ -50,11 +54,11 @@ The fields below are required. The strings are Japanese in the user's wording.
 
 | Field | Rule |
 |---|---|
-| `schema_version` | `"1.2"`. `"1.1"` lacks `career_entry` and `from_document`. `"1.0"` lacks these and `basis`, `obstacle` and `angles`. Both earlier versions stay known. Another value is WARN |
+| `schema_version` | `"1.3"`. The earlier versions `"1.0"`, `"1.1"` and `"1.2"` stay known: see "Earlier versions" below. Another value is WARN |
 | `episode_id` | `e` plus three digits, equal to the file name without `.json` |
-| `recorded_at` | A real date `YYYY-MM-DD` |
-| `theme` | One of the themes below: what the lead question of the episode interview asked for |
-| `headline` | Non-empty string: the user's one-line title |
+| `recorded_at` | A real date `YYYY-MM-DD`: the day the organisation procedure wrote the record |
+| `theme` | One of the themes below |
+| `headline` | Non-empty string: the user's one-line title, the line of the candidate |
 | `period` | Non-empty string or `null`: when the event happened |
 | `situation` | Non-empty string or `null`: SITUATION, the circumstances and the work |
 | `role` | Non-empty string or `null`: the user's own position and responsibility |
@@ -64,13 +68,12 @@ The fields below are required. The strings are Japanese in the user's wording.
 | `actions` | Array of one or more action elements: ACTION |
 | `result` | Non-empty string or `null`: RESULT, with the figures the user gave |
 | `lesson` | Non-empty string or `null`: what the user learned and what the user changes next time |
-| `angles` | Array of two or three angle elements, each angle once. Required from schema 1.1 |
+| `angles` | Array of angle elements, each angle once at most. Empty before the deep dive |
 | `confidential` | Array of confidential elements. Empty when the user says nothing has to be withheld |
-| `not_recalled` | Array of names of nullable fields, each name once. Each named field is `null` |
-| `career_entry` | Version 1.2. `c` plus two digits, the `entry_id` of the row of the career map (`references/career-map-format.md`) the event belongs to, or `null` for an event outside the map |
-| `from_document` | Version 1.2. Array of names of nullable fields, each name once: the fields whose value the user confirmed from a quoted sentence of a document. Each named field holds text |
-
-A record of version 1.0 or 1.1 passes without `career_entry` and `from_document`. A record of version 1.2 holds both, besides every field version 1.1 requires.
+| `not_recalled` | Array of keys, each once: the questions closed without an answer. See "Open and closed questions" below |
+| `career_entry` | `c` plus two digits, the `entry_id` of the row of the career map (`references/career-map-format.md`) the event belongs to, or `null` for an event outside the map |
+| `from_document` | Array of names of nullable fields, each name once: the fields whose value the user confirmed from a quoted sentence of a document. Each named field holds text |
+| `deep_dive` | `null` before the deep dive, or the deep-dive element below |
 
 The nullable fields:
 
@@ -83,11 +86,30 @@ The nullable fields:
 - `result`
 - `lesson`
 
-A nullable field is `null` in two cases. In the first the user answered 覚えていない, and the field is listed in `not_recalled`. In the second the episode interview has yet to ask for it, and the validator reports it as WARN.
+The organisation procedure asks for the frame: `period`, `situation`, `role`, `task`, the `did` of each action and `result`. The deep-dive procedure asks for `success_measure`, `constraints`, `lesson`, the other layers of the actions and the angles.
+
+### Open and closed questions
+
+A value of `null` has one of two meanings, and `not_recalled` tells them apart.
+
+| State | The value | `not_recalled` | Meaning |
+|---|---|---|---|
+| Closed without an answer | `null` | Holds the key | The user answered 覚えていない, or 該当なし for an angle, or the answer added no fact, or the user left the action out of the last round of the deep dive. The question is never asked again |
+| Open | `null`, or an angle with no element | Lacks the key | The question has not been asked, or the user answered あとで. A later sitting asks it |
+
+The keys of `not_recalled`:
+
+| Key | Names |
+|---|---|
+| The name of a nullable field, such as `success_measure` | That field |
+| `actions[n].detail`, `actions[n].reason`, `actions[n].basis`, `actions[n].obstacle` | That layer of the action with the index `n`. The index counts from 0, as the messages of the validator do |
+| `angles.others`, `angles.alternatives`, `angles.second_scene`, `angles.premise`, `angles.own_part`, `angles.trigger` | That angle |
+
+A key in `not_recalled` names a value that is `null`, or an angle with no element.
 
 ### Themes
 
-| Theme | The lead question asked for |
+| Theme | The episode is |
 |---|---|
 | `success` | The work with the largest result |
 | `failure` | The failure the user learned the most from |
@@ -95,25 +117,64 @@ A nullable field is `null` in two cases. In the first the user answered 覚え�
 | `requirement` | The work closest to one criterion of a posting |
 | `other` | A theme the user wrote in their own words |
 
+The theme is what the user chose for the candidate, or what the lead question asked for.
+
 ### An action element
 
-The four fields are the four layers of the action, in the order the episode interview asks them.
+The five fields are the layers of the action, in the order the questions go.
 
 | Field | Rule |
 |---|---|
-| `did` | Non-empty string: what the user did, said and thought in one scene |
+| `did` | Non-empty string: what the user did in one scene. Asked by the organisation procedure |
+| `detail` | Non-empty string or `null`: the concrete steps in the order of time, and the words the user said. Asked for the decisive action |
 | `reason` | Non-empty string or `null`: why the user chose that way |
-| `basis` | Non-empty string or `null`: what the user looked at to decide. Required from schema 1.1 |
-| `obstacle` | Non-empty string or `null`: what went worst while the user carried it out, and how the user dealt with it. Required from schema 1.1 |
-
-A layer is `null` when the user answered 覚えていない or the answer added no fact.
+| `basis` | Non-empty string or `null`: what the user looked at to decide |
+| `obstacle` | Non-empty string or `null`: what went worst while the user carried it out, and how the user dealt with it |
 
 ### An angle element
 
 | Field | Rule |
 |---|---|
-| `angle` | One of `others` (周囲の反応: what the people around actually said), `alternatives` (選ばなかった方法: the methods not chosen and why) and `second_scene` (別の場面: another work where the user used the same way) |
-| `answer` | Non-empty string or `null`: the user's answer. `null` when the user answered 覚えていない or 該当なし |
+| `angle` | One of the angles below |
+| `answer` | Non-empty string or `null`: the user's answer |
+
+| `angle` | Label | Holds |
+|---|---|---|
+| `premise` | 成果の前提 | The state before the action, the period it took and the number of people involved |
+| `own_part` | 自分の貢献 | The part of the result that came from the user's own action, and the part other people carried |
+| `others` | 周囲の反応 | What the people around actually said |
+| `trigger` | きっかけ | Who proposed the work and what set it off |
+| `alternatives` | 選ばなかった方法 | The methods not chosen and why |
+| `second_scene` | 別の場面 | Another work where the user used the same way |
+
+An angle that has not been asked has no element, or an element with `answer` `null`.
+
+### The deep-dive element
+
+| Field | Rule |
+|---|---|
+| `focus` | The index of the decisive action in `actions`, counted from 0, or `null` while the user has not chosen it |
+| `rounds` | Array of the rounds finished, each once, from `focus`, `result`, `judgement` and `actions` |
+| `updated_at` | A real date `YYYY-MM-DD`: the day of the last deep-dive sitting |
+
+A round is finished when none of its questions is open. `focus` holds an index when `rounds` holds `focus`.
+
+| Round | Its questions |
+|---|---|
+| `focus` | `detail`, `reason`, `basis` and `obstacle` of the action that `focus` names |
+| `result` | `success_measure`, `angles.premise`, `angles.own_part`, `angles.others` |
+| `judgement` | `angles.trigger`, `constraints`, `angles.alternatives`, `lesson`, `angles.second_scene` |
+| `actions` | `reason`, `basis` and `obstacle` of every other action. Every action while `focus` is `null` |
+
+### Earlier versions
+
+| Version | Differs from 1.3 |
+|---|---|
+| `"1.2"` | One interview asked the frame, the layers and the angles in a single sitting. It lacks `deep_dive` and `detail`. `angles` holds two or three elements from `others`, `alternatives` and `second_scene`. `not_recalled` holds names of nullable fields alone, and a layer or an angle that is `null` was answered 覚えていない |
+| `"1.1"` | As 1.2, and it lacks `career_entry` and `from_document` |
+| `"1.0"` | As 1.1, and it lacks `basis`, `obstacle` and `angles` |
+
+A record of an earlier version passes the validator as it is. The deep-dive procedure rewrites it as 1.3 before it asks a question (`references/procedure-episode-deep-dive.md`, Records of an earlier schema).
 
 ### A confidential element
 
@@ -124,7 +185,7 @@ A layer is `null` when the user answered 覚えていない or the answer added 
 
 ## The answers file
 
-`{episode id}.answers.md` holds the user's answers of one episode interview, one answer per paragraph in the order given. The wording, the figures and the symbols stay as the user wrote them. The question text is left out. A theme the user wrote through Other is the first paragraph. A correction and an item the user adds later, including a fact the user confirms after a mock interview, are appended as new paragraphs.
+`{episode id}.answers.md` holds the user's answers for one episode, one answer per paragraph in the order given: the line of the candidate, the account and the answers of the organisation procedure, and then the answers of each deep-dive sitting. The wording, the figures and the symbols stay as the user wrote them. The question text is left out, and so is a choice made in an AskUserQuestion. A theme the user wrote through Other is stored as a paragraph. A correction and an item the user adds later, including a fact the user confirms after a mock interview, are appended as new paragraphs.
 
 A line that holds a sentence of a document that a reminder displayed and the user confirmed is a quotation line:
 
@@ -135,6 +196,28 @@ A line that holds a sentence of a document that a reminder displayed and the use
 A quotation line is any line of the answers file that matches `> {履歴書 | 職務経歴書 | 経歴の箇条書き}: {quote}` after NFKC. It can stand alone, in a paragraph of quotation lines, or in a paragraph that also holds reply lines. The space after `>` can be missing. The name is that of the document the sentence comes from: 履歴書 for `resume`, 職務経歴書 for `cv` and 経歴の箇条書き for `chronology`. The user's reply follows as the next paragraph. A sentence the user rejected is left out, and a partly confirmed sentence is cut to the confirmed part. A line that opens with `>` and lacks this form is the user's own text, in every schema version. A quotation is part of the answers file, so its figures and names count as answers when the record and the notes are compared. Lines are counted by LF.
 
 The answers file is the log of facts. The record is its index in STAR order. The record is complete and follows the order of events. The emphasis for one employer is chosen in the notes.
+
+## The candidates file
+
+`{DATA_ROOT}/career-private/episodes/candidates.md` holds the events the user named in Step 1 of the organisation procedure, one row each.
+
+```markdown
+# エピソードの候補
+
+| No. | 経歴 | 出来事 | エピソード |
+|---|---|---|---|
+| k01 | c01 | 監視の通知を止めたまま作業し、障害の発見が 40 分遅れた | e003 |
+| k02 | - | 新人 2 名の教育を担当し、3 か月で夜間の当番に入れるようにした | |
+```
+
+| Column | Content |
+|---|---|
+| No. | `k` plus two digits, the next free number. A row keeps its number |
+| 経歴 | The `entry_id` of the map row the user gave for the event, or `-` |
+| 出来事 | The user's line, unchanged. A `|` in the line is written `\|` |
+| エピソード | The id of the episode recorded from the candidate, or empty, or 見送り |
+
+A new candidate is appended as a new row. A row is never deleted: a candidate the user drops keeps its row with 見送り in the column エピソード. `scripts/episode_status.py` reads the file and lists the candidates without a record.
 
 ## The notes file
 
@@ -163,8 +246,8 @@ The first non-empty line is the title in the form `# {headline}`. In the title, 
 | `ACTION（アクション）` | Required | 本文 and detail lines |
 | `RESULT（結果）` | Required | 本文 and detail lines |
 | `学び` | Optional, after the four | 本文 and detail lines |
-| `深掘り` | Optional, after the ones above | One item per action: the `did`, with the nested lines 理由, 判断の材料 and 困難と対処 |
-| `別の観点` | Optional, after the ones above | One line per angle with an answer: 周囲の反応, 選ばなかった方法, 別の場面 |
+| `深掘り` | Optional, after the ones above | One item per action that has a layer with text: the `did`, with the nested lines 具体的な進め方, 理由, 判断の材料 and 困難と対処 |
+| `別の観点` | Optional, after the ones above | One line per angle with an answer: きっかけ, 成果の前提, 自分の貢献, 周囲の反応, 選ばなかった方法, 別の場面 |
 
 In the five blocks from SITUATION to 学び, a line that does not start with `- ` belongs to the 本文, which is said in about 90 seconds, and a line that starts with `- ` is a detail line. The procedure gives the length of the 本文, and no script checks it.
 
@@ -247,13 +330,19 @@ ERROR:
 - the record fails to parse as JSON, or the root is a value other than an object
 - a field is missing or breaks its rule in the tables above
 - (schema 1.1 and later) `angles`, or `basis` or `obstacle` of an action, is missing
-- `angles` holds fewer than two or more than three elements, or one angle twice
+- (schema 1.3) `detail` of an action is missing
+- (schema 1.3) `angles` holds an angle outside the six, or one angle twice
+- (schema 1.1 and 1.2) `angles` holds fewer than two or more than three elements, an angle outside `others`, `alternatives` and `second_scene`, or one angle twice
 - `episode_id` differs from the file name without `.json`
 - a field named in `not_recalled` holds text
-- `schema_version` is `"1.2"` and `career_entry` or `from_document` is missing or breaks its rule
+- (schema 1.3) a key of `not_recalled` has a form outside the table of keys, names an action the record lacks, or names a layer or an angle that holds text
+- (schema 1.3) `deep_dive` is missing, or is a value other than an object or `null`
+- (schema 1.3) `focus`, `rounds` or `updated_at` of `deep_dive` is missing or breaks its rule: `focus` names no action, `rounds` holds a name outside the four or one name twice, or `updated_at` is no real date
+- (schema 1.3) `rounds` holds `focus` and `focus` is `null`
+- (schema 1.2 and 1.3) `career_entry` or `from_document` is missing or breaks its rule
 - a quotation line of the answers file holds a quote absent from every `--source` file
 - the answers file holds a quotation line and no `--source` is given, or a `--source` file cannot be read
-- (schema 1.2) `from_document` names a field and the answers file holds no quotation line
+- (schema 1.2 and 1.3) `from_document` names a field and the answers file holds no quotation line
 - the answers file is empty or cannot be read
 - a string of the record holds a figure or a Latin word or a katakana word or a name that the answers lack (the message gives the field path)
 - `--target` is given without `--notes`, or a `--target` file cannot be read
@@ -268,7 +357,9 @@ WARN:
 
 - `schema_version` is outside the known versions
 - (schema 1.0) `angles`, or `basis` or `obstacle` of an action, is missing
-- a nullable field is `null` and absent from `not_recalled`
+- (schema 1.0 to 1.2) a nullable field is `null` and absent from `not_recalled`
+- (schema 1.3) `period`, `situation`, `role`, `task` or `result` is `null` and absent from `not_recalled`
+- (schema 1.3) a question of a round that `deep_dive.rounds` holds is open: a field, a layer or an angle of the round is `null` and absent from `not_recalled`. A question of a round outside `rounds` gives no message
 - (with `--notes`) a word or a name comes from a target file alone
 - (with `--notes`) one of the four required headings has no line under it
 
@@ -282,6 +373,33 @@ An item of `confidential` that consists of one figure is compared as the compari
 It also finds an item that a line break splits.
 
 Each message on a line of the notes file gives the number of that line, counted by LF. A required heading that is missing has no line. Its message gives `--notes` in place of a line number. Each confidential item is reported once, at its first line.
+
+## List of the episodes (episode_status.py)
+
+```
+python episode_status.py <episodes directory> [--map <career/map.json>] [--json]
+```
+
+Exit code 0 means that the list was printed. A directory that does not exist gives an empty list. Exit code 2 means that the directory cannot be read.
+
+The script reads every `e###.json`, every `e###.answers.md` and `candidates.md` of the directory. It prints what the files hold and rates nothing.
+
+| Block of the output | Holds |
+|---|---|
+| The table | One row per record: the id, the headline, the theme, the map row, the stage and what a later sitting asks |
+| 聞き取りの途中 | The ids with an answers file and no record |
+| 記録がまだない候補 | The rows of `candidates.md` with an empty column エピソード |
+| 読めなかったもの | A row of `candidates.md` outside its form, and a record that fails to parse, each with its file |
+| テーマごとの件数 | The count of records for each theme |
+| 経歴の一覧の行ごと | With `--map`: the records and the open candidates of each row of the career map |
+
+The stage of a record:
+
+| Stage | The record |
+|---|---|
+| 整理済み | Schema 1.3 with `deep_dive` `null` |
+| 深掘り n/4 | Schema 1.3 with a deep-dive element that holds `n` rounds. The column 次に聞くこと names the rounds left |
+| 整理と深掘り済み（schema {version}） | An earlier schema. The column 次に聞くこと names the items the deep dive can add |
 
 ## Check of the mock answers (check_mock.py)
 

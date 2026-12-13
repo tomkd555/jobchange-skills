@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.3",
+  "episode_id": "e003",
+  "recorded_at": "2026-12-13",
+  "theme": "failure",
+  "headline": "監視の通知を止めたまま作業し、障害の発見が 40 分遅れた",
+  "period": "2024 年 7 月",
+  "situation": "AWS 上の予約管理サービスをインフラ担当 4 名で運用していた",
+  "role": "夜間の作業を 1 人で担当した",
+  "task": "設定の変更を、サービスを止めずに終える",
+  "success_measure": null,
+  "constraints": null,
+  "actions": [
+    {
+      "did": "監視の通知を止めてから設定を変え、作業の後に通知を戻し忘れた",
+      "detail": null,
+      "reason": null,
+      "basis": null,
+      "obstacle": null
+    },
+    {
+      "did": "翌朝、上司に報告した",
+      "detail": null,
+      "reason": null,
+      "basis": null,
+      "obstacle": null
+    },
+    {
+      "did": "作業の手順書に、通知を戻す確認の項目を足した",
+      "detail": null,
+      "reason": null,
+      "basis": null,
+      "obstacle": null
+    }
+  ],
+  "result": "障害の発見が 40 分遅れた。手順書を直した後の 3 か月、同じ戻し忘れは起きていない",
+  "lesson": null,
+  "angles": [],
+  "confidential": [],
+  "not_recalled": [],
+  "career_entry": "c01",
+  "from_document": [
+    "situation"
+  ],
+  "deep_dive": null
+}

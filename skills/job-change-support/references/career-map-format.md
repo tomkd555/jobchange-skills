@@ -1,6 +1,6 @@
 # career/map.json specification (career-map-format)
 
-The canonical specification of the career map. The map lists the jobs and projects of the user's career, one entry for each, with the sentences of the user's own documents. The main session writes it at the start of the episode interview, and the episode procedure (`references/procedure-episodes.md`) reads it. `scripts/validate_career_map.py` checks a map against its sources.
+The canonical specification of the career map. The map lists the jobs and projects of the user's career, one entry for each, with the sentences of the user's own documents. The main session writes it in Step 0 of the episode organisation (`references/procedure-episode-organize.md`), which reads it for the candidates and the reminders. The interview preparation (`references/procedure-episodes.md`) reads it as well. `scripts/validate_career_map.py` checks a map against its sources.
 
 Location: `{DATA_ROOT}/career-private/career/map.json`, beside `career/sources/`, which holds the texts the map quotes. The sources are `resume.md` (the 履歴書), `cv.md` (the 職務経歴書) and `chronology.md` (the user's chronology in bullet points, with each addition or correction appended as the user wrote it). Each file holds the text as the user gave it. All of them state the user's career, so they are personal information and live under `career-private/`. An agent with web tools never receives their path or their content.
 

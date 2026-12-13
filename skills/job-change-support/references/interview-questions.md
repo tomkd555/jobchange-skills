@@ -27,7 +27,7 @@ The rows of a question table follow these stages, from the first question of an 
 
 ## The catalog
 
-The intents are quoted from one guide, written for job changes in general [mynavi-48]. The column テーマ gives the theme of the episode interview (`references/procedure-episodes.md`, Part 1) that answers the question. Part 4 uses it for a row that no criterion links to an episode.
+The intents are quoted from one guide, written for job changes in general [mynavi-48]. The column テーマ gives the theme of the episode (`references/episode-format.md`, Themes) that answers the question. Part 4 uses it for a row that no criterion links to an episode.
 
 | No. | Stage | Question | Intent the source states | テーマ |
 |---|---|---|---|---|
