@@ -1,6 +1,6 @@
 # episodes/{episode id}.json specification (episode-format)
 
-The canonical specification of the episode record. A record holds one work episode of the user in STAR order, with the layers of each action and the other angles on the whole episode. Two procedures write it in the main session. The organisation procedure (`references/procedure-episode-organize.md`) writes the frame of the episode, and the deep-dive procedure (`references/procedure-episode-deep-dive.md`) adds the layers and the angles round by round. The episode procedure (`references/procedure-episodes.md`) reads it. `scripts/validate_episode.py` checks a record against this specification and against the answers the user gave. The same script checks a notes file against the record and the answers. `scripts/episode_status.py` lists the stage of every record. This file also specifies the candidates file, the question table and the mock interview file of one posting, and `scripts/check_mock.py` checks the answers of a mock interview.
+The canonical specification of the episode record. A record holds one work episode of the user in STAR order: one piece of work with a goal and a result of its own, inside a job or a project of the career map, with the layers of each action and the other angles on the whole episode. Two procedures write it in the main session. The organisation procedure (`references/procedure-episode-organize.md`) writes the frame of the episode, and the deep-dive procedure (`references/procedure-episode-deep-dive.md`) adds the layers and the angles round by round. The episode procedure (`references/procedure-episodes.md`) reads it. `scripts/validate_episode.py` checks a record against this specification and against the answers the user gave. The same script checks a notes file against the record and the answers. `scripts/episode_status.py` lists the stage of every record. This file also specifies the candidates file, the question table and the mock interview file of one posting, and `scripts/check_mock.py` checks the answers of a mock interview.
 
 Location: `{DATA_ROOT}/career-private/episodes/{episode id}.json`, beside `{episode id}.answers.md`, which holds the user's answers unchanged. Both state the user's career, so they are personal information and live under `career-private/`. An agent with web tools never receives their path or their content.
 
@@ -58,15 +58,15 @@ The fields below are required. The strings are Japanese in the user's wording.
 | `episode_id` | `e` plus three digits, equal to the file name without `.json` |
 | `recorded_at` | A real date `YYYY-MM-DD`: the day the organisation procedure wrote the record |
 | `theme` | One of the themes below |
-| `headline` | Non-empty string: the user's one-line title, the line of the candidate |
-| `period` | Non-empty string or `null`: when the event happened |
-| `situation` | Non-empty string or `null`: SITUATION, the circumstances and the work |
-| `role` | Non-empty string or `null`: the user's own position and responsibility |
-| `task` | Non-empty string or `null`: TASK, the goal |
+| `headline` | Non-empty string: the line of the candidate, which names one piece of work. The label of a row of the career map is no headline |
+| `period` | Non-empty string or `null`: when this piece of work happened |
+| `situation` | Non-empty string or `null`: SITUATION, the setting the user was in: the job this piece of work belonged to and the team with its size |
+| `role` | Non-empty string or `null`: the user's own position and responsibility in this piece of work |
+| `task` | Non-empty string or `null`: TASK, the problem this piece of work had to solve and the goal the user had to reach, with its deadline and its target figure |
 | `success_measure` | Non-empty string or `null`: how success was judged |
 | `constraints` | Non-empty string or `null`: what made the work hard |
-| `actions` | Array of one or more action elements: ACTION |
-| `result` | Non-empty string or `null`: RESULT, with the figures the user gave |
+| `actions` | Array of one or more action elements: ACTION, the steps the user took on the problem and toward the goal |
+| `result` | Non-empty string or `null`: RESULT, what changed through those actions, with the figures the user gave |
 | `lesson` | Non-empty string or `null`: what the user learned and what the user changes next time |
 | `angles` | Array of angle elements, each angle once at most. Empty before the deep dive |
 | `confidential` | Array of confidential elements. Empty when the user says nothing has to be withheld |
@@ -116,8 +116,9 @@ A key in `not_recalled` names a value that is `null`, or an angle with no elemen
 | `hardest` | The hardest work |
 | `requirement` | The work closest to one criterion of a posting |
 | `other` | A theme the user wrote in their own words |
+| `work` | A piece of work from the inventory of a job, recorded without a theme |
 
-The theme is what the user chose for the candidate, or what the lead question asked for.
+The theme is `work` unless the request or the lead question of the organisation procedure states another. No question asks for it.
 
 ### An action element
 
@@ -187,7 +188,7 @@ A record of an earlier version passes the validator as it is. The deep-dive proc
 
 `{episode id}.answers.md` holds the user's answers for one episode, one answer per paragraph in the order given: the line of the candidate, the account and the answers of the organisation procedure, and then the answers of each deep-dive sitting. The wording, the figures and the symbols stay as the user wrote them. The question text is left out, and so is a choice made in an AskUserQuestion. A theme the user wrote through Other is stored as a paragraph. A correction and an item the user adds later, including a fact the user confirms after a mock interview, are appended as new paragraphs.
 
-A line that holds a sentence of a document that a reminder displayed and the user confirmed is a quotation line:
+A line that holds a sentence of a document is a quotation line. It is the line of a candidate that the inventory took from a document, or a sentence that a cue line displayed and the user confirmed:
 
 ```markdown
 > 職務経歴書: 夜間の呼び出しを月 12 件から 3 件に削減
@@ -199,25 +200,29 @@ The answers file is the log of facts. The record is its index in STAR order. The
 
 ## The candidates file
 
-`{DATA_ROOT}/career-private/episodes/candidates.md` holds the events the user named in Step 1 of the organisation procedure, one row each.
+`{DATA_ROOT}/career-private/episodes/candidates.md` holds the inventory of the user's work, built in Step 1 of the organisation procedure: one row for each piece of work the user did in a job, and for each event the user named.
 
 ```markdown
 # エピソードの候補
 
-| No. | 経歴 | 出来事 | エピソード |
-|---|---|---|---|
-| k01 | c01 | 監視の通知を止めたまま作業し、障害の発見が 40 分遅れた | e003 |
-| k02 | - | 新人 2 名の教育を担当し、3 か月で夜間の当番に入れるようにした | |
+| No. | 経歴 | 出典 | やったこと | エピソード |
+|---|---|---|---|---|
+| k01 | c01 | 職務経歴書 | 夜間の呼び出しを月 12 件から 3 件に削減 | |
+| k02 | c01 | 本人 | 監視の通知を止めたまま作業し、障害の発見が 40 分遅れた | e003 |
+| k03 | - | 本人 | 新人 2 名の教育を担当し、3 か月で夜間の当番に入れるようにした | |
 ```
 
 | Column | Content |
 |---|---|
 | No. | `k` plus two digits, the next free number. A row keeps its number |
-| 経歴 | The `entry_id` of the map row the user gave for the event, or `-` |
-| 出来事 | The user's line, unchanged. A `|` in the line is written `\|` |
+| 経歴 | The `entry_id` of the map row the work belongs to, or `-` |
+| 出典 | 本人 for a line the user wrote. 履歴書, 職務経歴書 or 経歴の箇条書き for a sentence that the inventory took from that document |
+| やったこと | The line, unchanged: the user's own line, or the sentence of the document word for word. A `|` in the line is written `\|` |
 | エピソード | The id of the episode recorded from the candidate, or empty, or 見送り |
 
-A new candidate is appended as a new row. A row is never deleted: a candidate the user drops keeps its row with 見送り in the column エピソード. `scripts/episode_status.py` reads the file and lists the candidates without a record.
+A new candidate is appended as a new row. A row is never deleted: a candidate the user drops keeps its row with 見送り in the column エピソード. `scripts/episode_status.py` reads the file. It lists the candidates without a record and counts the rows of each job. A job with no row of 本人 has had no inventory yet.
+
+A file of plugin version 2.7.0 has four columns, without 出典, under the heading 出来事 in place of やったこと. The script reads each of its rows as a row of 本人. A row added to such a file takes the five columns, after the heading and the earlier rows are rewritten with 本人.
 
 ## The notes file
 
@@ -388,10 +393,19 @@ The script reads every `e###.json`, every `e###.answers.md` and `candidates.md` 
 |---|---|
 | The table | One row per record: the id, the headline, the theme, the map row, the stage and what a later sitting asks |
 | 聞き取り中 | The ids with an answers file and no record |
-| 未記録の候補 | The rows of `candidates.md` with an empty column エピソード |
+| 未記録の候補 | The rows of `candidates.md` with an empty column エピソード. A row taken from a document carries the name of the document |
 | 読み取れなかった項目 | A row of `candidates.md` outside its form, and a record that fails to parse, each with its file |
 | テーマ別の件数 | The count of records for each theme |
-| 経歴一覧の行別 | With `--map`: the records and the open candidates of each row of the career map |
+| 経歴一覧の行別 | With `--map`, for each row of the career map: the count of its rows in `candidates.md`, the count of those the user wrote, the mark 洗い出し前 when the user wrote none, the records and the open candidates |
+
+With `--map`, the column 次に伺うこと opens with 仕事全体をまとめた記録 for two kinds of record, with the reason in brackets:
+
+| Reason | The record |
+|---|---|
+| 見出しが仕事の名前と同じ | Its headline is the label of its map row |
+| 行動に書類の文が n 件ある | Two or more of its actions have a `did` that is the quote of a statement of its map row. The record of one piece of work takes one sentence of a document at most |
+
+Both comparisons run after NFKC and ignore spaces. Such a record sums up a whole job, and the organisation procedure turns it into the record of one piece of work (`references/procedure-episode-organize.md`, A record of a whole job).
 
 The stage of a record:
 

@@ -11,9 +11,10 @@ description: >-
   The decision compares two to five postings or offers with swing weighting and records the
   decision. The application document procedure rewrites the user's own 自己PR and 職務要約 for one
   posting, and a script reports each figure and each name that the user's text lacks. The episode
-  organisation reads the user's 履歴書 and 職務経歴書, lists the events of the career one line
-  each and stores one event at a time in STAR order, from one account and five questions at
-  most. The episode deep dive asks a stored episode the follow-up questions of an interviewer
+  organisation reads the user's 履歴書 and 職務経歴書 as an outline, takes stock of each job by
+  listing the pieces of work the user did in it one line each, the work the documents leave out
+  included, and stores one piece of work at a time in STAR order, from one account and five
+  questions at most. The episode deep dive asks a stored episode the follow-up questions of an interviewer
   in rounds of five questions at most, and the user can stop after any round. The answer scripts
   take the user's memo or bullet points for one standard interview question (自己紹介, 転職理由,
   志望動機, 自己PR, 長所と短所, キャリアプラン, 希望年収, 逆質問 and the other questions of the catalog), list what
@@ -32,7 +33,7 @@ description: >-
   この求人を調べて, 求人票を読んで, この会社を調べて, 企業研究, 会社の評判, 口コミ, 配属先の仕事の実態,
   面接で確かめる点, スカウトメール, 残業と年収の実態, 有価証券報告書, 2 社で迷っている, 内定をどちらにする,
   比較したい, 何を重視するか, 価値観, 条件の重み, 応募書類, 自己PR, 職務要約, 職務経歴書, 履歴書,
-  求人に合わせて書き換えて, エピソード, STAR, 経験の棚卸し, エピソードの整理, エピソードの候補,
+  求人に合わせて書き換えて, エピソード, STAR, 経験の棚卸し, やったことの洗い出し, エピソードの整理, エピソードの候補,
   成功体験, 失敗談, 面接で話すエピソード, 深掘り, エピソードの深掘り, 深掘りの続き, 面接で聞かれる質問, 面接の質問, 模擬面接, 面接練習,
   面接準備, 面接対策, 定番の質問, よく聞かれる質問, 台本, 台本にして, セリフ, 話し言葉, 口語, 自己紹介, 転職理由, 退職理由,
   志望動機, 長所, 短所, 強み, 弱み, キャリアプラン, 希望年収, 逆質問, 回答を作りたい, メモから回答.
@@ -115,8 +116,8 @@ Tell the user the path of the configuration file that was created, and continue.
 | `career-private/career/sources/cv.md` | The text of the user's 職務経歴書, unchanged | episode organisation (main session) |
 | `career-private/career/sources/chronology.md` | The user's chronology in bullet points, and each addition or correction to the career map, as the user wrote it | episode organisation (main session) |
 | `career-private/career/sources/{name}.{YYYYMMDD}.md` | An earlier version of a document, kept so that quotations confirmed from it still resolve | episode organisation (main session) |
-| `career-private/career/map.json` | The career map with one entry per job or project, each string a quotation of a source. Specification `references/career-map-format.md` | episode organisation (main session) |
-| `career-private/episodes/candidates.md` | The events the user named as candidates for episodes, one row each | episode organisation (main session) |
+| `career-private/career/map.json` | The career map with one entry per job or project that the documents name, each string a quotation of a source. The lines about the employer and the summary sentences are kept apart from the entries. Specification `references/career-map-format.md` | episode organisation (main session) |
+| `career-private/episodes/candidates.md` | The inventory of the user's work: one row for each piece of work the user did in a job, from the documents and from the user. Each row is a candidate for an episode | episode organisation, episode deep dive (main session) |
 | `career-private/episodes/{episode id}.answers.md` | The user's answers of the two episode interviews for one episode, unchanged | episode organisation, episode deep dive (main session) |
 | `career-private/episodes/{episode id}.json` | The STAR record of one episode. The organisation writes its frame, and each round of the deep dive adds to it. Specification `references/episode-format.md` | episode organisation, episode deep dive (main session) |
 | `career-private/talks/{posting id}/` | The criteria of one posting with the episode chosen for each (`index.md`), one notes file per criterion, the question table (`questions.md`) and the mock interviews (`mock/`). Layout in `references/procedure-episodes.md` | preparation for one posting (main session) |
@@ -149,7 +150,7 @@ On FAIL, repair the list with the user following "Repairing a broken list" in `r
 | Compare and decide | `references/procedure-decision.md` | 「2 社で迷っている」「内定をどちらにするか」「何を重視するか整理したい」「価値観を記録したい」 |
 | Rewrite application text for a posting | `references/procedure-documents.md` | 「この求人に合わせて自己PRを書き換えて」「職務要約を応募先に合わせて直して」「履歴書の自己PRをこの会社向けにして」 |
 | Prepare for interviews as a whole: show what is prepared and choose the next part | `references/procedure-interview-prep.md` | 「面接準備をしたい」「面接対策を始めたい」「面接まであと 1 週間ある」 |
-| Organise work episodes: read the 履歴書 and the 職務経歴書, list the candidates and record one episode in STAR order | `references/procedure-episode-organize.md` | 「エピソードを整理したい」「経験の棚卸しをしたい」「成功体験を STAR で整理して」「職務経歴書からエピソードを作りたい」「エピソードの候補を追加したい」 |
+| Organise work episodes: read the 履歴書 and the 職務経歴書, take stock of what the user did in each job and record one piece of work in STAR order | `references/procedure-episode-organize.md` | 「エピソードを整理したい」「経験の棚卸しをしたい」「この案件でやったことを洗い出したい」「成功体験を STAR で整理して」「職務経歴書からエピソードを作りたい」「エピソードの候補を追加したい」 |
 | Deepen a stored episode with the follow-up questions of an interviewer | `references/procedure-episode-deep-dive.md` | 「エピソードを深掘りしたい」「e003 を深掘りして」「深掘りの続きをしたい」「面接で突っ込まれる点を準備したい」 |
 | Write the answer to a standard interview question as a spoken script, from the user's memo or bullet points | `references/procedure-interview-scripts.md` | 「自己紹介を台本にして」「転職理由の答えを作りたい」「このメモを面接で話せる形にして」「定番の質問を準備したい」「アクメクラウドの志望動機を話せるようにしたい」「逆質問を準備したい」 |
 | Prepare the interviews of one posting: fit the episodes to it, list the questions of its interviews, or run a mock interview | `references/procedure-episodes.md` | 「アクメクラウドの面接に向けてエピソードを合わせて」「アクメクラウドの面接で聞かれる質問を調べて」「アクメクラウドの模擬面接をして」 |
@@ -178,8 +179,8 @@ On a harness that cannot launch sub-agents (Codex), the procedure reads the role
 | `scripts/validate_episode.py` | Episodes. `{record} --answers {answers} [--notes {notes} [--target {file} ...]] [--source {file} ...]` reports each figure and name that the user's answers lack. Exit 0 PASS, 1 FAIL |
 | `scripts/check_mock.py` | Episodes, mock interview. `{mock} --answers {answers} [--answers ...] [--target {file} ...]` lists each figure and name of the user's mock answers that every answers file lacks. Exit 0 none, 1 listed, 2 unreadable |
 | `scripts/docx_text.py` | Episode organisation. `{file.docx} --out {text file}` writes the text of a Word file, one line per paragraph or table row. Exit 0 success, 1 for a file that is no Word document |
-| `scripts/validate_career_map.py` | Episode organisation. `{map.json} --source {file} [--source {file} ...] [--json]` checks that every quote of the career map occurs in its source and lists what the map leaves out. Exit 0 PASS, 1 FAIL |
-| `scripts/episode_status.py` | Episodes. `{episodes directory} [--map {map.json}] [--json]` lists the stage of every episode, the rounds of the deep dive left, the candidates without a record and the count for each theme. Exit 0 listed, 2 unreadable |
+| `scripts/validate_career_map.py` | Episode organisation. `{map.json} --source {file} [--source {file} ...] [--json]` checks that every quote of the career map occurs in its source, lists what the map leaves out and reports a line of the company outline that sits in a job. Exit 0 PASS, 1 FAIL |
+| `scripts/episode_status.py` | Episodes. `{episodes directory} [--map {map.json}] [--json]` lists the stage of every episode, the rounds of the deep dive left, the candidates without a record, the jobs whose inventory holds no line of the user, the records that sum up a whole job and the count for each theme. Exit 0 listed, 2 unreadable |
 | `scripts/interview_catalog.py` | Loads the templates, the questions and the checks of `references/interview-question-templates.md` and the wording table of `references/spoken-style.md`; imported by the two scripts below |
 | `scripts/validate_script.py` | Answer scripts. `{record} --memo {memo} [--memo {file} ...] [--script {script} [--target {file} ...]]` reports each figure and name that the user's memo lacks, and each line of the script that is not spoken wording. Exit 0 PASS, 1 FAIL |
 | `scripts/interview_status.py` | Interview preparation. `{interview directory} [--json]` lists the memo, the record and the script of every answer and the core questions without a script. Exit 0 listed, 2 unreadable |

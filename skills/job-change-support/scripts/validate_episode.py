@@ -49,7 +49,7 @@ from validate_document import (  # noqa: E402
 KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1", "1.2", "1.3")
 STAGED_VERSIONS = ("1.3",)
 DOCUMENT_VERSIONS = ("1.2", "1.3")
-THEMES = ("success", "failure", "hardest", "requirement", "other")
+THEMES = ("success", "failure", "hardest", "requirement", "other", "work")
 NULLABLE_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "lesson")
 ANGLES = ("others", "alternatives", "second_scene")
 ANGLES_STAGED = (*ANGLES, "premise", "own_part", "trigger")
