@@ -8,17 +8,17 @@ The burden of an interview has four sources: its length, the effort it asks for,
 
 | Rule | In the organisation procedure | In the deep-dive procedure |
 |---|---|---|
-| One unit per sitting | One episode: one account and five questions at most | One round: five questions at most. In the last round, one action: three questions at most |
+| One unit per sitting | In the inventory, one job: one message. After it, one episode: one account and five questions at most | One round: five questions at most. In the last round, one action: three questions at most |
 | The count comes first | 「あと {n} 点だけ伺います。」 before the first question | 「{label}について、{n} 問伺います。」 at the start of a round |
-| A stored result after each unit | The record of the episode | The record with the round added |
-| The user chooses after each unit | The next candidate, the deep dive or the end | The next round or the end |
+| A stored result after each unit | The rows of the job in `candidates.md`, and the record of the episode | The record with the round added |
+| The user chooses after each unit | The next job, the next candidate, the deep dive or the end | The next round or the end |
 
 - **The count stated is the count asked.** A question is never added after the count has been given, apart from the one probe an answer may draw (see "Probes"). The longer the stated length of a web survey, the fewer people started and completed it [galesic-2009].
 - **No counter on each question.** No message carries a mark such as 「2/4」. In a meta-analysis of 18 experiments, a progress indicator that moved at a constant pace did not lower the drop-off rate [villar-2013].
 - **Each unit is of use on its own.** When a long questionnaire was split into two parts, 50.7% of the people invited to the second part completed it [andreadis-2020]. A unit therefore ends with a record that every later procedure can read as it is, and no unit depends on a later one.
 - **The questions of the highest use come first.** The user may stop after any unit. The frame of the episode therefore comes before the deep dive, and the decisive action comes before the other actions. In a web survey the answers to later questions were faster, shorter and more uniform [galesic-2009]. Two chat interviews of 20 to 30 minutes found no such decline [xiao-2020, chopra-2023], so the order rests on the user's freedom to stop and not on tiredness alone.
 - **A known answer is never asked.** Before each question, read the answers file and the record. A question whose answer they already hold is skipped, and its field takes that answer (`references/question-protocol.md`, Check before asking). In chat interviews led by an AI, the people who used the skip button were all in interviews where the AI asked follow-up questions up to its limit [guven-2026].
-- **A document saves recall.** A sentence of the user's own document turns a question of recall into one of recognition [jackle-2006]. The reminders of the organisation procedure quote such sentences word for word, because a shown value that is false is often left uncorrected [eggs-2015].
+- **A document saves recall.** A sentence of the user's own document turns a question of recall into one of recognition [jackle-2006]. The inventory and the cue lines of the organisation procedure quote such sentences word for word, and the question still goes out after each cue, because a shown value that is false is often left uncorrected [eggs-2015].
 - **The purpose is said once.** The first message of a sitting says in one sentence what the answers are for. A statement of why an answer matters raised the share of people who answered an open question from 57.7% to 76% [chaudhary-2016]. It is not repeated on each question, which would add to the burden [chaudhary-2016].
 - **A follow-up question is worth its cost.** In interviews led by an AI, the full interview with its follow-up questions yielded 5.9 coded reasons for each person, against 2.3 from the first answer alone [chopra-2023]. The deep dive is therefore kept, and it is cut into rounds.
 
@@ -43,7 +43,7 @@ Three answers are accepted for every question of both interviews. The first mess
 The person interviewed chooses the unit once per session, in one AskUserQuestion before the first message that holds two or more questions. Question: 質問はどのように進めますか？ Options: 1 問ずつ答える／まとめて答える. A sitting with one open question has no such question.
 
 - **Single form (1 問ずつ答える).** Each message holds one question, as `references/question-protocol.md` prescribes for an answer in free text. It is the first option. Survey items shown one at a time left 7.2% of the data missing, against 13.8% for items shown all at once [nosek-2012].
-- **Block form (まとめて答える).** The open questions of one unit go out in one message as numbered lines, under a first line that names the unit. The user answers by number. It saves round trips. After the answer, each field the answer leaves open gets its single question once, one message each, so that the block form ends with the same fields filled as the single form.
+- **Block form (まとめて答える).** The open questions of one unit go out as numbered lines, under a first line that names the unit. One message holds three questions at most, so that it fits the screen of a phone: a unit with four or five open questions takes two messages, and the second goes out after the answer to the first. The user answers by number. It saves round trips. After the answer, each field the answer leaves open gets its single question once, one message each, so that the block form ends with the same fields filled as the single form.
 
 A block message takes this form:
 
@@ -58,6 +58,7 @@ A block message takes this form:
 
 - Each answer is appended to `{episode id}.answers.md` when it arrives, as the user wrote it: the wording, the figures and the symbols unchanged, one answer per paragraph. The question text is left out. A choice made in an AskUserQuestion is left out as well, apart from a theme or a correction the user wrote through Other.
 - A sentence of a document that the user confirmed is appended as a quotation line before the reply (`references/episode-format.md`).
+- A piece of work that an answer names and that no row of `candidates.md` holds is appended there as a new row, in the user's words. No question goes with it. An answer about one piece of work often names another, and the inventory grows from it (`references/procedure-episode-organize.md`, Step 1).
 - The record is written at the end of each unit and on 中断. It takes every figure, Latin word, katakana word and name from the answers file in the user's form, and `scripts/validate_episode.py` checks it.
 - A session that ends without 中断 loses no answer. The next session reads the answers file and the record, takes each paragraph the record does not yet reflect as the answer to the question it fits, and goes on at the first open question.
 
@@ -77,7 +78,9 @@ The Behavioral Event Interview script holds both probes [bei]. The critical inci
 - A read-back repeats the user's words.
 - After an answer, the next message is the next question. The procedures add no praise and no agreement [confab-2023].
 - No message rates an answer, compares it with another person's, or says what an employer wants to hear.
-- A question states no figure, name or detail that the user has not said and that the user's documents lack. A reminder quotes a document word for word and names it. A paraphrase or a value the document lacks is never shown as a reminder. Supplied details and confirmatory feedback raise false reports [confab-2023, implant-2023].
+- No message calls the content of the user's documents complete. The documents hold an outline, and the inventory asks for the work they leave out.
+- A reply fits the screen of a phone. A list has one short line for each item, and a wide table is shown when the user asks for it.
+- A question states no figure, name or detail that the user has not said and that the user's documents lack. A cue line quotes a document word for word and names it. A paraphrase or a value the document lacks is never shown as a cue. Supplied details and confirmatory feedback raise false reports [confab-2023, implant-2023].
 - A question answered 覚えていない is closed. Pressing for an answer invites a guess [ci-meta]. In a field experiment of structured interviews, follow-up probes went with more faking [faking].
 - The interviews never request the current employer's name or the current salary. The user's documents and answers may state either, and the files keep them as given.
 

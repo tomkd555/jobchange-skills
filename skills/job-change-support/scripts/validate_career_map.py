@@ -7,6 +7,8 @@
 空白、改行、幅のない文字を無視して比べる。
 出典の行にある項目（数値、英字の言葉、カタカナの言葉、名称。validate_document.py と同じ読み方）で、
 同じ出典の引用にも outside にもないものは、行ごとに WARN とする。
+会社の説明の行と、仕事をまたぐ要約の行は、仕事の行（entries）に入れず context に引用する。
+仕事の行の引用が会社の説明の項目名（事業内容、設立、資本金、売上高、従業員数）で始まるときは WARN とする。
 
 CLI:
     python validate_career_map.py <map.json> --source <出典> [--source <出典> ...] [--json]
@@ -30,10 +32,13 @@ from field_catalog import is_date  # noqa: E402
 from validate_company_index import ValidationResult  # noqa: E402
 from validate_document import Source, extract, load_text, quote_in_source, split_lines  # noqa: E402
 
-KNOWN_SCHEMA_VERSIONS = ("1.0",)
+KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1")
 SOURCE_NAMES = ("resume", "cv", "chronology")
 STATEMENT_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "action", "other")
+CONTEXT_KINDS = ("employer", "summary")
+EMPLOYER_LABELS = ("事業内容", "設立", "資本金", "売上高", "従業員数")
 _ENTRY_ID_RE = re.compile(r"^c[0-9]{2}$")
+_EMPLOYER_LINE_RE = re.compile(rf"^[^0-9A-Za-zぁ-んァ-ヶ一-龠]*({'|'.join(EMPLOYER_LABELS)})(?![ぁ-んァ-ヶ一-龠])")
 
 
 def _is_nonempty_str(value: Any) -> bool:
@@ -42,17 +47,22 @@ def _is_nonempty_str(value: Any) -> bool:
 
 def _check_quote(
     item: Any, path: str, names: list[str], texts: Mapping[str, str], result: ValidationResult,
-    quotes: dict[str, list[str]], field_rule: bool = False,
+    quotes: dict[str, list[str]], keyed: tuple[str, tuple[str, ...]] | None = None, work: bool = True,
 ) -> None:
-    """{quote, source}（statements では field も）を検査し、出典にある引用を quotes に足す。"""
+    """{quote, source} を検査し、出典にある引用を quotes に足す。
+
+    keyed は (キー, 値の一覧) で、statements の field と context の kind の検査に使う。
+    work が True の引用は仕事の行のもので、会社の説明の項目名で始まれば WARN とする。
+    """
     if not isinstance(item, dict):
         result.add_error(path, "オブジェクトで書く")
         return
-    if field_rule:
-        if "field" not in item:
-            result.add_error(f"{path}.field", "field は必須である")
-        elif item["field"] not in STATEMENT_FIELDS:
-            result.add_error(f"{path}.field", f"field は {', '.join(STATEMENT_FIELDS)} のいずれかで書く")
+    if keyed:
+        key, values = keyed
+        if key not in item:
+            result.add_error(f"{path}.{key}", f"{key} は必須である")
+        elif item[key] not in values:
+            result.add_error(f"{path}.{key}", f"{key} は {', '.join(values)} のいずれかで書く")
     quote, source = item.get("quote"), item.get("source")
     quote_ok = _is_nonempty_str(quote)
     if "quote" not in item:
@@ -71,6 +81,13 @@ def _check_quote(
             quotes.setdefault(source, []).append(quote)
         else:
             result.add_error(f"{path}.quote", f"quote が出典 {source} にない: {quote}")
+    if work and quote_ok:
+        label = _EMPLOYER_LINE_RE.match(unicodedata.normalize("NFKC", quote))
+        if label:
+            result.add_warning(
+                f"{path}.quote",
+                f"「{label.group(1)}」で始まる会社の説明の行である。仕事の行から外し、context に kind employer で書く",
+            )
 
 
 def _check_outside(
@@ -198,7 +215,18 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
                 result.add_error(f"{path}.statements", "statements は配列で書く")
             else:
                 for j, statement in enumerate(entry["statements"]):
-                    _check_quote(statement, f"{path}.statements[{j}]", names, texts, result, quotes, field_rule=True)
+                    _check_quote(
+                        statement, f"{path}.statements[{j}]", names, texts, result, quotes,
+                        keyed=("field", STATEMENT_FIELDS),
+                    )
+
+    if "context" in document:
+        context = document["context"]
+        if not isinstance(context, list):
+            result.add_error("context", "context は配列で書く")
+            context = []
+        for i, item in enumerate(context):
+            _check_quote(item, f"context[{i}]", names, texts, result, quotes, keyed=("kind", CONTEXT_KINDS), work=False)
 
     outside: dict[str, set[int]] = {}
     if "outside" in document:

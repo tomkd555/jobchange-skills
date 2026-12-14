@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "built_at": "2026-12-12",
   "sources": ["resume", "cv"],
   "entries": [
@@ -8,8 +8,6 @@
       "label": {"quote": "予約管理サービスの運用", "source": "cv"},
       "period": {"quote": "2024 年 4 月から 9 月", "source": "cv"},
       "statements": [
-        {"field": "other", "quote": "ううう株式会社（2018 年 4 月から現在）", "source": "cv"},
-        {"field": "other", "quote": "2018 年 4 月 ううう株式会社 入社", "source": "resume"},
         {"field": "period", "quote": "2024 年 4 月 予約管理サービスの運用チームへ配属", "source": "resume"},
         {"field": "situation", "quote": "AWS 上の予約管理サービスをインフラ担当 4 名で運用", "source": "cv"},
         {"field": "role", "quote": "夜間対応の当番の取りまとめと、自動化の設計と実装を担当", "source": "cv"},
@@ -25,6 +23,11 @@
         {"field": "result", "quote": "入力項目を 20 件から 8 件に整理", "source": "cv"}
       ]
     }
+  ],
+  "context": [
+    {"kind": "employer", "quote": "ううう株式会社（2018 年 4 月から現在）", "source": "cv"},
+    {"kind": "employer", "quote": "事業内容: おおおの開発と運用（従業員数 120 名）", "source": "cv"},
+    {"kind": "employer", "quote": "2018 年 4 月 ううう株式会社 入社", "source": "resume"}
   ],
   "outside": {"resume": [1, 2, 3, 4, 7]}
 }

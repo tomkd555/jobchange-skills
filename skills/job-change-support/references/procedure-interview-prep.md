@@ -4,7 +4,7 @@ The layer above the four procedures that prepare the user for the interviews of 
 
 | Procedure | File | Prepares | Request |
 |---|---|---|---|
-| Episode organisation | `references/procedure-episode-organize.md` | The events of the user's work as candidates, and the frame of one episode in STAR order | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
+| Episode organisation | `references/procedure-episode-organize.md` | The inventory of what the user did in each job, and the frame of one piece of work in STAR order | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
 | Episode deep dive | `references/procedure-episode-deep-dive.md` | The follow-up questions of an interviewer on a stored episode, in four rounds | 「e001 を深掘りして」「深掘りの続きをしたい」 |
 | Answer scripts | `references/procedure-interview-scripts.md` | The answer to one standard question as a spoken script, from the user's memo | 「自己紹介を台本にして」「転職理由の答えを作りたい」「定番の質問を準備したい」 |
 | Preparation for one posting | `references/procedure-episodes.md` | The criteria of one posting, the notes of the episodes chosen for them, the questions of the company's interviews and a mock interview | 「アクメクラウドの面接に向けてエピソードを合わせて」「アクメクラウドの模擬面接をして」 |

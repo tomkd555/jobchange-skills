@@ -1,6 +1,6 @@
 # Episode deep-dive procedure
 
-Takes one stored episode record and asks the questions that an interviewer asks after the first answer. It runs as a second pass over an event that the organisation procedure (`references/procedure-episode-organize.md`) has recorded, at any later time. The questions come in four rounds. A round asks five questions at most, and the last round takes one action at a time with three questions at most. Each round ends with the record written and checked, and the user chooses after each round whether to go on. The parts of STAR keep the user's definitions:
+Takes one stored episode record, which holds one piece of work, and asks the questions that an interviewer asks after the first answer. It runs as a second pass over an event that the organisation procedure (`references/procedure-episode-organize.md`) has recorded, at any later time. The questions come in four rounds. A round asks five questions at most, and the last round takes one action at a time with three questions at most. Each round ends with the record written and checked, and the user chooses after each round whether to go on. The parts of STAR keep the user's definitions:
 
 ```text
 SITUATION（状況）：自身が置かれた状況や仕事内容を説明する。
@@ -41,6 +41,7 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 | `career-private/episodes/{episode id}.answers.md` | The user's answers, unchanged. The answers of the deep dive are appended after those of the organisation procedure, one answer per paragraph, in the order given. The question text is left out | main session |
 | `career-private/episodes/{episode id}.json` | The STAR record of the episode, schema 1.3. This procedure fills the layers of the actions, `success_measure`, `constraints`, `lesson` and `angles`, and writes `deep_dive`. Specification `references/episode-format.md` | main session |
 | `career-private/career/sources/` | The user's documents. Passed to the validator when the answers file holds a quotation line | read here |
+| `career-private/episodes/candidates.md` | The inventory of the user's work. A piece of work that an answer names is appended as a new row | main session |
 | `career-private/talks/{posting id}/index.md` | The criteria of one posting and the episode chosen for each | read here when the request names a posting |
 
 In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career`, `{EP}` = `{DATA_ROOT}/career-private/episodes` and `{TALK}` = `{DATA_ROOT}/career-private/talks/{posting id}`.
@@ -111,6 +112,7 @@ Interviewers say that a candidate's own account usually holds three things: the 
 - **選ばなかった方法.** A deep-dive compares the method used with the methods not chosen [jokatsu, gaishishukatsu]. The Critical Decision Method asks at each decision point for the options evaluated and chosen [cdm].
 - **学び.** The guides ask what the person learned and would do differently [amazon-guide, opm, kaonavi].
 - **別の場面.** The competency interview asks for a second scene to confirm that the behaviour recurs [kaonavi]. It weighs whether a result can be repeated above the size of the result [doda-competency].
+- **What real interviews asked.** First-person reports of mid-career interviews hold the same follow-ups. One candidate was asked for the role in the work, for whether the building was done with the candidate's own hands, and for the hardest point of it. The writer adds that an answer which stops at the hardship carries no meaning [note-sier]. Another report holds the question of a past failure and how the candidate recovered from it [onecareer-amazon]. A guide by a former interviewer names two follow-ups on one experience: why the person did so, and whether another way was considered [baila].
 - **The count of questions.** The count matters less than whether an answer adds new information [jokatsu]. Each angle is a recall cue of its own: a different cue recalls a different part of a complex event [ci-meta]. In a live interview, one theme takes 15 to 20 minutes to dig into [kaonavi].
 
 ## Steps
@@ -138,7 +140,8 @@ Steps 3 and 4 repeat for each round, and in round 4 for each action.
 3. Take the episode the request names by its id or its headline. A request that names a posting takes the episodes that `{TALK}/index.md` gives for its criteria, the ones with the fewest finished rounds first.
 4. Otherwise one AskUserQuestion offers up to 3 episodes, the ones with the fewest finished rounds first, and ほかのエピソードを表示する while more remain. With one episode there is no question. Question: どのエピソードを深掘りしますか？
 5. With no stored record, run `references/procedure-episode-organize.md` first. An episode the script lists under 聞き取り中 is finished there first.
-6. A record of schema 1.0, 1.1 or 1.2 is rewritten as schema 1.3 before Step 1: see "Records of an earlier schema" below.
+6. A record that the script marks 仕事全体をまとめた記録 sums up a whole job, and a deep dive on it stays at the outline of the job. Turn it into the record of one piece of work first (`references/procedure-episode-organize.md`, A record of a whole job), and deepen that record.
+7. A record of schema 1.0, 1.1 or 1.2 is rewritten as schema 1.3 before Step 1: see "Records of an earlier schema" below.
 
 ### Step 1 Record
 
@@ -157,8 +160,8 @@ One AskUserQuestion offers the actions of the record as options, each in the use
 1. Take the next round that `deep_dive.rounds` lacks, in the order of the table. A round whose questions are all answered or listed in `not_recalled` is added to `rounds` without a question.
 2. List the open questions of the round: each key whose value is `null` and which `not_recalled` lacks. A question whose answer the answers file already holds is skipped, and its field takes that answer.
 3. Open the round with its label and the count of its open questions: 「{label}について、{n} 問伺います。」 In round 4 the opening names the action: 「「{行動}」について、{n} 問伺います。」
-4. In the single form each question is one message. In the block form the questions of the round go out in one message as numbered lines (`references/episode-interview-rules.md`).
-5. Append each answer to the answers file as the user wrote it.
+4. In the single form each question is one message. In the block form the questions of the round go out as numbered lines, three to a message at most (`references/episode-interview-rules.md`).
+5. Append each answer to the answers file as the user wrote it. A piece of work that an answer names and that no row of `candidates.md` holds is appended there as a new candidate, and the closing reply names it.
 6. Close each question by the answer:
 
    | Answer | The field | `not_recalled` |
@@ -208,6 +211,7 @@ One AskUserQuestion offers the actions of the record as options, each in the use
    - the fields added in this session
    - the rounds finished and the rounds left
    - the keys in `not_recalled` and the questions left open with あとで, each with its label. An interviewer may ask about them
+   - the candidates that this session added to `candidates.md`
    - the result line of `validate_episode.py`
    - the paths of the answers file and the record
 
@@ -246,7 +250,7 @@ For a record of schema 1.1 or 1.2 the rounds then ask only what the earlier inte
 
 ## Sources
 
-The rows from amazon-guide to opm were read on 2026-12-08 and 2026-12-10. The rows from cdm to bi-morimoto were read on 2026-12-13. A date is the one the page or the paper states.
+The rows from amazon-guide to opm were read on 2026-12-08 and 2026-12-10. The rows from cdm to bi-morimoto were read on 2026-12-13. The rows from note-sier to baila were read on 2026-12-14. Of the onecareer page, the part shown without a login was read. A date is the one the page or the paper states.
 
 | Key | Publisher | Title | Date | URL |
 |---|---|---|---|---|
@@ -273,3 +277,6 @@ The rows from amazon-guide to opm were read on 2026-12-08 and 2026-12-10. The ro
 | saponet-manual | マイナビ HUMAN CAPITAL サポネット | 面接官マニュアル｜中途採用面接での質問内容やポイントを徹底解説 | 2023-06-16 | https://saponet.mynavi.jp/column/detail/ty_saiyo_t03_manual-testing-interview-questions_210611.html |
 | saponet-50 | マイナビ HUMAN CAPITAL サポネット | 中途採用面接で聞くべき厳選質問集［50選］｜面接官の心得 | 2022-11-09 | https://saponet.mynavi.jp/column/detail/ty_saiyo_t03_50-interview-questions_210611.html |
 | bi-morimoto | Business Insider Japan | 採用面接でいい人材を見極められない…話を「盛る」応募者を判別できる質問の投げかけ方 | 2021-03-15 | https://www.businessinsider.jp/article/231062/ |
+| note-sier | note (タマオ@ライフ雑記) | 【体験談】30代Sierの転職面接で聞かれたこと | 2025-08-18 | https://note.com/fine_macaw1840/n/n63a1f9325a17 |
+| onecareer-amazon | ワンキャリア転職 | アマゾンジャパン(チームマネージャー)の選考体験談詳細_中途面接(1次面接)_No.11276 | 2026-03-11 | https://plus.onecareer.jp/companies/182/selection_reports/11276/interview/1 |
+| baila | ＠BAILA | 【保存版】年収・キャリアUPで内定をつかむ転職面接ガイド | 2026-12-10 | https://baila.hpplus.jp/blogs/asahi_saori/85856 |

@@ -6,7 +6,10 @@
 - エピソードごとの段階（整理済み、深掘りのまとまりの数）と、まだ尋ねていない項目
 - 回答のファイルだけがあり、記録がまだないエピソード（聞き取り中）
 - 未記録の候補
-- テーマごと、経歴一覧の行別の件数（--map を付けたとき、エピソードのない行も示す）
+- テーマごとの件数
+- 経歴一覧の行別の、洗い出したやったことの件数、記録、未記録の候補（--map を付けたとき。エピソードのない行も示す）
+- 仕事全体をまとめた記録（--map を付けたとき）。見出しが経歴一覧の行の名前と同じ記録と、
+  行動のうち 2 件以上がその行の書類の文と同じ記録である
 
 仕様の原本は references/episode-format.md である。まとまりと項目の対応は validate_episode.py と同じものを使う。
 
@@ -22,24 +25,29 @@ import json
 import os
 import re
 import sys
+import unicodedata
 from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from validate_document import load_text  # noqa: E402
 from validate_episode import (  # noqa: E402
-    FOCUS_LAYERS, NULLABLE_FIELDS, OTHER_ACTION_LAYERS, ROUND_ANGLES, ROUND_FIELDS, ROUNDS,
+    DOCUMENT_NAMES, FOCUS_LAYERS, NULLABLE_FIELDS, OTHER_ACTION_LAYERS, ROUND_ANGLES, ROUND_FIELDS, ROUNDS,
     STAGED_VERSIONS, THEMES,
 )
 
 CANDIDATES_FILE = "candidates.md"
 DROPPED = "見送り"
+WHOLE_JOB = "仕事全体をまとめた記録"
+OWN_WORDS = "本人"
+ORIGINS = (OWN_WORDS, *DOCUMENT_NAMES)
 THEME_LABELS = {
     "success": "成功した仕事",
     "failure": "失敗から学んだ仕事",
     "hardest": "最も難しかった仕事",
     "requirement": "応募先の評価基準",
     "other": "その他",
+    "work": "洗い出した仕事",
 }
 ROUND_LABELS = {
     "focus": "結果を左右した行動",
@@ -69,9 +77,11 @@ _CELL_SPLIT_RE = re.compile(r"(?<!\\)\|")
 def read_candidates(text: str) -> tuple[list[dict], list[str]]:
     """候補の一覧の表を読み、(候補の配列, 読めなかった行の説明) を返す。
 
-    表の行は「| k01 | c01 | 利用者の書いた 1 行 | e001 |」の形である。経歴の欄は c と 2 桁の数字か「-」、
+    表の行は「| k01 | c01 | 本人 | 利用者の書いた 1 行 | e001 |」の形である。経歴の欄は c と 2 桁の数字か「-」、
+    出典の欄は「本人」か書類の名前（履歴書、職務経歴書、経歴の箇条書き）、
     エピソードの欄は e と 3 桁の数字か、空か、「見送り」である。「見送り」の候補は一覧に残り、
     未記録の候補には数えない。本文の「|」は「\\|」と書く。
+    出典の欄がない 4 列の行（以前の形式）は、出典を「本人」として読む。
     """
     candidates: list[dict] = []
     problems: list[str] = []
@@ -82,18 +92,25 @@ def read_candidates(text: str) -> tuple[list[dict], list[str]]:
         cells = [c.strip().replace("\\|", "|") for c in _CELL_SPLIT_RE.split(stripped.strip("|"))]
         if not cells or cells[0] in ("No.", "") or set(cells[0]) <= set("-: "):
             continue
-        if len(cells) != 4 or not _CANDIDATE_ID_RE.match(cells[0]) or not cells[2]:
-            problems.append(f"{CANDIDATES_FILE} {number} 行目: 候補の行は「| k01 | c01 | 出来事 | e001 |」の形で書く")
+        if len(cells) == 4:
+            cells.insert(2, OWN_WORDS)
+        if len(cells) != 5 or not _CANDIDATE_ID_RE.match(cells[0]) or not cells[3]:
+            problems.append(f"{CANDIDATES_FILE} {number} 行目: 候補の行は「| k01 | c01 | 本人 | やったこと | e001 |」の形で書く")
             continue
         entry = cells[1] if _ENTRY_RE.match(cells[1]) else None
-        episode = cells[3] if _EPISODE_RE.match(cells[3]) else None
+        episode = cells[4] if _EPISODE_RE.match(cells[4]) else None
         if cells[1] not in ("", "-") and entry is None:
             problems.append(f"{CANDIDATES_FILE} {number} 行目: 経歴の欄は c と 2 桁の数字か「-」で書く")
-        dropped = cells[3] == DROPPED
-        if cells[3] not in ("", "-", DROPPED) and episode is None:
+        origin = unicodedata.normalize("NFKC", cells[2])
+        if origin not in ORIGINS:
+            problems.append(f"{CANDIDATES_FILE} {number} 行目: 出典の欄は {'、'.join(ORIGINS)} のいずれかで書く")
+            origin = OWN_WORDS
+        dropped = cells[4] == DROPPED
+        if cells[4] not in ("", "-", DROPPED) and episode is None:
             problems.append(f"{CANDIDATES_FILE} {number} 行目: エピソードの欄は e と 3 桁の数字か、空か、「{DROPPED}」で書く")
         candidates.append({
-            "candidate_id": cells[0], "career_entry": entry, "line": cells[2], "episode_id": episode, "dropped": dropped,
+            "candidate_id": cells[0], "career_entry": entry, "origin": origin, "line": cells[3],
+            "episode_id": episode, "dropped": dropped,
         })
     return candidates, problems
 
@@ -165,19 +182,42 @@ def describe(document: dict) -> dict:
     return info
 
 
+def _squeeze(text: str) -> str:
+    """NFKC で正規化し、空白を除く。見出しと行の名前を比べるのに使う。"""
+    return re.sub(r"\s+", "", unicodedata.normalize("NFKC", text))
+
+
+def _whole_job(document: dict, entry: dict | None) -> str | None:
+    """記録が仕事全体をまとめているとき、その理由を返す。1 件のやったことの記録なら None を返す。"""
+    if entry is None:
+        return None
+    headline = document.get("headline")
+    if isinstance(headline, str) and entry["label"] and _squeeze(headline) == _squeeze(entry["label"]):
+        return "見出しが仕事の名前と同じ"
+    actions = document.get("actions")
+    lines = [a.get("did") for a in actions if isinstance(a, dict)] if isinstance(actions, list) else []
+    quoted = sum(1 for line in lines if isinstance(line, str) and _squeeze(line) in entry["work_quotes"])
+    # 1 件のやったことの記録が書類から引くのは、その候補の 1 文までである。
+    return f"行動に書類の文が {quoted} 件ある" if quoted >= 2 else None
+
+
 def _map_entries(path: str) -> list[dict]:
-    """経歴の一覧から、行の番号、時期、所属・案件の引用を返す。"""
+    """経歴の一覧から、行の番号、時期、所属・案件の引用、書類の文（statements の引用）を返す。"""
     document = json.loads(load_text(path))
     entries = document.get("entries") if isinstance(document, dict) else None
     rows: list[dict] = []
     for entry in entries if isinstance(entries, list) else []:
         if not isinstance(entry, dict):
             continue
-        label, period = entry.get("label"), entry.get("period")
+        label, period, statements = entry.get("label"), entry.get("period"), entry.get("statements")
         rows.append({
             "entry_id": entry.get("entry_id"),
             "label": label.get("quote") if isinstance(label, dict) else None,
             "period": period.get("quote") if isinstance(period, dict) else None,
+            "work_quotes": {
+                _squeeze(s["quote"]) for s in (statements if isinstance(statements, list) else [])
+                if isinstance(s, dict) and isinstance(s.get("quote"), str)
+            },
         })
     return rows
 
@@ -188,6 +228,7 @@ def collect(directory: str, map_path: str | None = None) -> dict:
     names = sorted(os.listdir(directory)) if os.path.exists(directory) else []
     problems: list[str] = []
     episodes: list[dict] = []
+    documents: dict[str, dict] = {}
     recorded: set[str] = set()
     for name in names:
         match = _RECORD_RE.match(name)
@@ -205,6 +246,7 @@ def collect(directory: str, map_path: str | None = None) -> dict:
         info = describe(document)
         info["episode_id"] = match.group(1)
         episodes.append(info)
+        documents[match.group(1)] = document
     in_progress = sorted(
         m.group(1) for m in (_ANSWERS_RE.match(name) for name in names) if m and m.group(1) not in recorded
     )
@@ -222,11 +264,16 @@ def collect(directory: str, map_path: str | None = None) -> dict:
             entries = _map_entries(map_path)
         except (OSError, ValueError) as e:
             problems.append(f"--map: 経歴の一覧を読めない: {e}")
+    rows = {entry["entry_id"]: entry for entry in entries}
+    for info in episodes:
+        info["whole_job"] = _whole_job(documents[info["episode_id"]], rows.get(info["career_entry"]))
     for entry in entries:
+        del entry["work_quotes"]
+        listed = [c for c in candidates if c["career_entry"] == entry["entry_id"]]
         entry["episodes"] = [e["episode_id"] for e in episodes if e["career_entry"] == entry["entry_id"]]
-        entry["candidates"] = [
-            c["candidate_id"] for c in candidates if c["career_entry"] == entry["entry_id"] and c["episode_id"] is None and not c["dropped"]
-        ]
+        entry["candidates"] = [c["candidate_id"] for c in listed if c["episode_id"] is None and not c["dropped"]]
+        entry["listed"] = len(listed)
+        entry["listed_by_user"] = sum(1 for c in listed if c["origin"] == OWN_WORDS)
     return {
         "episodes": episodes,
         "in_progress": in_progress,
@@ -252,6 +299,8 @@ def _stage_label(info: dict) -> str:
 
 def _next_label(info: dict) -> str:
     parts: list[str] = []
+    if info.get("whole_job"):
+        parts.append(f"{WHOLE_JOB}（{info['whole_job']}）。この仕事でやったことを洗い出し、1 件ずつの記録に分ける")
     if info["open_fields"]:
         parts.append("未整理の項目: " + "、".join(_key_label(k) for k in info["open_fields"]))
     if info["stage"] == "legacy":
@@ -281,7 +330,8 @@ def format_report(status: dict, directory: str) -> str:
     if status["candidates_open"]:
         lines += ["", "未記録の候補:"]
         lines += [
-            f"- {c['candidate_id']} [{c['career_entry'] or '-'}] {c['line']}" for c in status["candidates_open"]
+            f"- {c['candidate_id']} [{c['career_entry'] or '-'}] {c['line']}"
+            + ("" if c["origin"] == OWN_WORDS else f"（{c['origin']}）") for c in status["candidates_open"]
         ]
     lines += ["", "テーマ別の件数: " + "、".join(
         f"{THEME_LABELS[theme]} {count} 件" for theme, count in status["by_theme"].items()
@@ -292,7 +342,9 @@ def format_report(status: dict, directory: str) -> str:
             period = f"{entry['period']} " if entry["period"] else ""
             held = "、".join(entry["episodes"]) if entry["episodes"] else "0 件"
             waiting = f"（候補 {'、'.join(entry['candidates'])}）" if entry["candidates"] else ""
-            lines.append(f"- {entry['entry_id']} {period}{entry['label'] or ''}: {held}{waiting}")
+            listed = f"やったこと {entry['listed']} 件"
+            listed += f"（本人の追加 {entry['listed_by_user']} 件）" if entry["listed_by_user"] else "、洗い出し前"
+            lines.append(f"- {entry['entry_id']} {period}{entry['label'] or ''}: {listed}、記録 {held}{waiting}")
     if status["problems"]:
         lines += ["", "読み取れなかった項目:"] + [f"- {p}" for p in status["problems"]]
     return "\n".join(lines)
@@ -304,7 +356,7 @@ def main(argv: list[str] | None = None) -> int:
             stream.reconfigure(encoding="utf-8")
         except Exception:
             pass
-    parser = argparse.ArgumentParser(description="エピソードの候補、整理、深掘りの進み具合を一覧にする")
+    parser = argparse.ArgumentParser(description="洗い出したやったこと（候補）、整理、深掘りの進み具合を一覧にする")
     parser.add_argument("directory", help="episodes ディレクトリ（jc_config.py --path episodes）")
     parser.add_argument("--map", help="経歴の一覧 career/map.json。行ごとの件数を示す")
     parser.add_argument("--json", action="store_true", help="結果を JSON で出力する")

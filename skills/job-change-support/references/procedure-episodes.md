@@ -40,7 +40,7 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 |---|---|---|
 | `career-private/episodes/{episode id}.answers.md` | The user's answers of the two episode interviews for one episode, unchanged | read here; written by the organisation and deep-dive procedures. Parts 3 and 5 append the answers they draw |
 | `career-private/episodes/{episode id}.json` | The STAR record of the episode. Specification `references/episode-format.md` | read here; written by the organisation and deep-dive procedures |
-| `career-private/episodes/candidates.md` | The candidates: the events the user named, one row each | read here; written by the organisation procedure |
+| `career-private/episodes/candidates.md` | The candidates: the pieces of work the user did in each job, one row each | read here; written by the organisation procedure |
 | `career-private/career/sources/` | The user's documents. Passed to the validator when an answers file holds a quotation line | read here; written by the organisation procedure |
 | `career-private/talks/{posting id}/index.md` | The criteria of one posting with their sources, and the episode chosen for each | main session |
 | `career-private/talks/{posting id}/{NN}-{episode id}.md` | The notes of one episode for one criterion of that posting | main session |
@@ -60,7 +60,7 @@ Part 1 is two procedures of their own. Each runs alone, on its own request, and 
 
 | Procedure | File | What it does | Request |
 |---|---|---|---|
-| Organisation | `references/procedure-episode-organize.md` | Reads the user's documents, builds the career map, lists the candidates and records the frame of one episode from one account | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
+| Organisation | `references/procedure-episode-organize.md` | Reads the user's documents, builds the career map, takes stock of what the user did in each job and records the frame of one piece of work from one account | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
 | Deep dive | `references/procedure-episode-deep-dive.md` | Asks a stored episode in four rounds: the decisive action down four layers, the evidence of the result, the judgement and the other actions | 「e001 を深掘りして」「深掘りの続きをしたい」 |
 
 Parts 2 to 5 read the records at whatever stage they are. The stage of every episode comes from one command:
