@@ -30,7 +30,7 @@ The two procedures of Part 1 run alone when the request comes without a posting,
 5. **The procedure prepares material and asks questions, and the user speaks.** Amazon advises against memorizing STAR answers [amazon-3tips]. Employers treat generated answers during an interview as grounds for disqualification [itpro]. The notes are lines to speak from, prepared before the interview. In the mock interview the user answers aloud without the notes.
 6. **No rating.** No reply of this procedure rates an episode or an answer. It gives no score, no grade, no judgement of good or bad, no prediction of the outcome and no model answer. The review of a mock interview states what the records and the answers show. The user chooses the episode for each criterion, and the procedure quotes the sentences that show a criterion and proposes an order.
 7. **Every question of the company has a source.** A question of Part 4 comes from the company's own pages, from interview reports on review sites or from the catalog of `references/interview-questions.md`, and the table names its source. A question that no source states is never added. The follow-up questions of Part 5 have the fixed wording of the deep-dive procedure.
-8. **The answers are stored as the user gave them.** An employer name or a salary is never asked for. The user's own answers may state either, and the files under `episodes/` and `talks/` keep them unchanged. These files stay in the main session.
+8. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers may state one, and the files under `episodes/` and `talks/` keep them unchanged. These files stay in the main session.
 
 ## Data layout
 

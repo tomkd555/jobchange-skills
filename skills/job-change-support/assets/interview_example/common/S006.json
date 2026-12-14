@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "question_id": "S006",
   "question": "転職理由を教えてください",
   "template": "leaving_reason",
@@ -35,5 +35,10 @@
   ],
   "left_out": [],
   "settled": [],
-  "episodes": []
+  "episodes": [],
+  "read_aloud": {
+    "date": "2026-12-14",
+    "seconds": 62,
+    "confirmed": ["on_point", "natural", "leave_aim", "leave_not_here", "leave_confirmed"]
+  }
 }

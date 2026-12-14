@@ -82,7 +82,7 @@ The Behavioral Event Interview script holds both probes [bei]. The critical inci
 - A reply fits the screen of a phone. A list has one short line for each item, and a wide table is shown when the user asks for it.
 - A question states no figure, name or detail that the user has not said and that the user's documents lack. A cue line quotes a document word for word and names it. A paraphrase or a value the document lacks is never shown as a cue. Supplied details and confirmatory feedback raise false reports [confab-2023, implant-2023].
 - A question answered 覚えていない is closed. Pressing for an answer invites a guess [ci-meta]. In a field experiment of structured interviews, follow-up probes went with more faking [faking].
-- The interviews never request the current employer's name or the current salary. The user's documents and answers may state either, and the files keep them as given.
+- The interviews never request the current salary. The user's documents and answers may state it, and the files keep them as given.
 
 ## Confidential items
 

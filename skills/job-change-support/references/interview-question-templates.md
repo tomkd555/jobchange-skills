@@ -1,10 +1,18 @@
 # Standard questions and answer templates (interview-question-templates)
 
-The catalog of the answer scripts (`references/procedure-interview-scripts.md`). It holds three tables. The templates give an answer its elements, in the order spoken, and its length. The questions give each standard question with the wordings the sources print, the intent its source states and the template of its answer. The checks name what an answer can lack and the question that asks the user for it.
+The catalog of the answer scripts (`references/procedure-interview-scripts.md`). It holds five tables.
 
-`scripts/interview_catalog.py` reads the three tables, and `scripts/validate_script.py` and `scripts/interview_status.py` work from what it reads. The headings `## Templates`, `## Questions` and `## Checks`, and the columns of their tables, are fixed.
+| Table | Holds |
+|---|---|
+| Templates | The elements of an answer in the order spoken, and its length |
+| Questions | The standard questions, each with its wordings, its intent and its template |
+| Checks | What an answer can lack, each with the question put to the user for it |
+| Self-checks | The points that the user confirms after reading a script aloud |
+| Final checklist | The answers that the preparation for one interview rests on |
 
-The catalog holds no model answer. A template names the parts of an answer, and the content of every part comes from the memo of the user.
+`scripts/interview_catalog.py` reads the five tables. `scripts/validate_script.py` and `scripts/interview_status.py` work from what it reads. The headings of the tables are fixed: `## Templates`, `## Questions`, `## Checks`, `## Self-checks` and `## Final checklist`. The columns of each table are fixed as well.
+
+A template names the parts of an answer and, for the questions asked most, how the script builds each part: where its material is stored, how much the script says and what moves to the follow-up lines. The content of every part comes from the user: the memo, the user's documents and the stored records.
 
 ## Where the questions come from
 
@@ -12,7 +20,7 @@ The questions are the ones that guides to mid-career interviews print, read on 2
 
 The guides name a small set of standard questions and advise preparing the answers to them.
 
-- One guide names 自己紹介, 職務経歴, 転職理由, 志望動機 and 自己PR as the standard questions and advises preparing their answers before the interview [rds-teiban]. Others name 職務経験, 転職理由, 志望動機 and 自己PR as the basic questions of a first interview [ra-teiban]; 自己紹介, 職務経歴, 転職・退職理由, 志望動機 and キャリアプラン as the five that are often asked [pasona-50]; and 自己紹介, 転職理由, 志望動機, 職務経歴とスキル, キャリアプラン and 逆質問 as the six main ones [rh-common].
+- One guide names 自己紹介, 職務経歴, 転職理由, 志望動機 and 自己PR as the standard questions and advises preparing their answers before the interview [rds-teiban]. Another names 自己紹介, 転職理由, 志望動機, 自己PR and 逆質問 as the five that every interview asks [doda-teiban]. Others name 職務経験, 転職理由, 志望動機 and 自己PR as the basic questions of a first interview [ra-teiban]; 自己紹介, 職務経歴, 転職・退職理由, 志望動機 and キャリアプラン as the five that are often asked [pasona-50]; and 自己紹介, 転職理由, 志望動機, 職務経歴とスキル, キャリアプラン and 逆質問 as the six main ones [rh-common].
 - A public employment office gives 志望動機, 職務経歴 and 退職理由 as the three asked most [hw-taisaku].
 - A course for interviewers states that most applicants come with answers prepared for the standard questions [saponet-5].
 
@@ -26,7 +34,10 @@ The column `Core` marks 13 questions.
 Limits of the reading:
 
 - リクナビNEXT, リクルートエージェント and リクルートダイレクトスカウト belong to one company and count as one publisher group. マイナビ転職, マイナビ転職エージェント and サポネット count as one group.
-- The pages for applicants of doda, of Indeed and of ビズリーチ could not be fetched. Nothing here rests on them.
+- The pages for applicants of Indeed and of ビズリーチ could not be fetched. Nothing here rests on them.
+- doda's pages for applicants refuse WebFetch and curl. The pages behind the keys that start with `doda-` were read on 2026-12-15 in a browser.
+- The pages of リクナビNEXT behind [rn-teiban], [rn-jiko], [rn-pr], [rn-shibo] and [rn-taishoku] were read again on 2026-12-14 for the Build lists.
+- The keys that start with `doda-ws` are the worksheets of 面接力アップ講座, a course that doda runs. The user handed them over as Word files, and they were read on 2026-12-15. A sheet is a form with numbered steps and a check list. The lecture behind the sheets was not read. A rule here therefore states what the applicant writes on a sheet, without the reasons of the lecture.
 - No page that was read states how often each question is asked across companies. `Core` is the reading above, and it is no measured frequency.
 
 ## Templates
@@ -35,17 +46,44 @@ A template is the shape of the answer to one kind of question: its elements in t
 
 The lengths are those the guides state. One answer takes about one minute, which is about 300 characters [ma-teiban]. A guide for practice gives one minute for the self-introduction and 30 seconds to two minutes for the other questions [mynavi-renshu]. The guides do not agree on every question, and the notes under each template give the range. The user can state another length, and the record keeps it in `seconds`.
 
+A template can have a `Limit:` line under its `Length:` line. It is the longest time a source allows for the spoken answer. `scripts/validate_script.py` and `scripts/interview_status.py` compare the time that the user measured with it (`references/interview-script-format.md`, Reading aloud).
+
+Under its table, a template of a question asked often has a `Build` list. The script procedure follows it in Step 1 and in Step 6 (`references/procedure-interview-scripts.md`).
+
+| Item of a Build list | States |
+|---|---|
+| Material | The stored files that hold content for each element. An element the item leaves out is the user's own, and the procedure asks for it |
+| Fixed lines | Sentences the script writes as they stand, with no question to the user |
+| Size | The number of sentences each element takes. One sentence of a script runs 30 to 45 characters, so the counts add up to the length (Inference from the rate and the sentence limit of `references/spoken-style.md`) |
+| The other items | What an element takes in, what stays out of 台本 and where it goes, each with the guide that states it |
+
+A template with no Build list takes the content of its elements from the user's memo and answers, and each required element takes one to three sentences.
+
 ### `self_intro` 自己紹介
 
-Length: 60 seconds. The guides give 30 seconds to 1 minute [ma-teiban], 45 to 60 seconds [ra-jiko], 1 minute at most [type-jiko], about 1 minute and 3 minutes at most [rh-common], and 1 to 2 minutes or about 300 characters [rn-jiko]. One guide advises a 1-minute and a 3-minute version [type-jiko].
+Length: 60 seconds. The guides give 30 seconds to 1 minute [ma-teiban], 45 to 60 seconds [ra-jiko], 1 minute at most [type-jiko], about 1 minute and 3 minutes at most [rh-common], 1 to 2 minutes or about 300 characters [rn-jiko], and about 1 minute or about 300 characters [doda-jiko]. One guide advises a 1-minute and a 3-minute version [type-jiko].
+
+Limit: 180 seconds. On the sheet, the applicant confirms that the self-introduction took 3 minutes or less when read aloud [doda-ws1]. One guide gives the same upper bound [rh-common].
 
 | Key | Element | Required | Holds | Question when the memo lacks it |
 |---|---|---|---|---|
-| `greeting` | 挨拶と氏名 | yes | The greeting, the name and thanks for the interview [ra-teiban, rn-jiko] | 冒頭の挨拶は、どのように始めますか。お名前の名乗り方と、面接の機会へのお礼の言葉を、ご自身の言い方で教えてください。 |
+| `greeting` | 挨拶と氏名 | no | The greeting, the name and thanks for the interview [ra-teiban, rn-jiko]. A fixed line of the Build list, or a line of the user's own | |
 | `career` | 経歴の要約 | yes | The current or last job and the part of the career that bears on the posted job, in two or three points [rn-jiko, rds-teiban] | これまでの経歴のうち、最初に伝えたいのはどの部分ですか。今の（直近の）職種と担当を含めて、2〜3 点で教えてください。 |
 | `strength` | 成果と得意なこと | yes | One result or skill from that career [rn-jiko, ra-jiko] | その経歴の中で、成果として一つ挙げるなら何ですか。得意なことでも構いません。 |
 | `motive` | 応募の理由 | no | One sentence on why the user applied. The guides differ on whether it belongs here [rn-jiko, type-jiko, pasona-50] | |
-| `closing` | 締めの言葉 | yes | The closing words that hand over to the next question [rn-jiko, rds-teiban] | 自己紹介の最後は、どんな言葉で締めますか。 |
+| `closing` | 締めの言葉 | no | The closing words that hand over to the next question [rn-jiko, rds-teiban]. A fixed line of the Build list, or a line of the user's own | |
+
+Build:
+
+- **Material.** `greeting`: the name in the 履歴書. `career`: the sentence of 職務要約 in the 職務経歴書 that names the occupation, the lines of the career map under `context` with the kind `employer` for the years, and the row of the map whose period runs to the present. `strength`: one `result` statement of the rows that `career` names, or the `result` of a stored episode of those rows. `motive`: a stored answer to 転職理由 or to 志望動機.
+- **Fixed lines.** `greeting` is 「{氏名}と申します。本日は貴重なお時間をいただき、ありがとうございます。」 and `closing` is 「本日はどうぞよろしくお願いいたします。」. Both guides print these two lines in their answers [rn-jiko, doda-jiko]. With no name in the files, the first line opens with 「〇〇と申します。」. A line of the user's own in the memo takes the place of either.
+- **Size.** Five to seven sentences, 240 to 300 characters: one for `greeting`, two for `career`, one or two for `strength`, one for `motive` and one for `closing`. The answers that the guide prints run from 239 to 290 characters [rn-jiko].
+- **`career` is a choice of two things.** The first sentence gives the whole in one line: the occupation or the field, and the years. The second gives the current work and the user's part in it. One earlier job is named when the `strength` comes from it or, under a posting id, when it is the job nearest to the posting. Every other row of the map stays out of 台本. Both guides name a self-introduction that goes through the career in order of time as a failure [rn-jiko, doda-jiko]. A long career is cut down to the current job and the work that bears on the posting [doda-jiko].
+- **`strength` is one result.** It takes one or two sentences: what the user worked on and what came of it, with its figure. How it was done goes under 追加で聞かれたら. The guide names a self-introduction that tells the whole 自己PR as its second failure [rn-jiko]. The self-introduction names the points that the user wants the interviewer to ask about [rn-jiko, doda-keireki].
+- **`motive` is one sentence.** It says what drew the user to the posting, or which skill the user wants to use there [doda-jiko]. The reason to leave and the full 志望動機 are told when their own questions come. Telling them here is a failure the guide names [doda-jiko].
+- **The material is the working career.** A trait of character and an event of student days are left for other questions [doda-jiko].
+- **The employer.** `career` names the employer as the 履歴書 or the 職務経歴書 writes it, with the years and the user's work there [doda-jiko]. Where the files hold no name, the script says 現職 or 前職.
+- **The order is past, present and future.** On the sheet, the self-introduction has these parts in this order [doda-ws1]. The future part is the shortest, and it closes the self-introduction [doda-ws1]. `career` and `strength` give the past and the present. `motive` gives the future: what the user wants to work on from now. When no point holds it, the check `no_future` applies.
 
 ### `career_summary` 職務経歴
 
@@ -59,6 +97,14 @@ Length: 60 seconds. No fetched guide gives a length for this question, so the le
 | `gained` | 身についた力 | no | The skill or knowledge the work left [pasona-50] | |
 | `reuse` | 応募先での活かし方 | no | How the experience serves the posted job [rds-teiban] | |
 
+Build:
+
+- **Material.** The rows of the career map in order of time, each with its `role`, `situation`, `action` and `result` statements, and the lines under `context` with the kind `employer` for the years. The stored episodes of the row that `main_work` takes.
+- **Size.** Six to eight sentences: two or three for `overview`, two for `main_work`, one or two for `result` and one for each optional element.
+- **`overview` is the outline of the career in order of time.** It names each employer as the user's documents write it. Each job or period gets one clause or one short sentence: what it was, how long and the user's part. A key figure or example goes in where the files hold one. The step from one job to the next is said when the memo or a record states it. The guide calls this answer the outline and the table of contents of the career [doda-keireki].
+- **`main_work` and `result` give weight to one job.** It is the current job or, under a posting id, the job nearest to the posting. The answer gives its scale, the user's role and one result. The guide tells the applicant to stress what bears on the posting, and it warns against a bare list of jobs [doda-keireki].
+- **The detail goes under 追加で聞かれたら.** Each job that the files describe gets one `### ` line, 「{仕事の名前}では、何を担当していましたか。」, with its role and its result as the answer. The detail follows in the exchange with the interviewer [doda-keireki].
+
 ### `leaving_reason` 転職理由
 
 Length: 60 seconds. No fetched guide gives a length. One guide gives the share: two parts for the reason to leave and eight parts for what the user wants from the change [ra-taishoku].
@@ -67,8 +113,18 @@ Length: 60 seconds. No fetched guide gives a length. One guide gives the share: 
 |---|---|---|---|---|
 | `conclusion` | 転職の理由 | yes | The main reason in one sentence [ma-tenshoku] | 転職を考えた一番の理由を、一文で言うとどうなりますか。 |
 | `background` | きっかけになった事実 | yes | The circumstance behind the reason as a fact, with a figure where the reason is about an amount [rn-taishoku, jac-taishoku] | その理由のきっかけになった事実を教えてください。時間、件数、期間など数字で言える部分があれば、数字も添えてください。 |
-| `attempt` | 自分で試したこと | yes | What the user did about the circumstance in the current job [rn-teiban, jac-30, mf-mid] | その状況に対して、今の（前の）職場でご自身が試したことや、変えようとしたことはありますか。 |
+| `attempt` | 自分で試したこと | yes | What the user did about the circumstance in the current job [rn-teiban, jac-30, mf-mid]. Also how the user confirmed that the aim cannot be realised there [doda-ws3] | その状況に対して、今の（前の）職場でご自身が試したことや、変えようとしたことはありますか。今の職場では実現できないと確かめた経緯があれば、あわせて教えてください。 |
 | `next` | 次の職場で実現したいこと | yes | What the user wants to do or become through the change [rn-teiban, ra-taishoku, ma-teiban] | 転職によって実現したいことは何ですか。次の職場でどんな仕事や働き方をしたいかを教えてください。 |
+
+Build:
+
+- **Material.** A stored answer of the user to this question or to S007, S010 or S080. The user's documents hold no reason to leave, so with no stored answer every required element is asked.
+- **Size.** Five to seven sentences: one for `conclusion`, one or two for `background`, one or two for `attempt` and one or two for `next`.
+- **One reason, told as fact, attempt and aim.** `background` gives the circumstance with its figure. `attempt` says what the user tried and that it was not solved there. `next` says what the user wants from the change, and the answer ends on it [rn-taishoku, doda-tenshoku].
+- **The share.** The guides differ. One gives two parts to the reason and eight to the aim [ra-taishoku]. Another prints answers that give most sentences to the circumstance and the attempt. It warns that the 志望動機 grows inside this answer [doda-tenshoku]. The sizes above follow the second.
+- **Several reasons in a row are a failure the guide names** [doda-tenshoku]. The script tells the reason of `conclusion`. A second reason of the memo goes under 追加で聞かれたら, 「ほかに転職を考えた理由はありますか。」.
+- **The reason and the plan agree.** The reason is what kept the user from the aim of the キャリアプラン. The 志望動機 follows from it [doda-tenshoku]. The check `differs` compares the three answers. The user says whether they connect in the section The story of three answers of the script procedure.
+- **Aim, reason and obstacle.** On the sheet, the applicant writes the aim and then the reason for the aim [doda-ws3]. The last part is the reason the aim cannot be realised in the current job [doda-ws3]. The check list of the sheet adds that the applicant confirmed this as a fact [doda-ws3]. `next` holds the aim, and `background` holds the reason it cannot be realised. `attempt` holds what the user tried and how the user confirmed it. When no point says why the user came to want the aim, the check `aim_reason` applies.
 
 ### `motivation` 志望動機
 
@@ -82,6 +138,15 @@ Length: 60 seconds. The guides give about 1 minute and 3 minutes at most, about 
 | `contribution` | 入社後に貢献できること | yes | How the user's experience serves the posted job [rn-shibo, rn-teiban, ma-teiban] | 入社後、ご自身の経験をどの仕事で活かしたいですか。 |
 | `closing` | 入社への意欲 | no | One closing sentence on the wish to join [rn-shibo] | |
 
+Build:
+
+- **Material.** `basis`: a stored answer to 転職理由 and the row of the career map behind it. `why_company`: the sentences of the posting check and of the research report, shown to the user as quotations. `conclusion`, `contribution` and the user's reason for choosing the company are the user's own.
+- **Size.** Six to eight sentences: one for `conclusion`, one or two for `basis`, two for `why_company`, one or two for `contribution` and one for `closing`.
+- **`why_company` names one thing of this company in the company's own terms** and says where it meets the user's aim. The guide names three failures: eagerness with nothing concrete, pay and benefits alone, and content that fits any company [rn-shibo]. An answer that repeats the company's own page and stops there is a fourth [rn-teiban]. The reason is the point where the user's own aim in work meets a strength or a feature that this company alone has [doda-shibo].
+- **The aim is the one of the 転職理由.** `conclusion` here and `next` of the 転職理由 state the same aim [rn-shibo]. The check `differs` compares the two.
+- **`closing` says the wish to join in words.** It also gives what the user wants to take on after joining [doda-shibo].
+- **What the user saw of the company.** On the sheet, the applicant tries the company's product or service and writes what was felt [doda-ws4]. Where it cannot be tried, the applicant looks up the company's customers and the cases of its use [doda-ws4]. What the user used, saw or looked up is a point of `why_company` in the user's own words. When no point holds it, the check `no_experience` applies.
+
 ### `self_pr` 自己PRと強み
 
 Length: 60 seconds. No fetched guide gives a length for this question.
@@ -92,6 +157,15 @@ Length: 60 seconds. No fetched guide gives a length for this question.
 | `episode` | 根拠になる出来事 | yes | One event of the user's work that shows the strength: the circumstance, what the user did and how [ra-tsuyomi, rn-pr, hw-point] | その強みを発揮した仕事上の出来事を一つ教えてください。どんな状況で、ご自身が何をしたかを含めてください。 |
 | `result` | 成果 | yes | What the action produced, with figures [rds-teiban, hw-point] | その出来事の結果はどうなりましたか。数字で言える成果があれば、数字も添えてください。 |
 | `reuse` | 応募先での活かし方 | yes | How the strength serves the posted job [ra-tsuyomi, ma-teiban, type-answer] | その強みを、次の仕事でどう活かしたいですか。 |
+
+Build:
+
+- **Material.** `conclusion`: a sentence of the 自己PR in the user's documents that names a strength, or a stored answer of the user. `episode` and `result`: one stored episode, or one row of the career map that holds a `result` statement. `reuse` is the user's own.
+- **Size.** Six to eight sentences: one for `conclusion`, three or four for `episode`, one for `result` and one for `reuse`. `episode` opens with one sentence on the job it comes from. It then goes in the order circumstance, task and action [rn-pr, doda-pr].
+- **One strength in one script.** The guides give one strength [rn-teiban] or one to two [doda-pr]. When the documents name two strengths or more, the script takes the one with a stored episode behind it, or under a posting id the one nearest to the requirements of the posting. Each other strength gets a line under 追加で聞かれたら, 「ほかに強みはありますか。」.
+- **The 自己PR of a document is material.** Its sentences are written for the eye and list several results. The script takes one event out of it and tells that event with its result. A self-introduction is brief, and a 自己PR carries the event and the result [rn-pr]. A strength that is a trait of character alone, and a strength with no event behind it, are the two failures the guide prints [doda-pr]. The check `abstract` asks for the event.
+- **Skills of two kinds in one event.** The sheet sorts skills into テクニカルスキル（専門知識、技術）, ポータブルスキル（他の仕事でも活かせるスキル） and ヒューマンスキル（忍耐力、調整力、コミュニケーション能力など） [doda-ws2]. On its check list, the applicant confirms two of these kinds or more in a 自己PR [doda-ws2]. The script still tells one strength with one event. How the user did the work shows a second kind. When the points hold one kind alone, the check `one_skill_kind` applies.
+- **Under a posting id, the strength meets a requirement.** On the sheet, the applicant compares their experience and skills with the work of the company [doda-ws2]. The skills that serve there go into the 自己PR [doda-ws2]. The check `off_requirement` quotes a requirement of the posting, and its answer is the experience that meets it.
 
 ### `weakness` 短所
 
@@ -131,6 +205,13 @@ The four parts of STAR keep the definitions of the episode procedures: SITUATION
 | `learning` | 学び | no | `lesson` of the record [ma-seikou] | |
 | `reuse` | 応募先での活かし方 | no | How the experience serves the posted job [ma-seikou, rn-seikou] | |
 
+Build:
+
+- **Material.** One stored episode record, chosen by the section Answers on an experience of the script procedure.
+- **Size.** Nine to twelve sentences: one for `conclusion`, one or two for `situation`, one for `task`, three or four for `action`, one or two for `result` and one for `learning`.
+- **`action` is the larger part.** It gives the actions in the order taken, with the reason of the decisive one. The guides ask for the problem, what the person devised and the process, with figures [rn-teiban, doda-keireki]. The process shows whether the person can repeat the result [doda-keireki]. The other reasons, the difficulties and the alternatives go under 追加で聞かれたら.
+- **One piece of work.** A record that `scripts/episode_status.py` marks 仕事全体をまとめた記録 holds several pieces of work. The answer tells one of them, and the user names it.
+
 ### `failure` 失敗体験
 
 Length: 90 seconds. No fetched guide gives a length. One guide advises a failure that can be told correctly in a short time [rn-shippai].
@@ -143,6 +224,12 @@ Length: 90 seconds. No fetched guide gives a length. One guide advises a failure
 | `learning` | 学んだこと | yes | What the user learned [rn-shippai, pasona-50, jac-shippai] | その失敗から学んだことは何ですか。 |
 | `now` | 今の行動 | yes | What the user does now so that it does not happen again [ra-teiban, jac-shippai] | 同じ失敗を繰り返さないために、今、実際にしていることは何ですか。 |
 
+Build:
+
+- **Material.** A stored episode with the theme `failure`, or one whose record holds a `lesson`: `cause` from `situation` and the `obstacle` of an action, `action` from the actions, `learning` and `now` from `lesson`.
+- **Size.** Nine to twelve sentences: one for `conclusion`, two or three for `cause`, two or three for `action`, one or two for `learning` and one or two for `now`.
+- **The answer runs to `now`.** It states the user's own part in the cause, then the analysis, then what the user does differently [rn-teiban, doda-keireki]. One piece of work, as in the template `episode`.
+
 ### `career_plan` キャリアプラン
 
 Length: 90 seconds. One guide gives 2 to 3 minutes [rn-vision]. The others give no length.
@@ -153,6 +240,13 @@ Length: 90 seconds. One guide gives 2 to 3 minutes [rn-vision]. The others give 
 | `reason` | そう考える理由 | yes | The reason and the experience behind it [rn-vision] | そうなりたいと考える理由と、そのもとになった経験を教えてください。 |
 | `steps` | そのためにすること | yes | The experience to gain and the steps toward it [rn-teiban, ra-teiban, rn-vision] | そこに近づくために、入社後まず何に取り組みたいですか。 |
 | `fit` | 応募先との接点 | no | Where the plan meets the posted job and the company [ra-plan, jac-30] | |
+
+Build:
+
+- **Material.** A stored answer of the user to this question or to S081, S082 or S083. Also `next` of a stored answer to 転職理由. A plan is absent from the user's documents. With no stored answer, every required element is asked.
+- **Size.** `vision` takes three or four sentences, `reason` two, `steps` two and `fit` one. The script then has eight to ten sentences.
+- **Horizons, and the middle one in detail.** On the sheet, the applicant writes the daily work after joining [doda-ws5]. The state three to five years after joining comes next [doda-ws5]. The state five to ten years after joining comes last [doda-ws5]. The applicant then writes the purpose and the means of the middle one [doda-ws5]. `vision` gives them in the order of time. The daily work and the far horizon take one sentence each, and the middle horizon takes two. `reason` is the purpose of the middle horizon, and `steps` is its means. When the points lack a horizon, the check `one_horizon` applies.
+- **The plan and the reason to leave agree.** The check `differs` compares this answer with the 転職理由 and the 志望動機. The user says whether the answers connect in the section The story of three answers of the script procedure [doda-ws6].
 
 ### `after_joining` 入社後にやりたいこと
 
@@ -175,6 +269,14 @@ Length: 60 seconds. The guides advise two or three questions in the interview [r
 | `question_3` | 3 つ目の質問 | no | A third question | |
 | `reserve` | 予備の質問 | no | Questions held in reserve for the case that the interview has already answered the others [type-gyaku] | |
 | `closing` | 締めの言葉 | no | The thanks that close the questions [jac-gyaku] | |
+
+Build:
+
+- **Material.** The material that item 4 of the section Answers for one posting gathers in the script procedure. It is shown to the user as quotations. Each question is the user's own. The user picks from the material or writes another.
+- **Size.** 台本 speaks `question_1` to `question_3`, one or two sentences each, and `closing`. `reserve` holds every other question, one point each.
+- **At least five questions.** On the sheet, the applicant prepares five or more [doda-ws7]. The guides advise two or three in the interview and more in reserve [ra-gyaku27, rn-gyaku, type-gyaku]. The check `few_questions` counts the points of `question_1`, `question_2`, `question_3` and `reserve`.
+- **In the wording to ask.** A point is the question as the user will say it [doda-ws7]. A topic alone, such as 配属先の体制, is asked back with the question of the element.
+- **Questions on the terms.** The sheet sorts the questions into 会社の理念・ビジョン, 会社の事業, 人・仕事内容, 条件・福利厚生 and その他 [doda-ws7]. The applicant takes out those on the terms where possible. One that has to be asked is worded positively [doda-ws7]. The check `terms_question` applies to each such question. `terms_only` applies when every question is one.
 
 ### `salary` 希望年収
 
@@ -402,6 +504,61 @@ A check looks at the content of the memo after its points are sorted into the el
 | `terms_only` | `reverse_questions` | Every question is about pay, days off, overtime or benefits. Guides advise against questions on the terms alone [ra-gyaku] | 待遇のほかに、仕事の内容や入社後の役割について確かめたいことはありますか。 |
 | `differs` | all | A point differs from a stored answer to another question, from a stored episode or from the user's documents: a reason to leave that the 志望動機 does not meet, a figure that differs, a plan that the posted job does not lead to. Interviewers ask where the reason to leave and the application connect [saponet-rules], and an answer that differs from the documents or from an earlier answer is read as not meant [pasona-50, jac-ochiru] | 「{もう一方の質問または書類}」では「{その記載}」、この回答では「{要点}」となっています。どちらに合わせますか。 |
 | `confidential` | all | A point holds the name of a client, an amount or an unreleased matter of an employer (`references/episode-interview-rules.md`, Confidential items) | 「{要点}」は社外で話せる内容ですか。話せない場合は、代わりの言い方を教えてください。 |
+| `no_future` | `self_intro` | No point says what the user wants to work on from now. The sheet closes the self-introduction with a short future part [doda-ws1]. The guides differ on whether a reason to apply belongs in a self-introduction [rn-jiko, type-jiko, pasona-50] | 自己紹介の最後に、今後取り組みたいことを一言添えますか。添える場合は、その内容を教えてください。 |
+| `off_requirement` | `self_pr` | No point of `conclusion` or `reuse` names a skill or an experience that a requirement of the posting names [doda-ws2] | 求人の要件に「{求人の記載}」とあります。この要件に当たるご自身の経験やスキルはありますか。 |
+| `one_skill_kind` | `self_pr` | Every skill that the points name is of one kind among the three of the sheet [doda-ws2]. `{種類}` takes one kind that the points lack: 専門の知識や技術, ほかの仕事でも活かせるスキル, or 人との関わりで発揮した力 | 「{要点}」のほかに、同じ出来事で発揮した{種類}はありますか。 |
+| `aim_reason` | `leaving_reason` | No point says why the user came to want what `next` states [doda-ws3] | 「{要点}」を実現したいと思うようになったのは、なぜですか。きっかけになった経験があれば、あわせて教えてください。 |
+| `no_experience` | `motivation` | No point tells what the user used, saw or looked up of the company's product or service [doda-ws4] | この会社の商品やサービスを、実際に使ったり見たりしたことはありますか。あれば、そのとき感じたことを教えてください。体験できない商品やサービスの場合は、取引先や導入事例を調べて感じたことでも構いません。 |
+| `one_horizon` | `career_plan` | `vision` holds one horizon or none, and the sheet has three [doda-ws5] | 入社後の日々の働き方、3〜5 年後、5〜10 年後に分けると、それぞれどうなっていたいですか。答えられる範囲で構いません。 |
+| `few_questions` | `reverse_questions` | The three `question_` elements and `reserve` hold fewer than five questions in all [doda-ws7]. `{n}` takes their count | 用意した質問は {n} 個です。面接の中で先に答えが出た場合に備えて、ほかに確かめたいことはありますか。 |
+| `terms_question` | `reverse_questions` | One question is on the terms: pay, days off, overtime or benefits. Another question is on something else. On the sheet, the applicant takes a question on the terms out where possible [doda-ws7]. One that has to be asked is worded positively. The sheets leave that wording to the lecture | 「{要点}」は条件や福利厚生についての質問です。面接で聞きますか。聞く場合に言い方を変えたいときは、新しい言い方を教えてください。 |
+
+## Self-checks
+
+A self-check is a point that the user confirms after reading the script aloud. A sheet ends with such a list [doda-ws1 to doda-ws5, doda-ws7, doda-ws8]. The applicant works on the answer until every point holds. The script procedure sends the rows that apply to the template. The user answers with the numbers that hold, and the record keeps them in `read_aloud.confirmed` (`references/interview-script-format.md`, Reading aloud). Confirming a row is the user's act alone.
+
+A check of the table above looks at the points before the script is written. A self-check is the user's own reading of the finished script.
+
+| Key | Applies to | The user confirms |
+|---|---|---|
+| `on_point` | all | 質問されたことに答えている |
+| `natural` | all | 声に出して読んで、自然に言える |
+| `intro_appeal` | `self_intro` | 伝えたい経験やスキルを話している |
+| `intro_linked` | `self_intro` | 過去、現在、今後の話がつながっている |
+| `intro_topics` | `self_intro` | あとで聞いてほしい話題が入っている |
+| `pr_required` | `self_pr` | 応募先で求められるスキルがあることを話している |
+| `pr_two_kinds` | `self_pr` | テクニカル、ポータブル、ヒューマンのうち 2 種類以上のスキルが入っている |
+| `pr_grounds` | `self_pr` | 数字や固有名詞、または仕事の進め方を根拠として話している |
+| `pr_episode` | `self_pr` | 具体的な出来事を根拠として話している |
+| `leave_aim` | `leaving_reason` | どうなりたいか、どう変わりたいかを話している |
+| `leave_why` | `leaving_reason` | そうなりたいと思った理由を話している |
+| `leave_not_here` | `leaving_reason` | 今の（前の）職場では実現できない理由を話している |
+| `leave_confirmed` | `leaving_reason` | 実現できないことを確かめた経緯を話している |
+| `motive_research` | `motivation` | 企業研究で分かったことが入っている |
+| `motive_only_here` | `motivation` | この会社を選ぶ理由が、この会社にしかない点に基づいている |
+| `motive_link` | `motivation` | この会社と自分の経験との接点が入っている |
+| `plan_horizons` | `career_plan` | 日々の働き方、中期、長期の姿がはっきりしている |
+| `plan_mid` | `career_plan` | 中期の姿を具体的に話している |
+| `plan_purpose` | `career_plan` | そうなりたい目的を話している |
+| `plan_means` | `career_plan` | 実現する手段を話している |
+| `ask_looked_up` | `reverse_questions` | 自分で調べれば分かることは外してある |
+| `ask_own` | `reverse_questions` | 本当に聞きたいことを挙げている |
+| `ask_terms` | `reverse_questions` | 条件や福利厚生の質問は外すか、前向きな言い方に直してある |
+
+## Final checklist
+
+The last sheet of the course gathers the check lists of the others into one list [doda-ws9]. `scripts/interview_status.py --checklist` prints it for one scope from the stored files. One row of the table below is one item of that list. `Questions` holds the ids of the catalog questions whose answer serves the item. They are tried in this order, and the first with a script is taken.
+
+| Item | Questions |
+|---|---|
+| 自己紹介 | S001 |
+| 自己PR | S036 |
+| 転職理由 | S006 |
+| 志望理由 | S019 |
+| 将来ビジョン | S080, S083 |
+| 企業への質問 | S100 |
+
+On the sheets, 将来ビジョン is the plan after joining the company applied to [doda-ws5]. Their practice question for it has the wording of S083 [doda-ws8]. S080 comes first: its template holds the horizons, the purpose and the means of the sheet.
 
 ## Questions the catalog leaves out
 
@@ -530,3 +687,10 @@ The pages of マイナビ HUMAN CAPITAL サポネット, doda人事ジャーナ�
 | mhlw-kosei | 厚生労働省 | 公正な採用選考の基本 | undated page | https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/koyou_roudou/koyou/newpage_56780.html |
 | ma-sonkei | マイナビ転職エージェント | 面接で尊敬する人を聞かれる理由と正しい回答【例文あり】 | 2024-04-12 | https://mynavi-agent.jp/knowledge/interview/1523.html |
 | mhlw-seekers | 厚生労働省（公正採用選考特設サイト） | 求職者の皆様へ | undated page | https://kouseisaiyou.mhlw.go.jp/jobseekers.html |
+| doda-jiko | doda（パーソルキャリア） | 面接での正しい自己紹介の仕方と回答例文 | undated page, read 2026-12-15 | https://doda.jp/guide/mensetsu/interview/001.html |
+| doda-keireki | doda（パーソルキャリア） | 面接で「職務経歴」を質問されたときの正しい答え方と回答例文 | undated page, read 2026-12-15 | https://doda.jp/guide/mensetsu/interview/002.html |
+| doda-teiban | doda（パーソルキャリア） | 面接で必ず聞かれる5つの質問～回答例文と準備のポイント～ | 2026-09-14, read 2026-12-15 | https://doda.jp/guide/mensetsu/interview/ |
+| doda-tenshoku | doda（パーソルキャリア） | 面接で転職理由（退職理由）を質問されたときの 正しい答え方と回答例文 | undated page, read 2026-12-15 | https://doda.jp/guide/mensetsu/interview/003.html |
+| doda-shibo | doda（パーソルキャリア） | 面接で志望動機・志望理由を質問されたときの正しい答え方と回答例文 | undated page, read 2026-12-15 | https://doda.jp/guide/mensetsu/interview/004.html |
+| doda-pr | doda（パーソルキャリア） | 面接で自己PRを求められたら？正しい答え方と回答例文 | undated page, read 2026-12-15 | https://doda.jp/guide/mensetsu/interview/009.html |
+| doda-ws1 to doda-ws9 | doda（パーソルキャリア） | 面接力アップ講座 ワークシート【1】〜【9】. The digit of a key is the number of the sheet | undated, read 2026-12-15 | Word files from the user. The sheets have no public page |

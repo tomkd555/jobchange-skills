@@ -6,7 +6,7 @@ The layer above the four procedures that prepare the user for the interviews of 
 |---|---|---|---|
 | Episode organisation | `references/procedure-episode-organize.md` | The inventory of what the user did in each job, and the frame of one piece of work in STAR order | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
 | Episode deep dive | `references/procedure-episode-deep-dive.md` | The follow-up questions of an interviewer on a stored episode, in four rounds | 「e001 を深掘りして」「深掘りの続きをしたい」 |
-| Answer scripts | `references/procedure-interview-scripts.md` | The answer to one standard question as a spoken script, from the user's memo | 「自己紹介を台本にして」「転職理由の答えを作りたい」「定番の質問を準備したい」 |
+| Answer scripts | `references/procedure-interview-scripts.md` | The answer to one standard question as a spoken script, drafted from the user's documents, records and memo. The same procedure records a reading aloud, checks the story of the answers and prints the final checklist | 「自己紹介を台本にして」「転職理由の答えを作りたい」「定番の質問を準備したい」「テンプレ的な質問の対策をしたい」「一貫性を確かめたい」「最終チェックをしたい」 |
 | Preparation for one posting | `references/procedure-episodes.md` | The criteria of one posting, the notes of the episodes chosen for them, the questions of the company's interviews and a mock interview | 「アクメクラウドの面接に向けてエピソードを合わせて」「アクメクラウドの模擬面接をして」 |
 
 Each of the four runs alone on its own request. This procedure runs when the request asks for interview preparation as a whole (「面接準備をしたい」「面接対策を始めたい」「面接まであと 1 週間ある」) and names none of the four.
@@ -41,18 +41,19 @@ In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career`, `{EP}` 
 ```bash
 python {SKILL_DIR}/scripts/episode_status.py {EP} --map {CAREER}/map.json
 python {SKILL_DIR}/scripts/interview_status.py {IV}
+python {SKILL_DIR}/scripts/interview_status.py {IV} --checklist {posting id} --talks {TALKS}
 ```
 
-Leave `--map` out while `{CAREER}/map.json` is absent. List the folders under `{TALKS}`, and for each one whether `index.md`, `questions.md` and a file under `mock/` exist.
+Leave `--map` out while `{CAREER}/map.json` is absent. List the folders under `{TALKS}`, and for each one whether `index.md`, `questions.md` and a file under `mock/` exist. Run the third command once for each posting that has a folder under `{IV}` or under `{TALKS}`.
 
-Show the state in one table, built from the two outputs and the listing alone:
+Show the state in one table, built from the outputs and the listing alone:
 
 | 準備 | 状態 |
 |---|---|
 | 書類と経歴の一覧 | {あり, with the number of rows of the map ／ なし} |
 | エピソード | {n} 件（整理済み {n}、深掘り中 {n}）。未記録の候補 {n} 件 |
 | 定番の質問の台本 | {n} 件。台本のない定番の質問: {the ids and the questions from 台本のない定番の質問（共通）} |
-| 応募先ごとの準備 | {posting id}: 評価基準 {あり／なし}、質問の表 {あり／なし}、模擬面接 {n} 回、台本 {n} 件 |
+| 応募先ごとの準備 | {posting id}: 評価基準 {あり／なし}、質問の表 {あり／なし}、模擬面接 {n} 回、台本 {n} 件、最終チェックリストの残り {n} 件 |
 
 A row with nothing to show says まだありません.
 
@@ -68,6 +69,9 @@ A request that states what to do goes to its procedure without a question. The r
 | Names a stored episode and asks for more depth | Episode deep dive |
 | Names a posting or a company together with the criteria, the notes, the questions of its interviews or a mock interview | Preparation for one posting |
 | Names a posting or a company together with a 志望動機, the 逆質問 or another answer | Answer scripts, with the posting as the scope |
+| Reports the time of a reading aloud, or the points the user confirmed | Answer scripts, section Reading aloud |
+| Wants to know whether 転職理由, 志望理由 and 将来ビジョン connect | Answer scripts, section The story of three answers |
+| Requests a last check before an interview, or a list of what is still missing | Answer scripts, section The final checklist |
 
 Otherwise ask one AskUserQuestion. Question: 面接準備のどこから始めますか？ Build the options from the state, by `references/question-protocol.md`, and leave out each option the state rules out:
 
@@ -77,6 +81,7 @@ Otherwise ask one AskUserQuestion. Question: 面接準備のどこから始め�
 | エピソードを整理する | Always |
 | エピソードを深掘りする | A stored record has a round of the deep dive left |
 | 応募先の面接に合わせる | A posting check or a company in `company_index.json` exists |
+| 最終チェックリストを確認する | Both headings that start with 台本のない定番の質問 are absent from the output of `interview_status.py` |
 
 With no stored file at all, the first option comes first and the question says so in its description: the answers to the questions that every interview asks need no other preparation.
 
@@ -103,7 +108,7 @@ The mock interview stays without the script: the user answers aloud from memory,
 |---|---|
 | `scripts/jc_config.py` | `--path career`, `--path episodes`, `--path talks` and `--path interview` print the four directories |
 | `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the candidates without a record |
-| `scripts/interview_status.py` | `{interview directory} [--json]`. Lists the memo, the record and the script of every answer, and the core questions without a script |
+| `scripts/interview_status.py` | `{interview directory} [--json]`. Lists the files and the reading aloud of every answer, and the core questions without a script. `--checklist {scope} [--talks {talks directory}]` prints the final checklist of one scope |
 
 ## References
 
@@ -111,11 +116,11 @@ The mock interview stays without the script: the user answers aloud from memory,
 |---|---|---|
 | `references/procedure-episode-organize.md` | The episode organisation | Step 2 |
 | `references/procedure-episode-deep-dive.md` | The episode deep dive | Step 2 |
-| `references/procedure-interview-scripts.md` | The answer scripts: from a memo to a spoken script | Step 2 |
+| `references/procedure-interview-scripts.md` | The answer scripts, with the reading aloud, the story of the answers and the final checklist | Step 2 |
 | `references/procedure-episodes.md` | The preparation for one posting: criteria, notes, question table and mock interview | Step 2 |
 | `references/interview-question-templates.md` | The catalog of standard questions and their answer templates | The stage table |
 | `references/interview-questions.md` | The stages of an interview and the questions every question table holds | The stage table |
-| `references/interview-script-format.md` | The memo, the answer record, the script and the output of `interview_status.py` | Step 1 |
+| `references/interview-script-format.md` | The memo, the answer record, the script, the story file and the output of `interview_status.py` with its final checklist | Step 1 |
 | `references/episode-format.md` | The episode record and the output of `episode_status.py` | Step 1 |
 | `references/question-protocol.md` | One question per AskUserQuestion call and the check before asking | Step 2 |
 | `references/pii-boundary.md` | That `career/`, `episodes/`, `talks/` and `interview/` stay in the main session | Every step |

@@ -20,7 +20,7 @@ Treat the following as personal information, and never use any of it for externa
 
 ### What the skills never record
 
-The name of the user's current employer and the user's current salary are never asked for. The procedures keep them out of the files they create, with the user's own text as the exception. They can appear in application text the user wrote, in the answers the user gives in the episode interviews and in the memos the user writes for the answer scripts. They are stored as given under `documents/`, under `episodes/` and `talks/` and under `interview/`. They can also appear in the 履歴書 and the 職務経歴書 the user hands over for the episode interview, which are stored as given under `career/sources/`. `career/map.json` quotes those documents word for word and holds what they state. The main session alone reads them there.
+The user's current salary is never asked for. The procedures keep it out of the files they create, with the user's own text as the exception. The name of the user's current employer is part of the user's career. It is written in the files under `career-private/` wherever the user's documents state it, the answer scripts included. Both can appear in application text the user wrote, in the answers the user gives in the episode interviews and in the memos the user writes for the answer scripts. They are stored as given under `documents/`, under `episodes/` and `talks/` and under `interview/`. They can also appear in the 履歴書 and the 職務経歴書 the user hands over for the episode interview, which are stored as given under `career/sources/`. `career/map.json` quotes those documents word for word and holds what they state. The main session alone reads them there.
 
 ### Files under career-private/
 
@@ -36,7 +36,7 @@ Everything under `{DATA_ROOT}/career-private/` is personal information, both its
 | `career/sources/`, `career/map.json` | The user's 履歴書, 職務経歴書 and chronology, and the career map built from them. All state the user's career |
 | `episodes/candidates.md`, `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` | The inventory of the user's work, the user's answers of the episode interviews and their STAR record. All state the user's career |
 | `talks/{posting id}/` | The criteria of a posting the user prepares for plus the episodes chosen for them and the notes built from those episodes. The question table that links the company's interview questions to those episodes, and the mock interviews with the user's spoken answers |
-| `interview/common/`, `interview/{posting id}/` | The user's memos for the answers to interview questions, the answer records and the scripts. They state the user's career, the reasons for the job change, the terms the user wishes for and the user's view of an employer |
+| `interview/common/`, `interview/{posting id}/` | The user's memos for the answers to interview questions, the answer records and the scripts. The story file of a scope lies in the same folders. They state the user's career, the reasons for the job change, the terms the user wishes for and the user's view of an employer |
 | Older files from version 1.x (`profile.json`, `axis.json`, `profile_interview_notes.md`, files directly under `documents/`) | The career record and the interview notes; left in place, never read by this version |
 
 A derived value stays inside the boundary of its source. A match result is derived from the conditions and is personal information even though the posting check it was derived from is not.

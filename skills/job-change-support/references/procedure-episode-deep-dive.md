@@ -30,7 +30,7 @@ The rounds run in this order. A stored episode is ready for the notes of a posti
 6. **Questions that recall, not questions that argue.** The questions ask what the user did, saw, compared and heard. Guides for interviewers tell them to ask questions that make the person recall and not think [doda-competency]. The angle 周囲の反応 asks what the people around actually said, as the user heard it, and never what they thought [ci-meta].
 7. **Scripts check the result.** `scripts/validate_episode.py` reports every figure and name of the record that the answers lack, and every question of a finished round that is still open. `scripts/episode_status.py` lists the rounds each episode has finished.
 8. **No rating.** No reply of this procedure rates an episode or an answer. It gives no score, no grade, no judgement of good or bad, no prediction of the outcome and no model answer. The closing reply lists the questions left open, as facts of the record.
-9. **The answers are stored as the user gave them.** An employer name or a salary is never asked for. The user's own answers may state either, and the files under `episodes/` keep them unchanged. These files stay in the main session.
+9. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers may state one, and the files under `episodes/` keep them unchanged. These files stay in the main session.
 
 ## Data layout
 

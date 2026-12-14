@@ -9,7 +9,7 @@ Rewrites application text the user has already written so that it answers one po
 3. **Words about the company come from the posting check and the research report.** They appear in sentences about the company. A figure enters the rewritten text from the user's text alone.
 4. **A script checks the result.** `scripts/validate_document.py` reports every figure and name that the original text and the memo lack. A FAIL is settled by rewriting the sentence from the user's text. The check of the rewritten text is this script alone.
 5. **The user sends.** The procedure writes files under `career-private/documents/`. Copying the text into a form or a document, and applying, stay with the user.
-6. **The text is stored as the user gave it.** An employer name or a salary is never asked for. The user's own text may state either, and the files under `documents/` keep it unchanged. These files stay in the main session.
+6. **The text is stored as the user gave it.** A salary is never asked for. The user's own text may state one, and the files under `documents/` keep it unchanged. These files stay in the main session.
 
 ## Data layout
 

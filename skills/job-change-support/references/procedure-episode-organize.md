@@ -35,7 +35,7 @@ Step 0 runs once. Step 1 runs once for each job and again on request. Steps 2 to
 8. **Every step leaves a stored result.** Each answer is appended to a file when it arrives. The user can stop at any message, and a later session goes on from the files. A record of the frame is of use on its own: the notes for a posting can be written from it. When a long questionnaire was split into two parts, only half of the people invited to the second part completed it [andreadis-2020].
 9. **Scripts check the result.** `scripts/validate_career_map.py` compares each quote of the career map with its source and reports a line about the employer that sits in a row. `scripts/validate_episode.py` reports every figure and name of a record that the answers lack. `scripts/episode_status.py` lists the stage of every episode, the jobs whose inventory holds no line of the user and the records that cover a whole job. The check of these files is these scripts alone.
 10. **No rating.** No reply of this procedure rates a candidate, an episode or an answer. It gives no score, no grade, no judgement of good or bad and no model answer. The user chooses the candidates and their order.
-11. **The answers are stored as the user gave them.** An employer name or a salary is never asked for. The user's own answers and documents may state either, and the files under `career/` and `episodes/` keep them unchanged. These files stay in the main session.
+11. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers and documents may state one, and the files under `career/` and `episodes/` keep them unchanged. These files stay in the main session.
 
 ## Data layout
 
@@ -54,7 +54,7 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 
 `{episode id}` is `e` plus three digits, the next free number in `episodes/`. A candidate id is `k` plus two digits, the next free number in `candidates.md`.
 
-The inputs of Step 0 are pasted text, `.txt`, `.md` and `.docx` files. `scripts/docx_text.py` turns a `.docx` file into text. A `.pdf` file gets a reply that requests the Word file or the pasted text. The folder `career/` is personal information, read and written by the main session alone. The documents may state the current employer and the salary. They are stored as given. The procedure requests neither.
+The inputs of Step 0 are pasted text, `.txt`, `.md` and `.docx` files. `scripts/docx_text.py` turns a `.docx` file into text. A `.pdf` file gets a reply that requests the Word file or the pasted text. The folder `career/` is personal information, read and written by the main session alone. The documents may state the current salary. They are stored as given, and the procedure never requests it.
 
 In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career` and `{EP}` = `{DATA_ROOT}/career-private/episodes`.
 

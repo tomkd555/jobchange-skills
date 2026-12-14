@@ -32,7 +32,7 @@ The memo holds points: fragments, bullet lines and notes. The script holds sente
 | The spoken form of a written word, by the tables below | A feeling, a motive or a wish that the memo does not hold |
 | The opening that takes up the question and the closing that returns to the conclusion | A reason that links two facts which the memo leaves unlinked |
 
-What the right column names is asked of the user (`references/procedure-interview-scripts.md`, Step 4). `scripts/validate_script.py` compares the figures, the Latin words, the katakana words and the names of the script with the memo.
+An item of the right column enters a script in two ways. It is quoted from the user's documents and records (`references/procedure-interview-scripts.md`, Step 1). Otherwise it is asked of the user (Step 4). `scripts/validate_script.py` compares the figures, the Latin words, the katakana words and the names of the script with the memo.
 
 The conversion runs in this order.
 
