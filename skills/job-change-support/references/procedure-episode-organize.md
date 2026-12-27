@@ -1,6 +1,6 @@
 # Episode organisation procedure
 
-Reads the user's 履歴書 and 職務経歴書 and builds the career map: the jobs and projects that the documents name. The documents hold an outline of each job. The procedure therefore takes stock of one job at a time: it lists the pieces of work the user did in that job, one line each, starting from the sentences of the documents and going on to the work the documents leave out. Each line is a candidate for an episode. The procedure then records one candidate at a time in STAR order, from one account in the user's own words and from questions on what the account leaves open. The record holds the frame of the episode: the period, the situation, the role, the goal, the actions and the result of that one piece of work. The questions on the reasons, the evidence and the other angles belong to the deep-dive procedure (`references/procedure-episode-deep-dive.md`), which runs later on a stored record. The parts of STAR keep the user's definitions:
+Reads the user's 履歴書 and 職務経歴書 and standing memo. From them it builds the career map of the jobs and projects that they name. The documents hold an outline of each job. The procedure therefore takes stock of one job at a time. It lists the pieces of work the user did in that job, one line each. It starts from the sentences of the documents and the lines of the memo. Then it goes on to the work they leave out. Each line is a candidate for an episode. The procedure then records one candidate at a time in STAR order. The record is made from one account in the user's own words. It also uses what the documents and the memo state about the candidate. Questions cover what these leave open. The record holds the frame of the episode. The frame gives the period and the situation of that one piece of work. It gives the role and the goal as well. The actions and the result complete it. The deep-dive procedure (`references/procedure-episode-deep-dive.md`) holds the questions on the reasons, the evidence and the other angles. It runs later on a stored record. The parts of STAR keep the user's definitions:
 
 ```text
 SITUATION（状況）：自身が置かれた状況や仕事内容を説明する。
@@ -15,27 +15,28 @@ The procedure runs in the main session only, with no agent. No web tool therefor
 |---|---|---|
 | 0 Documents | Hands over the documents once and corrects the map | `career/sources/`, `career/map.json` |
 | 1 Inventory | Lists what they did in one job, one line for each piece of work | `episodes/candidates.md` |
-| 2 Choice | Picks one candidate | |
+| 2 Choice | Reads which candidate comes next, and names another one to change it | |
 | 3 Account | Tells that piece of work once, from start to end | `episodes/{episode id}.answers.md` |
-| 4 Open fields | Answers what the account left open, five questions at most | The same file |
+| 4 Open fields | Answers what the account, the documents and the memo leave open, five questions at most | The same file |
 | 5 Record | Reads the record and corrects it | `episodes/{episode id}.json` |
-| 6 Next | Chooses the next candidate, the deep dive or the end | |
+| 6 Next | Goes on with the next candidate, or enters 中断 to stop | |
 
 Step 0 runs once. Step 1 runs once for each job and again on request. Steps 2 to 6 run once per episode. For one job the user answers one message of the inventory. For one episode the user writes one account, answers five questions at most and reads one record.
 
 ## Principles
 
-1. **The user's words are the only source of an episode's facts.** They are the user's account and answers and the sentences of the user's own documents that the user confirmed for the episode. The record takes each period, figure, role, name and result from the answers file. A value inferred beyond those words is asked as a question. A question states only the figures and names that the user has already said or that a document the user handed over holds, quoted word for word.
+1. **The user's words are the only source of an episode's facts.** They are the user's account and answers and the sentences of the user's own documents and memo that bear on the episode. The candidate's own sentence is recorded without a question. So is the period quotation in the map row of the candidate. Each is appended to the answers file as a quotation line. The field is then filled from it. This is the exception to Principle 3. The record takes each period, figure, role, name and result from the answers file. A value inferred beyond those words is asked as a question. A question states only the figures and names that the user has already said or that a document the user handed over holds. These are quoted word for word.
 2. **The documents are an outline.** A 職務経歴書 keeps to about two A4 pages, and its 職務要約 is the あらすじ of the document [mynavi-pages]. The work that a person writes out in a キャリアの棚卸し does not all go into the 職務経歴書 [bi-tanaoroshi]: the person picks from it the experience that fits the industry and the job applied for [ragent-tanaoroshi]. Interviewers also ask about matters that the documents leave out [rds-tanaoroshi]. The career map therefore shows what the documents state, and it never stands for all that the user did. No message calls the content of the documents complete, with words such as すべて, 全部 or 以上です. Step 1 asks for the work the documents leave out.
-3. **One episode holds one piece of work.** A job or a project is the place of many pieces of work, and each of them can be an episode. A record holds one piece of work with a goal and a result of its own. Its situation, its goal, its actions and its result are those of that piece of work. A sentence about the whole job is context and fills no field. Recruiters ask for one specific example [amazon-tips, ku], and the guides to the 棚卸し tell the person to write out, for one episode, the mission and the situation at the time, the problem, the action taken and the result [ragent-tanaoroshi].
+3. **One episode holds one piece of work.** A job or a project is the place of many pieces of work. Each of them can be an episode. A record holds one piece of work with a goal and a result of its own. Its situation and goal are those of that piece of work. So are its actions and its result. A sentence about the whole job is context and fills no field. The one exception is the period quotation of the map row. It fills `period`, since the piece of work happened within that period. Recruiters ask for one specific example [amazon-tips, ku]. The guides to the 棚卸し tell the person to write out the mission and the situation at the time for one episode. They also ask for the problem, the action taken and the result [ragent-tanaoroshi].
 4. **The employer is no work.** A line that describes the employer, a line of joining, assignment or promotion, and a sentence that sums up several jobs go into `context` of the career map (`references/career-map-format.md`). They get no row, no candidate and no cue line. The company outline of a 職務経歴書 gives the 事業内容, the 設立, the 資本金, the 売上高 and the 従業員数 of the employer [ragent-company].
 5. **The frame first, the depth later.** This procedure records the frame of an episode and stops. The deep dive is a second pass over the same event at a later time. The Critical Decision Method takes the person's own account of one incident first, with few questions, and uses it as the frame of the sweeps that follow [cdm]. A second interview brought back details that the first one lacked [odinot-2013]. Interviewers say that a candidate's own account usually holds the problem, the measure taken and the result, and that the rest has to be asked for [bizreach-sowa]. The frame is what the account holds.
-6. **The account first, the open fields second.** The user tells the event once without interruption, and the questions that follow cover only the fields the account leaves open. A free account before the questions is the order of the cognitive interview and of the Behavioral Event Interview [ci-review, ci-meta, bei], and of the guidance for interviews of witnesses [abe].
-7. **Every piece of work, one line each.** A candidate costs the user one line. Step 1 takes stock of one job at a time and asks for every piece of work in it, supporting work included: the guides to the 棚卸し tell the person to write out each 業務 in detail and to leave out no work done in a supporting part [bi-tanaoroshi]. The list shows what the job held before any one piece of work takes time, and the user chooses the order.
+6. **The account first, the open fields second.** The user tells the event once without interruption. The questions that follow cover only the fields left open by the account and by the documents and memo. A free account before the questions is a known order. The cognitive interview and the Behavioral Event Interview use it [ci-review, ci-meta, bei]. The guidance for interviews of witnesses follows the same order [abe].
+7. **Every piece of work, one line each.** A candidate costs the user one line. Step 1 takes stock of one job at a time and collects every piece of work in it through questions. Supporting work is included. The guides to the 棚卸し tell the person to write out each 業務 in detail and to include all work done in a supporting part [bi-tanaoroshi]. The list shows what the job held before any one piece of work takes time. The procedure takes the candidates in the order of the list and says in one line which one comes next. The user changes the order at any time by saying so.
 8. **Every step leaves a stored result.** Each answer is appended to a file when it arrives. The user can stop at any message, and a later session goes on from the files. A record of the frame is of use on its own: the notes for a posting can be written from it. When a long questionnaire was split into two parts, only half of the people invited to the second part completed it [andreadis-2020].
 9. **Scripts check the result.** `scripts/validate_career_map.py` compares each quote of the career map with its source and reports a line about the employer that sits in a row. `scripts/validate_episode.py` reports every figure and name of a record that the answers lack. `scripts/episode_status.py` lists the stage of every episode, the jobs whose inventory holds no line of the user and the records that cover a whole job. The check of these files is these scripts alone.
-10. **No rating.** No reply of this procedure rates a candidate, an episode or an answer. It gives no score, no grade, no judgement of good or bad and no model answer. The user chooses the candidates and their order.
-11. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers and documents may state one, and the files under `career/` and `episodes/` keep them unchanged. These files stay in the main session.
+10. **Rating is outside this procedure.** No reply of this procedure rates a candidate, an episode or an answer. A reply does not give a score or a grade. It does not judge good or bad. It does not give a model answer. The order of the candidates is the order of the list, and it states no preference.
+11. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers, documents and memo may state one. The files under `career/` and `episodes/` keep them unchanged. These files stay in the main session.
+12. **A reply is short.** Every reply follows Principles 8 and 9 of `SKILL.md`. It holds a conclusion of three lines at most and one file path. It also holds either one block of three questions at most or one request. An episode, a candidate and a row of the map are named by their content. The limit leaves out what the user checks. That is the list of the career rows (Step 0d) and the record (Step 5). It is also the lines of the documents and the memo shown for the inventory (Step 1).
 
 ## Data layout
 
@@ -46,15 +47,16 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 | `career-private/career/sources/resume.md` | The text of the 履歴書 the user handed over, unchanged | main session |
 | `career-private/career/sources/cv.md` | The text of the 職務経歴書, unchanged | main session |
 | `career-private/career/sources/chronology.md` | The user's chronology in bullet points, and each addition or correction to the map, appended as the user wrote it | main session |
+| `career-private/career/sources/memo.md` | The standing memo holds what the user wrote about their work, unchanged. A memo handed over later is appended to it | main session |
 | `career-private/career/sources/{name}.{YYYYMMDD}.md` | An earlier version of a document, kept so that quotations confirmed from it still resolve | main session |
 | `career-private/career/map.json` | The career map. Specification `references/career-map-format.md` | main session |
-| `career-private/episodes/candidates.md` | The inventory of the user's work: one row per piece of work, with the line unchanged, where the line comes from (the user or a document), the map row and the episode recorded from it. Specification `references/episode-format.md` | main session |
-| `career-private/episodes/{episode id}.answers.md` | The user's account and answers for one episode, unchanged, one answer per paragraph, in the order given. A line of the form `> {書類名}: {quote}` quotes a sentence of a document that the user confirmed. The question text is left out | main session |
+| `career-private/episodes/candidates.md` | The inventory of the user's work, with one row per piece of work. Each row gives the line unchanged and its source (the user, the memo or a document). It also holds the map row and the episode recorded from it. Specification `references/episode-format.md` | main session |
+| `career-private/episodes/{episode id}.answers.md` | The user's account and answers for one episode, unchanged, one answer per paragraph, in the order given. A line of the form `> {書類名}: {quote}` quotes a sentence of a document or of the memo that the record takes a value from. The question text is left out | main session |
 | `career-private/episodes/{episode id}.json` | The STAR record of the episode, schema 1.3 with `deep_dive` `null`. Specification `references/episode-format.md` | main session |
 
-`{episode id}` is `e` plus three digits, the next free number in `episodes/`. A candidate id is `k` plus two digits, the next free number in `candidates.md`.
+`{episode id}` is `e` plus three digits, the next free number in `episodes/`. A candidate id is `k` plus two digits or more, the next free number in `candidates.md`: `k100` follows `k99`.
 
-The inputs of Step 0 are pasted text, `.txt`, `.md` and `.docx` files. `scripts/docx_text.py` turns a `.docx` file into text. A `.pdf` file gets a reply that requests the Word file or the pasted text. The folder `career/` is personal information, read and written by the main session alone. The documents may state the current salary. They are stored as given, and the procedure never requests it.
+The inputs of Step 0 are pasted text, `.txt`, `.md` and `.docx` files. `scripts/docx_text.py` turns a `.docx` file into text. A `.pdf` file gets a reply that requests the Word file or the pasted text. The folder `career/` is personal information, read and written by the main session alone. The documents and the memo may state the current salary. They are stored as given. The procedure never requests the salary.
 
 In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career` and `{EP}` = `{DATA_ROOT}/career-private/episodes`.
 
@@ -68,21 +70,26 @@ In the commands below, `{CAREER}` = `{DATA_ROOT}/career-private/career` and `{EP
    ```
 
    Leave `--map` out while `{CAREER}/map.json` is absent.
-3. An episode the script lists under 聞き取り中 has an answers file and no record. Continue it first: see "Resuming" below.
-4. Step 0 runs when `{CAREER}/map.json` is absent and when the user hands over a new document. A map of schema 1.0 is rebuilt by Steps 0c and 0d, since its rows may hold lines about the employer.
-5. Otherwise start at Step 1 with the job the request names, or with a job that the script marks 洗い出し前. Start at Step 2 when the request names a candidate, or when it asks to go on with the candidates that have no record.
+3. An episode the script lists under 聞き取り中 has an answers file and no record. Continue it first: see "Resuming" below. The message names it by the candidate's line, the first paragraph of its answers file.
+4. Step 0 runs when `{CAREER}/map.json` is absent and when the user hands over a new document or a memo about their work. A map of schema 1.0 is rebuilt by Steps 0c and 0d because its rows may hold lines about the employer. The map is rebuilt in the same way when `{CAREER}/sources/memo.md` exists and `sources` of the map lacks `memo`.
+5. Otherwise start at Step 1. Take the job the request specifies or a job that the script marks 洗い出し前. Start at Step 2 in any of these cases:
+   - the request specifies a candidate
+   - it asks to go on with the candidates that have no record
+   - no job is marked 洗い出し前
 6. A record that the script marks 仕事全体をまとめた記録 covers a whole job. See "A record of a whole job" below before any other step for that job.
 
 ## Step 0 Documents and the career map
 
 | Step | What the main session does | Fixed wording |
 |---|---|---|
-| 0a Documents | One AskUserQuestion. A request that already hands over a document or says that none exists skips it | 書類を渡す／書類なしで始める |
-| 0b Intake | With documents: one plain message asks for them. Each text is stored unchanged under `{CAREER}/sources/` as `resume.md` and `cv.md`. When the user hands over a new version of a document that `{CAREER}/sources/` already holds, the stored file is renamed to `{name}.{YYYYMMDD}.md` first (the date of the rename; a second rename on one day adds `-2`), the new text is stored as `{name}.md`, and the map is rebuilt from the current files `resume.md`, `cv.md` and `chronology.md`. A stored answers file keeps quotations of the earlier wording, and the earlier file lets `validate_episode.py` still find them. Without documents: one plain message asks for the chronology, stored as `chronology.md` | 履歴書と職務経歴書のファイルパスを教えてください。本文をそのまま貼り付けていただいても構いません。Word（.docx）、テキスト、Markdown 形式に対応しています。／これまでのお仕事を、時期と担当業務・案件ごとに、古い順に箇条書きで教えてください。 |
-| 0c Map | Writes `{CAREER}/map.json` by `references/career-map-format.md`, as schema 1.1: one entry per job or project the user worked on, every string a quotation. The lines about the employer and the sentences that sum up several jobs go into `context`: see "What goes into context" below. Takes periods from the 履歴書 where the 職務経歴書 lacks them. A rebuilt map keeps the `entry_id` of every row it already had, and a new row takes the next free number, so that the `career_entry` of each stored record keeps its row. Runs `validate_career_map.py`. Each WARN line goes into an entry, into `context` or into `outside` | |
+| 0a Documents | One AskUserQuestion. It is skipped for a request that already hands over a document or a memo about the user's work. A request that says none exists skips it too | 書類を渡す／書類なしで始める |
+| 0b Intake | With documents: the user gets one plain message that requests them. Each text is stored unchanged under `{CAREER}/sources/` as `resume.md` and `cv.md`. The user may hand over a new version of a document that `{CAREER}/sources/` already holds. The stored file is then first renamed to `{name}.{YYYYMMDD}.md` (the date of the rename; a second rename on one day adds `-2`). The new text is stored as `{name}.md`. The map is then rebuilt from the current files `resume.md`, `cv.md`, `chronology.md` and `memo.md`. A stored answers file keeps quotations of the earlier wording. The earlier file lets `validate_episode.py` still find them. A memo that the user wrote about their work is stored unchanged as `memo.md`. A memo handed over later is appended to the end of that file. Earlier lines therefore keep their numbers. The map is then rebuilt. Without documents: the user gets one plain message that requests the chronology, stored as `chronology.md`. A memo that states the jobs takes the place of this message | 履歴書と職務経歴書のファイルパスを教えてください。お仕事について書いたメモがあれば、あわせてお送りください。本文をそのまま貼り付けていただいても構いません。Word（.docx）、テキスト、Markdown 形式に対応しています。／これまでのお仕事を、時期と担当業務・案件ごとに、古い順に箇条書きで教えてください。 |
+| 0c Map | Writes `{CAREER}/map.json` as schema 1.1 by `references/career-map-format.md`. It has one entry per job or project the user worked on. Every string is a quotation. The lines about the employer and the sentences that sum up several jobs go into `context`: see "What goes into context" below. Takes periods from the 履歴書 where the 職務経歴書 lacks them. Each line of the memo that states a piece of work goes into the entry of its job as an `action` or `result` statement. A line whose job the memo leaves open goes into `outside`. So does a line about another matter. A rebuilt map keeps the `entry_id` of every row it already had. A new row takes the next free number. As a result, the `career_entry` of each stored record keeps its row. Runs `validate_career_map.py`. Each WARN line goes into an entry, into `context` or into `outside` | |
 | 0d Check | Shows the rows of the map as a list, one line each in the form `{No.}. {所属・案件}（{時期}）`, and asks in a plain message. The sentences of a row are shown in Step 1, one job at a time. Under the list come, by headline, each stored record that has no `career_entry`, and each `summary` quote of `context` that names work no row states, under the line 次の記載は、どの仕事のことか書類からは読み取れませんでした。 Each addition and correction is appended to `chronology.md`. A line of a document that the user corrected goes into `outside`, and the entry quotes the correction from `chronology`. Then the map is rebuilt and validated | 書類から読み取れた仕事は、この {n} 件です。書類に書いていない仕事（担当した案件や業務）があれば、時期とあわせて教えてください。内容が異なる部分も教えてください。なければ「なし」とお答えください。それぞれの仕事でやったことは、このあと仕事ごとに伺います。 |
 
 No. is the number of the row: the row with the `entry_id` `c03` is 3.
+
+After Step 0d, write the rows of the memo to `{EP}/candidates.md` as item 2 of Step 1 sets out. Every line of the memo that states a piece of work gets one row. Step 0 runs whenever the memo gains lines. The new lines get their rows here.
 
 ### What goes into context
 
@@ -102,13 +109,13 @@ python {SKILL_DIR}/scripts/docx_text.py {file}.docx --out {CAREER}/sources/{resu
 python {SKILL_DIR}/scripts/validate_career_map.py {CAREER}/map.json --source {CAREER}/sources/{name}.md [--source {CAREER}/sources/{name}.md ...]
 ```
 
-Pass `--source` for each of `resume.md`, `cv.md` and `chronology.md` that exists. The dated earlier versions are left out. The script reports an ERROR for a `--source` file that `sources` of the map does not list, so a map rebuilt after Step 0d lists `chronology`.
+Pass `--source` for each of `resume.md`, `cv.md`, `chronology.md` and `memo.md` that exists. The dated earlier versions are left out. The script reports an ERROR for a `--source` file that `sources` of the map does not list. Therefore a map rebuilt after Step 0d lists `chronology`. A map also lists `memo` once `memo.md` exists.
 
 | Result of `validate_career_map.py` | Action |
 |---|---|
 | ERROR | Correct the map and run the script again. A quote the source lacks is rewritten word for word from the source |
 | WARN on a quote that opens with an item of the company outline | Move the quote from the entry to `context` with the kind `employer`, and run the script again |
-| WARN on a line of a source | Put the line into an entry as a quote, into `context` when it describes the employer or sums up several jobs, or its number into `outside` when the line holds contact details, education, licences, 志望動機 or 本人希望. For a line of a document that the user corrected in Step 0d, put its number into `outside` and quote the correction from `chronology` in the entry. Then run the script again |
+| WARN on a line of a source | Place the line by its content. Put it into an entry as a quote. When it describes the employer or sums up several jobs, put it into `context`. When the line holds contact details, education, licences, 志望動機 or 本人希望, put its number into `outside`. Do the same for a line of the memo that Step 0c puts there. A line of a document may have been corrected by the user in Step 0d. Put its number into `outside` and quote the correction from `chronology` in the entry. Then run the script again |
 | WARN on an entry with `period` `null` | Go on. Step 4 asks for the period |
 | PASS | Go on |
 
@@ -117,15 +124,19 @@ Pass `--source` for each of `resume.md`, `cv.md` and `chronology.md` that exists
 The inventory lists what the user did in one job: the pieces of work, one line each. A line is a candidate for an episode. Step 1 takes one row of the map at a time, in one message, and the list grows whenever the user names more work.
 
 1. **The row.** Take the row the request names. Otherwise take the rows that the status script marks 洗い出し前, from the latest period to the earliest. The user may stop after any row (`references/episode-interview-rules.md`).
-2. **The lines of the documents.** Before the question, write to `{EP}/candidates.md` one row for each piece of work that the `action` and `result` statements of the map row state, by `references/episode-format.md`. The quote goes into the column やったこと unchanged, the name of its document into the column 出典 and the `entry_id` into the column 経歴. Two statements that state the same piece of work make one row, with the earlier sentence as its line. A sentence that the file already holds is left as it is.
+2. **The lines of the documents and the memo.** Write one row to `{EP}/candidates.md` for each piece of work stated by the `action` and `result` statements of the map row before the question. Follow `references/episode-format.md`. The quote goes unchanged into the column やったこと. The name of its document goes into the column 出典 and the `entry_id` into the column 経歴. Statements that state the same piece of work make one row together. The earlier sentence is its line. A sentence that the file already holds is left as it is.
+   - Each line of the memo that states a piece of work of this job makes one row. The row has メモ in the column 出典. The row counts among the user's own lines.
+   - A line of the memo and a sentence of a document may state the same piece of work. The row then takes the line of the memo. Work that a row of the file already holds does not get a second row.
+   - A line of the memo whose job the memo leaves open makes a row with `-` in the column 経歴.
+   - The rows of the memo are also written at the end of Step 0, for every job at once. A new line of the memo therefore gets its row even when its job is already inventoried.
 3. **The question.** One plain message for the row:
 
    ```text
    「{所属・案件}」（{時期}）でご自身がやったことを洗い出します。書類の記載は概要なので、書かれていないことも伺います。
 
    書類にあるのは次の {n} 件です。
-   {No.} {quote}
-   {No.} {quote}
+   ・{quote}（{No.}）
+   ・{quote}（{No.}）
 
    このほかに、この仕事でやったことを思いつくだけ 1 行ずつ挙げてください。補助的な作業や小さな工夫でも構いません。数に上限はありません。
    ・担当した業務（いつ、誰に対して、何を、どのように）
@@ -134,14 +145,11 @@ The inventory lists what the user did in one job: the pieces of work, one line e
    書類の記載が実際と異なる場合は、番号と異なる点を教えてください。手帳や予定表、メールの履歴を見ながら進めていただいても大丈夫です。
    ```
 
-   `{No.}` is the candidate id. A row with `period` `null` leaves the brackets and the period out. For a row without such a statement, the three lines of the list give way to: 書類には、この仕事でやったことの記載がありません。
+   `{No.}` is the candidate id. A row with `period` `null` leaves the brackets and the period out. When the list holds a line of the memo, 書類にあるのは reads 書類とメモにあるのは, and 書類の記載が reads 書類やメモの記載が. For a row without such a statement or line, the three lines of the list give way to: 書類には、この仕事でやったことの記載がありません。
 4. **The lines of the user.** Write each line of the reply to `candidates.md` as one row: the `entry_id` in the column 経歴, 本人 in the column 出典 and the line in the column やったこと, unchanged. A line stays one row even when it names two pieces of work. A reply of なし adds no row.
-5. **A corrected sentence.** When the user says that a sentence of a document differs from the fact, append the correction to `chronology.md` and take it into the map as Step 0d does. The row of the sentence takes 見送り in the column エピソード, and the correction is a new row with 経歴の箇条書き in the column 出典.
+5. **A corrected sentence.** The user may say that a sentence of a document or a line of the memo differs from the fact. Then append the correction to `chronology.md` and take it into the map as Step 0d does. The row of the sentence takes 見送り in the column エピソード. The correction is a new row with 経歴の箇条書き in the column 出典.
 6. **A recall aid.** When the reply names no work and gives no なし, send one recall aid and then the question again [jobcard, ragent-tanaoroshi]: 「その時期の 1 日の仕事の流れを、順に教えてください。」 Each piece of work that the reply names is one row.
-7. **The next row.** One AskUserQuestion after the rows are written. Question: 次は何をしますか？ Options:
-   - 次の仕事を洗い出す（{所属・案件}） (offered while a row marked 洗い出し前 remains)
-   - 洗い出したことを整理する (goes to Step 2)
-   - 終了する
+7. **What follows.** After the rows are written, go on to Step 2 with the candidates of this row, without a question. When the row has no candidate without a record, go on as item 2 of Step 6 does. A user who asks for the inventory of the next job first gets it.
 8. A request that already names a piece of work or an event (「障害対応の自動化の件を整理したい」) skips the question of item 3. The work in the user's words is the one new candidate, with 本人 in the column 出典, and Step 2 asks for its map row.
 9. A request that names a theme and no event (「失敗談を整理したい」) gets the lead question of that theme in place of the question of item 3, with the rows of the map above it as a list:
 
@@ -153,7 +161,7 @@ The inventory lists what the user did in one job: the pieces of work, one line e
    | `other` | この一覧の仕事の中から、{the user's theme} の仕事で最も成果が大きかった出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。 |
 
    The number at the head of the line goes into the column 経歴 as the `entry_id` of that row. A line without a number gets `-`.
-10. The second set of cues goes out when the user asks for more candidates, and when the user chooses 候補を追加する in Step 6:
+10. The second set of cues goes out when the user asks for more candidates:
 
     ```text
     次の切り口で思い当たる出来事があれば、同じ形式で挙げてください。なければ「なし」とお答えください。
@@ -182,15 +190,15 @@ The sources behind the step:
 
 ## Step 2 Choice
 
-1. **The candidate.** A request that names candidates by their numbers (「k03 と k07 を整理して」) takes them in that order. Otherwise one AskUserQuestion offers up to 3 candidates without a record and ほかの候補を表示する while more remain. The candidates of the map row that Step 1 took last come first, in the order of the file. With one candidate there is no question: say which one is recorded and go on (`references/question-protocol.md`). Question: どの出来事から整理しますか？ A candidate the user says to drop keeps its row, with 見送り in the column エピソード, and no later question offers it.
-2. **The map row.** A candidate with `-` in the column 経歴 gets one AskUserQuestion with up to 3 map rows and 一覧にない仕事. The answer goes into the column 経歴. 一覧にない仕事 keeps `-`, and the record then has `career_entry` `null`. Question: 「{出来事}」は、一覧のどの仕事の出来事ですか？
+1. **The candidate.** A request that names candidates by their content or by their numbers (「障害対応の自動化の件を整理して」「k03 と k07 を整理して」) takes them in that order. Otherwise the procedure takes the candidates without a record of the map row that Step 1 took last in this conversation. They come in the order of the file. Then it takes the other candidates without a record in the same order. When Step 1 has not run in this conversation, the order of the file decides alone. The user is not asked about the order. One line above the message of Step 3 says which candidate comes first. It goes out when the procedure chose the order: 「洗い出した順に、「{出来事}」から伺います。別の出来事を先に整理したい場合は、その内容を教えてください。」 The user can name another candidate in any later message. That one comes next. When the user says to drop a candidate, its row stays with 見送り in the column エピソード. The procedure never takes it again.
+2. **The map row.** A candidate with `-` in the column 経歴 gets one AskUserQuestion. Its options are up to 3 map rows and 一覧にない仕事. Each row is shown by its label and its period. The answer goes into the column 経歴. 一覧にない仕事 keeps `-`, and the record then has `career_entry` `null`. Question: 「{出来事}」は、一覧のどの仕事の出来事ですか？
 3. **A candidate that names a whole job.** When the line of the candidate is the label of its map row, or the user says that the line covers the whole job, run Step 1 for that row in place of Step 3. The candidate takes 見送り, and the lines of the inventory are the candidates.
 4. **The theme.** No question asks for it. The theme is `work` for a candidate of the inventory. A theme that the request or the lead question of Step 1 states is taken as given: `success`, `failure`, `hardest`, or `other` with its wording stored in the answers file. With a criterion of a posting the theme is `requirement`.
-5. Take the next free episode id. Write the candidate's line to `{EP}/{episode id}.answers.md` as its first paragraph. For a candidate with a document in the column 出典, the paragraph is the quotation line `> {書類名}: {quote}`. The line is the headline of the record.
+5. Take the next free episode id. Write the candidate's line to `{EP}/{episode id}.answers.md` as its first paragraph. For a candidate with a document or メモ in the column 出典, the paragraph is the quotation line `> {書類名}: {quote}`. The line is the headline of the record.
 
 ## Step 3 Account
 
-One plain message asks for the whole event. It carries the briefing, so no message precedes it:
+The user gets one plain message that requests the whole event. It contains the briefing. The one line of Step 2 or Step 6 stands above it:
 
 ```text
 「{出来事}」を面接で話せる形に整理します。どんな状況で、何が課題で、ご自身が何をして、結果どうなったのかを、最初から最後まで順を追って教えてください。話し言葉や箇条書き、音声入力でも構いません。ご自身の行動は主語を「私は」にして書いてください。なお、覚えていない点は「覚えていない」、あとで答えたい場合は「あとで」、途中でやめるときは「中断」と入力してください。
@@ -203,37 +211,50 @@ One plain message asks for the whole event. It carries the briefing, so no messa
 
 ## Step 4 Open fields
 
-Map the account to the fields of the frame, in the order of the table. Each field holds a part of this one piece of work:
+Map the account to the fields of the frame, in the order of the table. Then record what the documents and the memo state ("Values from the documents" below). After that, ask for the fields that are still open. Each field holds a part of this one piece of work:
 
 | Field | Holds | Single question |
 |---|---|---|
-| `period`, `situation` | When this piece of work happened. The setting the user was in: the job it belonged to and the team with its size | その出来事があった時期と、当時のチーム体制を教えてください。 |
+| `period`, `situation` | When this piece of work happened. The setting the user was in: the job it belonged to and the team with its size | Both open: その出来事があった時期と、当時のチーム体制を教えてください。 `period` alone: その出来事があった時期を教えてください。 `situation` alone: その出来事があった当時のチーム体制を教えてください。 |
 | `role` | The user's own position and responsibility in this piece of work | その中で、ご自身の担当領域と責任の範囲はどこまででしたか。 |
 | `task` | The problem this piece of work had to solve. The goal the user had to reach, with its deadline and its target figure | この出来事では、何が課題で、ご自身は何を達成する必要がありましたか。期限や目標の数値があれば、あわせて教えてください。 |
 | `actions[].did` | The steps the user took on that problem and toward that goal, in the order of events | そのときご自身が実際に取った行動を、起きた順に 3〜5 個挙げてください。 |
 | `result` | What changed through those actions, set against the goal | その行動の結果、状況はどう変わりましたか。数値で表せる成果があれば、具体的な数字も教えてください。 |
 
-1. A field is open when the account lacks a sentence for it about this piece of work. A sentence about the whole job is context. Such a sentence gives the purpose or the scale of the project, lists the user's duties in it or states the result of the project as a whole. One such sentence may open `situation`, ahead of the period and the team of this piece of work. It fills no field on its own, and it never fills `task`, `actions` or `result`. Each open field gets one question, and a field the account holds gets none.
-2. `actions` takes one element for each action of the user that the account states, in the order of events. The `did` of an element is that action in the user's words. The question on `actions` goes out only when the account states no action of the user.
-3. When the account tells a second piece of work, with a goal or a result of its own, the record keeps the piece that the candidate's line names. Each other piece is appended to `candidates.md` as a new row in the user's words, with 本人 in the column 出典, and Step 5 names the new rows. An action that serves another goal goes the same way.
+1. A field is open when the account lacks a sentence for it about this piece of work and no sentence of "Values from the documents" states it. A sentence about the whole job is context. Such a sentence may give the purpose or the scale of the project. It may list the user's duties in it or state the result of the project as a whole. One such sentence may open `situation` ahead of the period and the team of this piece of work. It fills no field on its own. It never fills `task`, `actions` or `result`. The exception is the period quotation in the map row of the candidate. That quotation fills `period`. The open fields of one row of the table get one question. A filled field gets none.
+2. `actions` takes one element for each action of the user that the account states, in the order of events. The `did` of an element is that action in the user's words. The question on `actions` goes out only when neither the account nor the candidate's own sentence states an action of the user.
+3. The account may tell a second piece of work with a goal or a result of its own. The record then keeps the piece that the line of the candidate states. Each other piece is appended to `candidates.md` as a new row in the user's words. The row has 本人 in the column 出典. Step 5 gives the count of the new rows. An action that serves another goal goes the same way.
 4. Before the first question, say how many follow: 「あと {n} 点だけ伺います。」 With no open field, go to Step 5.
-5. A single question opens with a cue line when the map or the candidate holds a sentence for it. See "Cue lines" below.
-6. In the single form each question is one message. In the block form the open fields go out as numbered lines, three to a message at most (`references/episode-interview-rules.md`).
+5. The question on `situation` and the question on `role` open with a cue line when the map holds a sentence for the field. See "Cue lines" below.
+6. The open fields go out in the block form. They are numbered lines with three to a message at most. The user can ask for the single form at any time. In that form each question is one message (`references/episode-interview-rules.md`).
 7. An answer of 覚えていない sets the field to `null` and adds it to `not_recalled`. An answer of あとで leaves the field `null` and outside `not_recalled`. Each field is asked once. A second answer that still lacks content for the field leaves it open.
 8. A sentence of the account that states a reason, a difficulty, a lesson or what other people said fills its field of the record as well. Those fields are `reason`, `basis`, `obstacle` and `detail` of an action, `success_measure`, `constraints`, `lesson` and the angles. The deep dive then skips the question.
 
+### Values from the documents
+
+A value that the documents or the memo state is recorded without a question. The account has priority. A field that the account fills keeps the user's account.
+
+| Field | The sentence it takes |
+|---|---|
+| `period` | The `period` quote in the map row of the candidate |
+| `task`, `actions[].did`, `result` | The candidate's own sentence for the parts that this sentence states. It is the one sentence of a document or the one line of the memo that seeded the row of the candidate |
+
+- Append the quotation line `> {書類名}: {quote}` to the answers file first, and fill the field from it afterwards. The candidate's own sentence is already the first paragraph of that file (Step 2) and is appended once only.
+- `{書類名}` is 履歴書 for the source `resume`, 職務経歴書 for `cv`, 経歴の箇条書き for `chronology` and メモ for `memo`.
+- `period`, `task` and `result` filled in this way are listed in `from_document`. An action filled in this way is one element of `actions`. Its `did` is the part of the sentence that states the action.
+- `actions` takes the candidate's own sentence alone. The other `action` and `result` statements of the row belong to other candidates.
+- A candidate with 本人 in the column 出典 has no sentence of its own. An event outside the map has no period quotation. Their fields are filled from the account and the questions.
+- Step 5 shows each value with its mark, and the user corrects it there.
+
 ### Cue lines
 
-A cue line quotes one sentence of the user's documents before a single question. The question keeps its wording and always goes out, and the answer stays the user's own. `{書類名}` is 履歴書 for the source `resume`, 職務経歴書 for `cv` and 経歴の箇条書き for `chronology`. An event outside the map has no row, and Step 4 then uses the single questions alone.
+A cue line quotes one sentence of the user's documents before the question on `situation` or `role`. The sentences of the row describe the whole job. The cue therefore opens with この仕事について. The question after it asks about this piece of work. The question keeps its wording and always goes out. An event outside the map has no row, and its questions go out without a cue.
 
 | Question | Cue | Wording of the cue line |
 |---|---|---|
-| `period`, `situation` | The `period` quote of the candidate's map row, and its first statement with the `field` `situation` | この仕事について、{書類名}には「{quote}」と記載されています。 |
+| `situation` | The first statement with the `field` `situation` in the map row of the candidate | この仕事について、{書類名}には「{quote}」と記載されています。 |
 | `role` | The first statement of the row with the `field` `role` | この仕事について、{書類名}には「{quote}」と記載されています。 |
-| `task`, `actions[].did`, `result` | The candidate's own sentence, for a candidate with a document in the column 出典 | {書類名}には「{quote}」と記載されています。 |
 
-- The sentences of the row describe the whole job, so their cue opens with この仕事について. The question after it asks about this piece of work.
-- A candidate with 本人 in the column 出典 has no sentence of its own, and its questions on `task`, `actions` and `result` go out without a cue. The other `action` and `result` statements of the row belong to other candidates.
 - When the reply says that the quoted sentence holds for this piece of work as it stands, the sentence, or its confirmed part, is appended to the answers file as a quotation line `> {書類名}: {quote}`, before the reply. The field takes the sentence and is listed in `from_document`. A reply in the user's own words fills the field from the reply.
 - In the block form, the cue precedes its question on the same numbered line.
 
@@ -243,8 +264,8 @@ The sources behind the step:
 - The questions follow the lists that guides for interviewers print for each part of STAR. For the situation they ask for the team the person worked in [rds-star]. For the task they ask for the problem the person saw and for the goal that was set [kaonavi], and for the problems and barriers on the way to the goal [rds-star]. The question on `task` therefore asks for the problem and the goal together, and the request for the account names the problem.
 - Reports of mid-career interviews show the order of the fields. One candidate was asked what the work was, then the candidate's own role in it, then the hardest point of it [note-sier]. Another report holds the question of how the candidate found a customer's problem and led it to a solution [onecareer-accenture]. Interviewers tell candidates to keep the situation and the role short and to give the action in full [issoh-star].
 - Each field belongs to one piece of work. The guides to the 棚卸し have the person write out, for one episode, the mission and the situation at the time, the problem, the action taken and the result [ragent-tanaoroshi], and recruiters ask for one specific example [amazon-tips, ku].
-- A 職務経歴書 has no fixed form, and the キャリア式 has no single chronology [mynavi-career, mynavi-chrono]. Step 0c therefore takes periods from the 履歴書 where the 職務経歴書 lacks them, and Step 4 asks for a period the documents leave out.
-- The map and the cue lines hold verbatim quotations alone. A shown value draws false confirmation: 69.9% of 393 respondents left a false preload uncorrected, more often with complex histories [eggs-2015]. The question therefore goes out after every cue, and a script compares each quote with its source.
+- A 職務経歴書 has no fixed form. The キャリア式 has no single chronology [mynavi-career, mynavi-chrono]. Step 0c therefore takes periods from the 履歴書 where the 職務経歴書 lacks them. Step 4 asks for a period that the documents and the memo leave out.
+- The map and the cue lines hold verbatim quotations alone. A shown value draws false confirmation. Of 393 respondents, 69.9% left a false preload uncorrected. This happened more often with complex histories [eggs-2015]. The question therefore goes out after every cue. A value recorded without a question is marked in Step 5 beside the request for corrections. A script compares each quote with its source.
 - A cue names its source, and a field with no sentence keeps its open question, as reactive dependent interviewing does [jssam-2019, field-methods-2013].
 - The cue line is quoted word for word, since supplied details and confirmatory feedback raise false reports [confab-2023, implant-2023]. The recall aid and the cue table keep the answer the user's own.
 - LLM extraction fails mostly by leaving entries out and by merging two roles [npj-llm, resumebench]. A second LLM pass detects omissions at chance level, and a check that lists the source's facts and verifies each one recovers detection [omission]. `validate_career_map.py` therefore reports every figure and name of a document that the map leaves out, and Step 0d asks which work the map lacks.
@@ -257,7 +278,7 @@ The sources behind the step:
    - `theme` is the one Step 2 gives.
    - `situation`, `role`, `task` and `result` each hold what the user said about this piece of work. Sentences of several documents are never joined into one field.
    - `career_entry` is the `entry_id` of the candidate's map row, or `null` for an event outside the map.
-   - `from_document` lists the nullable fields whose value the user confirmed from a quoted sentence.
+   - `from_document` lists the nullable fields recorded from a sentence of a document or of the memo.
    - Every action holds `detail`, `reason`, `basis` and `obstacle`, each `null` unless item 8 of Step 4 filled it.
    - `angles` holds an element for each angle that item 8 of Step 4 filled, and is empty otherwise.
    - `deep_dive` is `null`.
@@ -275,30 +296,31 @@ The sources behind the step:
    | WARN on a `null` field of the frame | The user answered あとで, or the field was never asked. Ask its single question when it was never asked. A field answered あとで stays open, and the reply lists it |
    | PASS | Go on |
 
-3. Show the record under the four STAR labels, with the mark （書類の記載を確認済み） after each field in `from_document`, and ask: 「修正が必要な点だけ教えてください。なければ「なし」とお答えください。」 A correction is appended to the answers file before the record changes. Then the script runs again. The script compares the record with the whole answers file, so a value the user has corrected still passes it. After a correction, show the changed fields again in the corrected wording. Under the record, name each row that item 3 of Step 4 added to `candidates.md`: 「次のやったことは、別の候補として一覧に追加しました。」
+3. Show the record under the four STAR labels. The mark （書類の記載から記録） follows each field in `from_document` and each action taken from a quotation line. For a quotation line of the memo the mark is （メモの記載から記録）. Under the record ask once: 「修正が必要な点だけ教えてください。なければ「なし」とお答えください。」 A correction is appended to the answers file before the record changes. A corrected field leaves `from_document`. Then the script runs again. The script compares the record with the whole answers file. A value the user has corrected therefore still passes it. After a correction, show the changed fields again in the corrected wording. Item 3 of Step 4 may have added rows to `candidates.md`. In that case one line under the record gives their count: 「ほかに伺ったやったこと {n} 件を、別の候補として一覧に追加しました。」
 4. Ask for the confidential items: 「ここまでの内容に、社外へ出せない企業名や金額、未公表の情報は含まれていますか。ある場合は、該当する言葉と伏せる際の言い換え表現を教えてください。なければ「なし」とお答えください。」 Each item goes into `confidential` with its `say_instead` wording. In the block form, items 3 and 4 are the two numbered lines of one message.
 5. Write the episode id into the column エピソード of the candidate's row in `candidates.md`.
 
-Acceptance alone cannot separate a correct value from approval without reading [unedited]. Step 5 therefore marks the fields that the user confirmed from a document. Recruiters warn against disclosing confidential matters of an employer [amazon-mistakes, crex].
+Acceptance alone cannot separate a correct value from approval without reading [unedited]. Step 5 therefore marks each value that comes from a document or the memo. Recruiters warn against disclosing confidential matters of an employer [amazon-mistakes, crex].
 
 ## Step 6 Next
 
-1. Run the status script again and show, as a short list, the line of the episode's map row: the count of やったこと, the records and the candidates without a record.
-2. One AskUserQuestion. Question: 次は何をしますか？ Options:
-   - 次の候補を整理する (offered while a candidate without a record remains; otherwise 候補を追加する, which sends the second set of cues of Step 1)
-   - 別の仕事を洗い出す (offered while a row marked 洗い出し前 remains; runs Step 1 for it)
-   - このエピソードを深掘りする (runs `references/procedure-episode-deep-dive.md` for the episode just recorded)
-   - 終了する
-3. The reply that closes the procedure gives:
-   - the record
-   - the `not_recalled` fields and the fields left open with あとで
-   - the result line of `validate_episode.py`
-   - the paths of the answers file and the record
-   - the count of candidates without a record, and the jobs marked 洗い出し前
+1. Run the status script again and read the candidates without a record and the jobs marked 洗い出し前.
+2. Go on without a question. One line says what comes next and how to stop. The message of that step follows it in the same reply:
 
-   The full table of the status script is shown when the user asks for it.
+   | State | What follows | The line |
+   |---|---|---|
+   | A candidate without a record remains | Steps 2 and 3 for the next candidate, in the order of Step 2 | 記録を保存しました。続けて「{次の出来事}」を伺います。「中断」と入力すると、ここで止められます。 |
+   | No candidate is left, and a job marked 洗い出し前 remains | Step 1 for that job | 整理していない候補はありません。続けて「{所属・案件}」でやったことを伺います。「中断」と入力すると、ここで止められます。 |
+   | No candidate is left, and every job has its inventory | The closing reply of item 3 | 整理していない候補はありません。「{出来事}の件を深掘りして」と送ると、面接官が重ねて尋ねる質問の準備に進めます。 |
 
-   It says that the deep dive and the notes for one posting can start in a new session. It gives requests such as 「{episode id} を深掘りして」 and 「{会社名} の面接に向けてエピソードを合わせて」 as examples.
+   A job whose question of Step 1 went out in this session counts as inventoried here. This holds even when the reply was なし and the script still marks it 洗い出し前. The line starts with 続けて after an inventory that did not write any record. In the last row it stays as it is. The user changes what follows by saying so. A request to deepen the episode just recorded runs `references/procedure-episode-deep-dive.md` for it. A request for more candidates sends the second set of cues of Step 1.
+3. The reply that closes the procedure at the end or on 中断 gives three lines at most and one path:
+   - the headline of the episode recorded last, with the labels of its fields left open with あとで
+   - the count of the candidates without a record and of the jobs marked 洗い出し前
+   - one request that continues the work, with the content of an episode or of a company in it. Examples are 「{出来事}の件を深掘りして」 or 「{会社名} の面接に向けてエピソードを合わせて」. The request can start a new session. The line of that row takes this place in the last state of item 2
+   - the path of the record
+
+   Show the table of the status script and the `not_recalled` fields when the user asks for them. The same holds for the result of `validate_episode.py`.
 
 ## An episode for one criterion
 
@@ -307,19 +329,19 @@ Part 2 of `references/procedure-episodes.md` sends a criterion of a posting that
 1. Step 1 shows the candidates without a record in one AskUserQuestion, up to 3, with the question 評価基準「{criterion}」に最も近い出来事はどれですか？ The candidates whose line names the work or the conduct of the criterion come first. Other takes an event the list lacks.
 2. With no candidate without a record, the lead question goes out in a plain message: 「応募先の評価基準「{criterion}」に最も近い仕事の中から、一番成果が大きかった出来事を一つ選び、行の先頭に一覧の番号を付けて 1 行で挙げてください。案件や関わった相手、当時の時期などを手がかりに、ゆっくり思い出してみてください。」
 3. The theme is `requirement`.
-4. Step 6 returns to Part 2 in place of its question.
+4. Step 6 returns to Part 2 in place of the next candidate.
 
 ## A record of a whole job
 
 The status script marks two kinds of record with 仕事全体をまとめた記録: a record whose headline is the label of its map row, and a record in which two or more actions are sentences of the documents of that row. Such a record sums up a job, and its fields mix several pieces of work. The section also applies when the user says that a record mixes several pieces of work. The record is turned into the record of one piece of work:
 
 1. Run Step 1 for the map row. Before the question of Step 1, write each `did` of the record to `candidates.md` as a row with 本人 in the column 出典, unless a row already holds that work.
-2. A record with no action in the user's words has no action at all, or every `did` of it is a sentence of a document. Step 1 has already written those sentences as rows. One AskUserQuestion: 「{headline}」の記録には、ご自身の言葉で書かれた行動がありません。記録と回答のファイルを削除して、洗い出したやったことから整理し直しますか？ Options: 削除する／残す. On 削除する, delete the record and its answers file. On 残す, leave both as they are.
+2. A record can lack an action in the user's words. It then has no action at all, or every `did` of it is a sentence of a document. Step 1 has already written those sentences as rows. One AskUserQuestion: 「{headline}」の記録には、ご自身の言葉で書かれた行動がありません。記録と回答のファイルを削除して、洗い出したやったことから整理し直しますか？ Options: 削除する／残す. On 削除する, delete the record and its answers file. Then empty the column エピソード of each row of `candidates.md` that holds its id. On 残す, leave both as they are.
 3. For any other record, one AskUserQuestion offers up to 3 of the rows of item 1 and ほかの候補を表示する while more remain. Question: 「{headline}」の記録は、仕事全体をまとめたものです。どのやったことの記録として残しますか？
 4. Rewrite the record for the chosen row, as schema 1.3 by `references/episode-format.md`:
    - `headline` is the line of the row, and the line is appended to the answers file.
    - `actions` keeps the actions that serve this piece of work. The other actions stay in `candidates.md` as candidates.
-   - `situation`, `role`, `task` and `result` keep what the answers file states about this piece of work. A value about the whole job gives way to `null`, and its name leaves `from_document`.
+   - `situation`, `role`, `task` and `result` keep what the answers file states about this piece of work. A value about the whole job gives way to `null`, and its name leaves `from_document`. `period` can keep the period quotation of the map row.
    - A layer of an action that the record lacks is `null`. `deep_dive` is `null` when the record lacks it, and `confidential` is `[]` when it is `null`. A key of `not_recalled` outside the keys of `references/episode-format.md` is dropped, and its question is open again.
 5. Go on at Step 4 with the fields now open, and write the episode id into the row of `candidates.md` in Step 5.
 
@@ -335,7 +357,7 @@ An answers file with no record beside it is an episode in progress. Read the ans
 | `scripts/docx_text.py` | `{file.docx} --out {text file}`. Writes one line per paragraph or table row. Exit 0 success, 1 for a file that is no Word document |
 | `scripts/validate_career_map.py` | `{map.json} --source {file} [--source {file} ...] [--json]`. Checks every quote against its source, lists the lines the map leaves out and reports a line of the company outline that sits in a row. Exit 0 PASS (WARN only counts as PASS), 1 FAIL |
 | `scripts/validate_episode.py` | `{record} --answers {answers} [--source {file} ...] [--json]`. Exit 0 PASS (WARN only counts as PASS), 1 FAIL. The checks are listed in `references/episode-format.md` |
-| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode, the episodes in progress, the candidates without a record, the count for each theme, and for each map row the count of やったこと, the mark 洗い出し前 and the records. It marks a record that sums up a whole job. Exit 0 listed, 2 unreadable directory |
+| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the episodes in progress. Lists the candidates without a record and the count for each theme. For each map row it lists the count of やったこと, the mark 洗い出し前 and the records. Each record has its headline beside the id. It marks a record that sums up a whole job. Exit 0 listed, 2 unreadable directory |
 
 ## References
 

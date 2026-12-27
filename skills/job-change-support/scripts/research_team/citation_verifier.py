@@ -35,10 +35,13 @@ import contextlib
 import difflib
 import hashlib
 import html.parser
+import ipaddress
 import json
 import os
 import random
 import re
+import socket
+import string
 import sys
 import threading
 import time
@@ -49,15 +52,25 @@ import urllib.request
 
 USER_AGENT = "research-team-citation-verifier/1.0 (stdlib urllib; research-team skill)"
 DEFAULT_TIMEOUT = 15.0
-MAX_BODY_BYTES = 2_000_000  # cap the body fetched, still far more than a quote match needs
+MAX_BODY_BYTES = (
+    2_000_000  # cap the body fetched, still far more than a quote match needs
+)
 PDF_MAX_BYTES = 50_000_000  # a PDF is read whole, because pypdf cannot parse a cut file
-WHOLE_TYPES = {"application/pdf", "application/zip",
-               "application/vnd.openxmlformats-officedocument.wordprocessingml.document"}
-REQUEST_INTERVAL = (0.5, 1.0)  # minimum interval in seconds, per host, out of respect for robots
-HOST_MIN_INTERVAL = {"export.arxiv.org": 3.0}  # the spacing the arXiv API terms of use state
+WHOLE_TYPES = {
+    "application/pdf",
+    "application/zip",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+}
+REQUEST_INTERVAL = (
+    0.5,
+    1.0,
+)  # minimum interval in seconds, per host, out of respect for robots
+HOST_MIN_INTERVAL = {
+    "export.arxiv.org": 3.0
+}  # the spacing the arXiv API terms of use state
 QUOTE_MATCH_RATIO = 0.9
-DEFAULT_WORKERS = 8   # default parallelism; HostThrottle keeps the per-host interval
-MAX_WORKERS = 16      # beyond this the interval on shared API hosts sets the ceiling anyway
+DEFAULT_WORKERS = 8  # default parallelism; HostThrottle keeps the per-host interval
+MAX_WORKERS = 16  # beyond this the interval on shared API hosts sets the ceiling anyway
 
 SEVERITY_ORDER = {"PASS": 0, "WARN": 1, "CRITICAL": 2}
 
@@ -67,7 +80,10 @@ SAMPLE = {
     "as_of": "2026-07-11",
     "mode": "STANDARD",
     "key_questions": [
-        {"id": "KQ1", "text": "Which methods detect fabricated LLM citations mechanically?"},
+        {
+            "id": "KQ1",
+            "text": "Which methods detect fabricated LLM citations mechanically?",
+        },
     ],
     "evidence": [
         {
@@ -88,7 +104,10 @@ SAMPLE = {
             "is_key_figure": False,
             "corroboration": "single_source",
             "corroborating_ids": [],
-            "verification": {"status": "unchecked", "note": "illustration for citation_verifier.py --sample"},
+            "verification": {
+                "status": "unchecked",
+                "note": "illustration for citation_verifier.py --sample",
+            },
         },
         {
             "id": "E2",
@@ -109,7 +128,10 @@ SAMPLE = {
             "is_key_figure": False,
             "corroboration": "single_source",
             "corroborating_ids": [],
-            "verification": {"status": "unchecked", "note": "illustration for citation_verifier.py --sample"},
+            "verification": {
+                "status": "unchecked",
+                "note": "illustration for citation_verifier.py --sample",
+            },
         },
     ],
     "disconfirmation": [
@@ -122,8 +144,13 @@ SAMPLE = {
         }
     ],
     "search_log": [
-        {"query": "{query 1}", "tool": "WebSearch",
-         "kind": "normal", "adopted": 1, "kq_id": "KQ1"},
+        {
+            "query": "{query 1}",
+            "tool": "WebSearch",
+            "kind": "normal",
+            "adopted": 1,
+            "kq_id": "KQ1",
+        },
     ],
     "gaps": [],
 }
@@ -148,6 +175,15 @@ def normalize_text(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def read_text(path):
+    """The text of a UTF-8 file, with or without a BOM; OSError names a file in another encoding."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return f.read()
+    except UnicodeDecodeError as exc:
+        raise OSError(f"{path} is not UTF-8 ({exc.reason})") from exc
+
+
 def strip_cache_header(text):
     """The page body of a fetch_page.py cache file: the text after its `# url:` header block."""
     return text.split("\n\n", 1)[-1] if text.startswith("# url:") else text
@@ -158,10 +194,45 @@ def cache_name(url):
     return hashlib.sha1(url.encode("utf-8")).hexdigest()[:16] + ".txt"
 
 
-BLOCK_TAGS = frozenset((
-    "p", "div", "br", "li", "ul", "ol", "tr", "td", "th", "h1", "h2", "h3", "h4", "h5", "h6",
-    "section", "article", "header", "footer", "table", "blockquote", "pre",
-    "title", "nav", "main", "aside", "dl", "dt", "dd", "figure", "figcaption", "form"))
+BLOCK_TAGS = frozenset(
+    (
+        "p",
+        "div",
+        "br",
+        "li",
+        "ul",
+        "ol",
+        "tr",
+        "td",
+        "th",
+        "h1",
+        "h2",
+        "h3",
+        "h4",
+        "h5",
+        "h6",
+        "section",
+        "article",
+        "header",
+        "footer",
+        "table",
+        "blockquote",
+        "pre",
+        "title",
+        "nav",
+        "main",
+        "aside",
+        "dl",
+        "dt",
+        "dd",
+        "figure",
+        "figcaption",
+        "form",
+        "hr",
+        "option",
+        "sup",
+    )
+)
 
 
 class _TextExtractor(html.parser.HTMLParser):
@@ -196,14 +267,24 @@ class _TextExtractor(html.parser.HTMLParser):
         return "".join(self._parts)
 
 
-META_CHARSET = re.compile(rb"""<meta[^>]+charset\s*=\s*["']?\s*([A-Za-z0-9_\-]+)""", re.I)
+META_CHARSET = re.compile(
+    rb"""<meta[^>]+charset\s*=\s*["']?\s*([A-Za-z0-9_\-]+)""", re.I
+)
 
 
 # Python's shift_jis and euc-jp are strict JIS X 0208/0212 codecs; pages written with the
 # Windows and JIS X 0213 extensions need their supersets.
-CHARSET_ALIASES = {"shift_jis": "cp932", "shift-jis": "cp932", "sjis": "cp932", "x-sjis": "cp932",
-                   "ms_kanji": "cp932", "windows-31j": "cp932", "euc-jp": "euc_jis_2004",
-                   "eucjp": "euc_jis_2004", "x-euc-jp": "euc_jis_2004"}
+CHARSET_ALIASES = {
+    "shift_jis": "cp932",
+    "shift-jis": "cp932",
+    "sjis": "cp932",
+    "x-sjis": "cp932",
+    "ms_kanji": "cp932",
+    "windows-31j": "cp932",
+    "euc-jp": "euc_jis_2004",
+    "eucjp": "euc_jis_2004",
+    "x-euc-jp": "euc_jis_2004",
+}
 
 
 def decode_body(body_bytes, encoding_hint=None):
@@ -216,8 +297,10 @@ def decode_body(body_bytes, encoding_hint=None):
         if not enc:
             continue
         try:
-            return body_bytes.decode(CHARSET_ALIASES.get(enc.lower(), enc), errors="replace")
-        except LookupError:
+            return body_bytes.decode(
+                CHARSET_ALIASES.get(enc.lower(), enc), errors="replace"
+            )
+        except (LookupError, ValueError):  # codecs such as idna raise UnicodeError
             continue
     for enc in ("utf-8", "cp932", "euc_jis_2004"):
         try:
@@ -232,6 +315,7 @@ def html_to_text(body_bytes, encoding_hint=None):
     parser = _TextExtractor()
     try:
         parser.feed(text)
+        parser.close()  # flushes the text the parser holds back at the end of the input
     except Exception:
         pass  # on broken HTML, match against however much text was parsed
     return parser.get_text()
@@ -258,8 +342,10 @@ class HostThrottle:
         # REQUEST_INTERVAL out.
         self._interval = interval or REQUEST_INTERVAL
         self._guard = threading.Lock()
-        self._next_free = {}   # host -> time.monotonic() when the next request may start
-        self._rand = random.Random(0)  # only draws wait times; no effect on the verdicts
+        self._next_free = {}  # host -> time.monotonic() when the next request may start
+        self._rand = random.Random(
+            0
+        )  # only draws wait times; no effect on the verdicts
 
     @contextlib.contextmanager
     def slot(self, url):
@@ -303,25 +389,86 @@ def _read_capped(resp, timeout, max_bytes, pdf_max_bytes):
             body = b"".join(chunks)
             return body[:cap], len(body) > cap or bool(resp.read1(1))
         if time.monotonic() > start + factor * timeout:
-            raise TimeoutError(f"timed out: the response took more than {factor} times the timeout")
+            raise TimeoutError(
+                f"timed out: the response took more than {factor} times the timeout"
+            )
 
 
-def http_fetch(url, timeout, method="GET", throttle=None, max_bytes=None, pdf_max_bytes=None):
+def _ascii_url(url):
+    """The URL with a non-ASCII host IDNA-encoded and its path and query percent-encoded."""
+    if url.isascii():
+        return url
+    parts = urllib.parse.urlsplit(url)
+    netloc = (
+        parts.netloc
+        if parts.netloc.isascii()
+        else parts.netloc.encode("idna").decode("ascii")
+    )
+    path, query = (
+        urllib.parse.quote(p, safe=string.punctuation)
+        for p in (parts.path, parts.query)
+    )
+    return urllib.parse.urlunsplit((parts.scheme, netloc, path, query, parts.fragment))
+
+
+def refuse_unsafe_url(url):
+    """Raise ValueError unless the URL is http(s) and every address of its host is a public one."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError(
+            f"refused URL, only http and https with a host are fetched: {url}"
+        )
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    for info in socket.getaddrinfo(parts.hostname, port, type=socket.SOCK_STREAM):
+        ip = ipaddress.ip_address(info[4][0].partition("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if (
+            ip.is_loopback
+            or ip.is_private
+            or ip.is_link_local
+            or ip.is_multicast
+            or ip.is_reserved
+            or ip.is_unspecified
+            or not ip.is_global
+        ):
+            raise ValueError(
+                f"refused URL, the host resolves to a non-public address: {ip}"
+            )
+
+
+class _CheckedRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        refuse_unsafe_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def http_fetch(
+    url, timeout, method="GET", throttle=None, max_bytes=None, pdf_max_bytes=None
+):
     """Send a GET or HEAD. Returns (status, body, headers, error, truncated); never raises.
 
     The size cap is chosen per call: `max_bytes` (MAX_BODY_BYTES by default) for a page,
     `pdf_max_bytes` (PDF_MAX_BYTES by default) when the body is a PDF. `truncated` is True
-    when the cap cut the body.
+    when the cap cut the body. A URL or redirect target that refuse_unsafe_url rejects comes
+    back as an error.
     """
     max_bytes = MAX_BODY_BYTES if max_bytes is None else max_bytes
     pdf_max_bytes = PDF_MAX_BYTES if pdf_max_bytes is None else pdf_max_bytes
-    req = urllib.request.Request(url, method=method, headers={"User-Agent": USER_AGENT})
-    ctx = throttle.slot(url) if throttle is not None else contextlib.nullcontext()
     try:
-        with ctx, urllib.request.urlopen(req, timeout=timeout) as resp:
+        url = _ascii_url(url)
+        refuse_unsafe_url(url)
+        req = urllib.request.Request(
+            url, method=method, headers={"User-Agent": USER_AGENT}
+        )
+        opener = urllib.request.build_opener(_CheckedRedirect)
+        ctx = throttle.slot(url) if throttle is not None else contextlib.nullcontext()
+        with ctx, opener.open(req, timeout=timeout) as resp:
             status = resp.getcode()
-            body, truncated = (_read_capped(resp, timeout, max_bytes, pdf_max_bytes)
-                               if method == "GET" else (b"", False))
+            body, truncated = (
+                _read_capped(resp, timeout, max_bytes, pdf_max_bytes)
+                if method == "GET"
+                else (b"", False)
+            )
             return status, body, resp.headers, None, truncated
     except urllib.error.HTTPError as e:
         return e.code, None, None, str(e), False
@@ -333,9 +480,15 @@ def http_fetch(url, timeout, method="GET", throttle=None, max_bytes=None, pdf_ma
 def http_request(url, timeout, method="GET", throttle=None):
     """Send a GET or HEAD. Returns (status, body, encoding, error) and never raises."""
     # a PDF keeps the page cap here: callers match text and never parse the PDF
-    status, body, headers, err, _ = http_fetch(url, timeout, method, throttle,
-                                               pdf_max_bytes=MAX_BODY_BYTES)
-    return status, body, headers.get_content_charset() if headers is not None else None, err
+    status, body, headers, err, _ = http_fetch(
+        url, timeout, method, throttle, pdf_max_bytes=MAX_BODY_BYTES
+    )
+    return (
+        status,
+        body,
+        headers.get_content_charset() if headers is not None else None,
+        err,
+    )
 
 
 def check_url_reachability(url, timeout, need_body, throttle=None):
@@ -347,7 +500,9 @@ def check_url_reachability(url, timeout, need_body, throttle=None):
     number of requests, and on an unreachable URL it would double the timeout wait too.
     """
     if need_body:
-        g_status, body, ctype, g_err = http_request(url, timeout, method="GET", throttle=throttle)
+        g_status, body, ctype, g_err = http_request(
+            url, timeout, method="GET", throttle=throttle
+        )
         if g_status is not None and g_status < 400:
             text = html_to_text(body, ctype) if body is not None else None
             truncated = body is not None and len(body) >= MAX_BODY_BYTES
@@ -362,12 +517,19 @@ def check_url_reachability(url, timeout, need_body, throttle=None):
     g_status, _, _, g_err = http_request(url, timeout, method="GET", throttle=throttle)
     if g_status is not None and g_status < 400:
         return "reachable", None, False, f"GET {g_status} (HEAD failed: {h_err})"
-    return "unreachable", None, False, f"GET failed: {g_err or g_status} (HEAD failed: {h_err})"
+    return (
+        "unreachable",
+        None,
+        False,
+        f"GET failed: {g_err or g_status} (HEAD failed: {h_err})",
+    )
 
 
 def check_wayback(url, timeout, throttle=None):
     """Query the Wayback Availability API. Returns (archive_dict_or_None, detail)."""
-    api = "https://archive.org/wayback/available?url=" + urllib.parse.quote(url, safe="")
+    api = "https://archive.org/wayback/available?url=" + urllib.parse.quote(
+        url, safe=""
+    )
     status, body, _, err = http_request(api, timeout, method="GET", throttle=throttle)
     if status != 200 or body is None:
         return None, f"the Wayback query failed: {err or status}"
@@ -378,8 +540,10 @@ def check_wayback(url, timeout, throttle=None):
     closest = (data.get("archived_snapshots") or {}).get("closest")
     if not closest or not closest.get("available"):
         return None, "the Wayback Machine holds no snapshot"
-    return {"wayback_url": closest.get("url", ""), "timestamp": closest.get("timestamp", "")}, \
-        "the Wayback Machine holds a snapshot"
+    return {
+        "wayback_url": closest.get("url", ""),
+        "timestamp": closest.get("timestamp", ""),
+    }, "the Wayback Machine holds a snapshot"
 
 
 def check_doi(doi, timeout, throttle=None):
@@ -399,19 +563,28 @@ def check_doi(doi, timeout, throttle=None):
         return "error", f"the Crossref query errored: {err or status}"
 
     ra_api = "https://doi.org/ra/" + urllib.parse.quote(doi, safe="/")
-    ra_status, ra_body, _, ra_err = http_request(ra_api, timeout, method="GET", throttle=throttle)
+    ra_status, ra_body, _, ra_err = http_request(
+        ra_api, timeout, method="GET", throttle=throttle
+    )
     if ra_status != 200 or ra_body is None:
-        return "error", f"Crossref returned 404 and the doi.org RA query errored: {ra_err or ra_status}"
+        return (
+            "error",
+            f"Crossref returned 404 and the doi.org RA query errored: {ra_err or ra_status}",
+        )
     try:
         entries = json.loads(ra_body.decode("utf-8", errors="replace"))
         entry = entries[0] if isinstance(entries, list) and entries else {}
     except json.JSONDecodeError:
         return "error", "the doi.org RA response is not valid JSON"
     if entry.get("RA"):
-        return "resolved", (f"Crossref returned 404, but doi.org resolved it through the "
-                            f"registration agency {entry['RA']}")
-    return "not_found", ("Crossref returned 404 and doi.org holds no registration either "
-                         "(possible fabrication)")
+        return "resolved", (
+            f"Crossref returned 404, but doi.org resolved it through the "
+            f"registration agency {entry['RA']}"
+        )
+    return "not_found", (
+        "Crossref returned 404 and doi.org holds no registration either "
+        "(possible fabrication)"
+    )
 
 
 def check_arxiv(arxiv_id, timeout, throttle=None):
@@ -423,11 +596,17 @@ def check_arxiv(arxiv_id, timeout, throttle=None):
     https://arxiv.org/abs/{id}: 200 counts as resolved, 404 as not_found. The API stays
     the first attempt.
     """
-    api = "http://export.arxiv.org/api/query?id_list=" + urllib.parse.quote(arxiv_id, safe="")
-    api_status, body, _, api_err = http_request(api, timeout, method="GET", throttle=throttle)
+    api = "http://export.arxiv.org/api/query?id_list=" + urllib.parse.quote(
+        arxiv_id, safe=""
+    )
+    api_status, body, _, api_err = http_request(
+        api, timeout, method="GET", throttle=throttle
+    )
     if api_status == 200 and body is not None:
         text = body.decode("utf-8", errors="replace")
-        m = re.search(r"<opensearch:totalResults[^>]*>(\d+)</opensearch:totalResults>", text)
+        m = re.search(
+            r"<opensearch:totalResults[^>]*>(\d+)</opensearch:totalResults>", text
+        )
         if m and int(m.group(1)) == 0:
             return "not_found", "arXiv holds no such ID (possible fabrication)"
         if "<entry>" in text:
@@ -435,18 +614,33 @@ def check_arxiv(arxiv_id, timeout, throttle=None):
 
     api_detail = f"the arXiv API query failed: {api_err or api_status}"
     abs_url = "https://arxiv.org/abs/" + urllib.parse.quote(arxiv_id, safe="")
-    h_status, _, _, h_err = http_request(abs_url, timeout, method="HEAD", throttle=throttle)
+    h_status, _, _, h_err = http_request(
+        abs_url, timeout, method="HEAD", throttle=throttle
+    )
     if h_status == 200:
-        return "resolved", f"{api_detail}; resolved through the abstract page (HEAD {h_status})"
+        return (
+            "resolved",
+            f"{api_detail}; resolved through the abstract page (HEAD {h_status})",
+        )
     if h_status == 404:
-        return "not_found", f"{api_detail}; the abstract page is 404 (possible fabrication)"
+        return (
+            "not_found",
+            f"{api_detail}; the abstract page is 404 (possible fabrication)",
+        )
 
-    g_status, _, _, g_err = http_request(abs_url, timeout, method="GET", throttle=throttle)
+    g_status, _, _, g_err = http_request(
+        abs_url, timeout, method="GET", throttle=throttle
+    )
     if g_status == 200:
-        return "resolved", (f"{api_detail}; resolved through the abstract page "
-                            f"(GET {g_status}, HEAD failed: {h_err})")
+        return "resolved", (
+            f"{api_detail}; resolved through the abstract page "
+            f"(GET {g_status}, HEAD failed: {h_err})"
+        )
     if g_status == 404:
-        return "not_found", f"{api_detail}; the abstract page is 404 (possible fabrication)"
+        return (
+            "not_found",
+            f"{api_detail}; the abstract page is 404 (possible fabrication)",
+        )
     return "error", f"{api_detail}; the abstract page also failed: {g_err or g_status}"
 
 
@@ -463,7 +657,7 @@ def containment(norm_quote, norm_body):
     qlen = len(norm_quote)
     best = 0.0
     for i in range(0, max(1, len(norm_body)), qlen):
-        window = norm_body[i:i + 2 * qlen]
+        window = norm_body[i : i + 2 * qlen]
         matcher = difflib.SequenceMatcher(None, norm_quote, window, autojunk=False)
         matched = sum(b.size for b in matcher.get_matching_blocks())
         best = max(best, matched / qlen)
@@ -478,7 +672,10 @@ def check_quote_match(quote, body_text, truncated=False):
     Returns (quote_match, detail); quote_match is found, not_found or unfetchable.
     """
     if body_text is None:
-        return "unfetchable", "the body could not be fetched (possibly a 403 or a JS-only page)"
+        return (
+            "unfetchable",
+            "the body could not be fetched (possibly a 403 or a JS-only page)",
+        )
     norm_quote = normalize_text(quote)
     norm_body = normalize_text(body_text)
     if not norm_quote:
@@ -489,14 +686,19 @@ def check_quote_match(quote, body_text, truncated=False):
         return "not_found", "the body is empty"
     best = containment(norm_quote, norm_body)
     if best >= QUOTE_MATCH_RATIO:
-        return "found", (f"found a window matching {best:.2f} of the quote "
-                         f"(difflib, threshold {QUOTE_MATCH_RATIO})")
+        return "found", (
+            f"found a window matching {best:.2f} of the quote "
+            f"(difflib, threshold {QUOTE_MATCH_RATIO})"
+        )
     if truncated:
         # The body was cut at the fetch limit. A quote beyond the cut may well be genuine.
-        return "unfetchable", (f"the best match is {best:.2f}, but the body was cut at "
-                               f"{MAX_BODY_BYTES} bytes (the quote may lie past the cut)")
-    return "not_found", (f"the best match is {best:.2f}, below the threshold "
-                         f"{QUOTE_MATCH_RATIO}")
+        return "unfetchable", (
+            f"the best match is {best:.2f}, but the body was cut at "
+            f"{MAX_BODY_BYTES} bytes (the quote may lie past the cut)"
+        )
+    return "not_found", (
+        f"the best match is {best:.2f}, below the threshold {QUOTE_MATCH_RATIO}"
+    )
 
 
 def verify_one(e, timeout, offline, throttle=None, pages_dir=None):
@@ -514,14 +716,17 @@ def verify_one(e, timeout, offline, throttle=None, pages_dir=None):
     is_local = url.startswith("file://") or bool(src.get("local_path"))
 
     if offline and not is_local:
-        result.update({
-            "url_status": "skipped", "archive": None,
-            "doi_status": "skipped" if doi else "n/a",
-            "arxiv_status": "skipped" if arxiv_id else "n/a",
-            "quote_match": "skipped",
-            "severity": "WARN" if (url or doi or arxiv_id) else "PASS",
-            "detail": "not verified: offline mode",
-        })
+        result.update(
+            {
+                "url_status": "skipped",
+                "archive": None,
+                "doi_status": "skipped" if doi else "n/a",
+                "arxiv_status": "skipped" if arxiv_id else "n/a",
+                "quote_match": "skipped",
+                "severity": "WARN" if (url or doi or arxiv_id) else "PASS",
+                "detail": "not verified: offline mode",
+            }
+        )
         return result
 
     notes = []
@@ -532,14 +737,23 @@ def verify_one(e, timeout, offline, throttle=None, pages_dir=None):
         if os.path.exists(cache_path):
             with open(cache_path, encoding="utf-8") as f:
                 body_text = strip_cache_header(f.read())
-            url_status, truncated, detail = "local", False, f"read from the page cache: {cache_path}"
+            url_status, truncated, detail = (
+                "local",
+                False,
+                f"read from the page cache: {cache_path}",
+            )
         else:
-            url_status, body_text, truncated, detail = "unreachable", None, False, \
-                f"no cached file for this local source: {cache_path}"
+            url_status, body_text, truncated, detail = (
+                "unreachable",
+                None,
+                False,
+                f"no cached file for this local source: {cache_path}",
+            )
     elif url:
         need_body = bool(quote)
         url_status, body_text, truncated, detail = check_url_reachability(
-            url, timeout, need_body, throttle)
+            url, timeout, need_body, throttle
+        )
     else:
         url_status, body_text, truncated, detail = "skipped", None, False, "no url"
     notes.append(f"url: {detail}")
@@ -581,7 +795,10 @@ def verify_one(e, timeout, offline, throttle=None, pages_dir=None):
     if not quote:
         quote_match, quote_detail = "n/a", "no verbatim_quote"
     elif not url:
-        quote_match, quote_detail = "unfetchable", "no url, so the body cannot be fetched"
+        quote_match, quote_detail = (
+            "unfetchable",
+            "no url, so the body cannot be fetched",
+        )
     else:
         quote_match, quote_detail = check_quote_match(quote, body_text, truncated)
         if quote_match == "not_found" and not is_local and pages_dir:
@@ -592,30 +809,38 @@ def verify_one(e, timeout, offline, throttle=None, pages_dir=None):
                 cached_match, cached_detail = check_quote_match(quote, cached_text)
                 if cached_match == "found":
                     quote_match = "found_cached"
-                    quote_detail = ("the live page text differs from fetch_page.py's "
-                                    "cached extraction; matched there instead: " + cached_detail)
+                    quote_detail = (
+                        "the live page text differs from fetch_page.py's "
+                        "cached extraction; matched there instead: " + cached_detail
+                    )
     notes.append(f"quote: {quote_detail}")
     if quote_match == "not_found":
         severity = "CRITICAL"
     elif quote_match == "unfetchable":
         severity = bump(severity, "WARN")
 
-    result.update({
-        "url_status": url_status, "archive": archive,
-        "doi_status": doi_status, "arxiv_status": arxiv_status,
-        "quote_match": quote_match, "severity": severity,
-        "detail": " / ".join(notes),
-    })
+    result.update(
+        {
+            "url_status": url_status,
+            "archive": archive,
+            "doi_status": doi_status,
+            "arxiv_status": arxiv_status,
+            "quote_match": quote_match,
+            "severity": severity,
+            "detail": " / ".join(notes),
+        }
+    )
     return result
 
 
 def needs_retry(r):
     """Is this result a WARN whose cause might be transient (worth one re-request)?"""
-    return (r["severity"] == "WARN"
-            and (r.get("url_status") in ("unreachable", "error")
-                 or r.get("doi_status") == "error"
-                 or r.get("arxiv_status") == "error"
-                 or r.get("quote_match") == "unfetchable"))
+    return r["severity"] == "WARN" and (
+        r.get("url_status") in ("unreachable", "error")
+        or r.get("doi_status") == "error"
+        or r.get("arxiv_status") == "error"
+        or r.get("quote_match") == "unfetchable"
+    )
 
 
 def retry_warn_results(log, results, timeout, throttle, pages_dir=None):
@@ -628,15 +853,31 @@ def retry_warn_results(log, results, timeout, throttle, pages_dir=None):
     out = []
     for r in results:
         e = evidence_by_id.get(r["id"])
-        if not needs_retry(r) or e is None or (r.get("url") or "").startswith("file://"):
+        if (
+            not needs_retry(r)
+            or e is None
+            or (r.get("url") or "").startswith("file://")
+        ):
             out.append(r)
             continue
         retry = verify_one(e, timeout, False, throttle, pages_dir=pages_dir)
-        out.append(retry if SEVERITY_ORDER[retry["severity"]] < SEVERITY_ORDER[r["severity"]] else r)
+        out.append(
+            retry
+            if SEVERITY_ORDER[retry["severity"]] < SEVERITY_ORDER[r["severity"]]
+            else r
+        )
     return out
 
 
-def run(log, only_ids, timeout, offline, workers=DEFAULT_WORKERS, pages_dir=None, retry_warn=False):
+def run(
+    log,
+    only_ids,
+    timeout,
+    offline,
+    workers=DEFAULT_WORKERS,
+    pages_dir=None,
+    retry_warn=False,
+):
     evidence = log.get("evidence", [])
     if only_ids:
         wanted = set(only_ids)
@@ -644,17 +885,27 @@ def run(log, only_ids, timeout, offline, workers=DEFAULT_WORKERS, pages_dir=None
 
     throttle = None
     if offline or workers <= 1 or len(evidence) <= 1:
-        results = [verify_one(e, timeout, offline, pages_dir=pages_dir) for e in evidence]
+        results = [
+            verify_one(e, timeout, offline, pages_dir=pages_dir) for e in evidence
+        ]
     else:
         throttle = HostThrottle()
         n = min(workers, MAX_WORKERS, len(evidence))
         with concurrent.futures.ThreadPoolExecutor(max_workers=n) as ex:
             # map returns results in input order, so results stays in evidence ID order
-            results = list(ex.map(
-                lambda e: verify_one(e, timeout, offline, throttle, pages_dir=pages_dir), evidence))
+            results = list(
+                ex.map(
+                    lambda e: verify_one(
+                        e, timeout, offline, throttle, pages_dir=pages_dir
+                    ),
+                    evidence,
+                )
+            )
 
     if retry_warn and not offline:
-        results = retry_warn_results(log, results, timeout, throttle or HostThrottle(), pages_dir)
+        results = retry_warn_results(
+            log, results, timeout, throttle or HostThrottle(), pages_dir
+        )
 
     critical = [r for r in results if r["severity"] == "CRITICAL"]
     warn = [r for r in results if r["severity"] == "WARN"]
@@ -674,32 +925,55 @@ def main():
     _configure_stdout()
     parser = argparse.ArgumentParser(
         description="Machine verification of the citations in evidence_log.json "
-                    "(URL reachability, DOI/arXiv resolution, quote matching)")
+        "(URL reachability, DOI/arXiv resolution, quote matching)"
+    )
     parser.add_argument("log", nargs="?", help="path to evidence_log.json")
-    parser.add_argument("--only",
-                        help="comma-separated evidence IDs to verify (e.g. E1,E3)")
-    parser.add_argument("--timeout", type=float, default=DEFAULT_TIMEOUT,
-                        help=f"HTTP timeout in seconds (default {DEFAULT_TIMEOUT:.0f})")
-    parser.add_argument("--offline", action="store_true",
-                        help="use no network and record every check as skipped")
-    parser.add_argument("--workers", type=int, default=DEFAULT_WORKERS,
-                        help=f"how many checks run in parallel (default {DEFAULT_WORKERS}; "
-                             f"1 runs them serially). The "
-                             f"{REQUEST_INTERVAL[0]}-{REQUEST_INTERVAL[1]}s interval between "
-                             f"requests to one host holds in parallel too")
+    parser.add_argument(
+        "--only", help="comma-separated evidence IDs to verify (e.g. E1,E3)"
+    )
+    parser.add_argument(
+        "--timeout",
+        type=float,
+        default=DEFAULT_TIMEOUT,
+        help=f"HTTP timeout in seconds (default {DEFAULT_TIMEOUT:.0f})",
+    )
+    parser.add_argument(
+        "--offline",
+        action="store_true",
+        help="use no network and record every check as skipped",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help=f"how many checks run in parallel (default {DEFAULT_WORKERS}; "
+        f"1 runs them serially). The "
+        f"{REQUEST_INTERVAL[0]}-{REQUEST_INTERVAL[1]}s interval between "
+        f"requests to one host holds in parallel too",
+    )
     parser.add_argument("--json", action="store_true", help="print JSON")
-    parser.add_argument("--output", default=None,
-                        help="where to write citation_check.json "
-                             "(default: the directory of the input file)")
-    parser.add_argument("--pages-dir", default=None,
-                        help="fetch_page.py's page cache, matched when the live page "
-                             "differs and read for file:// sources "
-                             "(default: pages/ beside the input file)")
-    parser.add_argument("--retry-warn", action="store_true",
-                        help="after the main pass, re-request once every WARN result "
-                             "that might have been transient network trouble")
-    parser.add_argument("--sample", action="store_true",
-                        help="print a sample evidence ledger and exit")
+    parser.add_argument(
+        "--output",
+        default=None,
+        help="where to write citation_check.json "
+        "(default: the directory of the input file)",
+    )
+    parser.add_argument(
+        "--pages-dir",
+        default=None,
+        help="fetch_page.py's page cache, matched when the live page "
+        "differs and read for file:// sources "
+        "(default: pages/ beside the input file)",
+    )
+    parser.add_argument(
+        "--retry-warn",
+        action="store_true",
+        help="after the main pass, re-request once every WARN result "
+        "that might have been transient network trouble",
+    )
+    parser.add_argument(
+        "--sample", action="store_true", help="print a sample evidence ledger and exit"
+    )
     args = parser.parse_args()
 
     if args.sample:
@@ -719,12 +993,21 @@ def main():
         print(f"error: the file is not valid JSON: {e}", file=sys.stderr)
         return 2
 
-    only_ids = [x.strip() for x in args.only.split(",") if x.strip()] if args.only else None
+    only_ids = (
+        [x.strip() for x in args.only.split(",") if x.strip()] if args.only else None
+    )
     log_dir = os.path.dirname(os.path.abspath(args.log)) or "."
     pages_dir = args.pages_dir or os.path.join(log_dir, "pages")
 
-    summary = run(log, only_ids, args.timeout, args.offline, args.workers,
-                  pages_dir=pages_dir, retry_warn=args.retry_warn)
+    summary = run(
+        log,
+        only_ids,
+        args.timeout,
+        args.offline,
+        args.workers,
+        pages_dir=pages_dir,
+        retry_warn=args.retry_warn,
+    )
 
     output_path = args.output or os.path.join(log_dir, "citation_check.json")
     try:
@@ -737,14 +1020,20 @@ def main():
     if args.json:
         print(json.dumps(summary, ensure_ascii=False, indent=2))
     else:
-        print(f"verdict: {summary['verdict']} ({summary['checked_count']} checked / "
-              f"CRITICAL {summary['critical_count']} / WARN {summary['warn_count']})")
+        print(
+            f"verdict: {summary['verdict']} ({summary['checked_count']} checked / "
+            f"CRITICAL {summary['critical_count']} / WARN {summary['warn_count']})"
+        )
         print(f"output: {output_path}")
         for r in summary["results"]:
-            print(f"  [{r['severity']}] {r['id']}: url={r['url_status']} doi={r['doi_status']} "
-                  f"arxiv={r['arxiv_status']} quote={r['quote_match']}")
+            print(
+                f"  [{r['severity']}] {r['id']}: url={r['url_status']} doi={r['doi_status']} "
+                f"arxiv={r['arxiv_status']} quote={r['quote_match']}"
+            )
             if r["archive"]:
-                print(f"      archive: {r['archive']['wayback_url']} ({r['archive']['timestamp']})")
+                print(
+                    f"      archive: {r['archive']['wayback_url']} ({r['archive']['timestamp']})"
+                )
 
     return 1 if summary["critical_count"] else 0
 

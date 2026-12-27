@@ -13,6 +13,7 @@
                     漢数字は、直後に COUNTERS かか月がある場合に数値として読む。
                     「一」「万」「億」「兆」の 1 文字と、「十分」「十二分」は数値として読まない。
                     値と助数詞が同じか、値が同じで書き換え後に助数詞がなければ一致とする。
+                    照合先の文章で数字と助数詞が改行で分かれていれば、1 つの数値として読む。
     英字の言葉      英字の並び。大文字と小文字を区別せず、同じ言葉があれば一致とする。
     カタカナの言葉  2 文字以上のカタカナの並び。資料の文中に含まれていれば一致とする。
     名称            法人格の直後にある名前、会社の法人格（株式会社など）の直前にある名前、
@@ -24,9 +25,12 @@ CLI:
 
 終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
 """
+
 from __future__ import annotations
 
 import argparse
+import contextlib
+import itertools
 import json
 import os
 import re
@@ -39,17 +43,48 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from validate_company_index import ValidationResult  # noqa: E402
 
 COUNTERS = "年月日週時分秒名人件社回倍割円歳台本個点位期校店種度次級段冊枚つ%"
-NAME_SUFFIXES = ("大学院", "大学", "高等学校", "高校", "専門学校", "研究所", "銀行", "検定", "技術者", "士", "師", "賞")
+NAME_SUFFIXES = (
+    "大学院",
+    "大学",
+    "高等学校",
+    "高校",
+    "専門学校",
+    "研究所",
+    "銀行",
+    "検定",
+    "技術者",
+    "士",
+    "師",
+    "賞",
+)
 # NAME_SUFFIXES の 1 文字の直後に来ると、名称の末尾にならない文字（士気、師走、賞与など）。
 _NOT_AFTER_SUFFIX = {"士": "気官族道", "師": "走団範弟事", "賞": "与金品味状賛罰"}
 # NAME_SUFFIXES の 1 文字で終わるが、名称を表さない言葉の末尾。
 _NOT_NAME_ENDINGS = ("同士", "紳士", "受賞", "入賞", "授賞", "鑑賞", "観賞")
 # 名前の前にも後ろにも付く法人格。
-_COMPANY_FORMS = ("株式会社", "有限会社", "合同会社", "合資会社", "合名会社", "(株)", "(有)", "(同)")
+_COMPANY_FORMS = (
+    "株式会社",
+    "有限会社",
+    "合同会社",
+    "合資会社",
+    "合名会社",
+    "(株)",
+    "(有)",
+    "(同)",
+)
 # 名前の前に付く法人格。
 _ENTITY_FORMS = (
-    "一般社団法人", "公益社団法人", "一般財団法人", "公益財団法人", "社団法人", "財団法人",
-    "学校法人", "医療法人", "社会福祉法人", "独立行政法人", "特定非営利活動法人",
+    "一般社団法人",
+    "公益社団法人",
+    "一般財団法人",
+    "公益財団法人",
+    "社団法人",
+    "財団法人",
+    "学校法人",
+    "医療法人",
+    "社会福祉法人",
+    "独立行政法人",
+    "特定非営利活動法人",
 )
 # 漢数字に続くと数量を表さない言葉になる並び。
 _NOT_QUANTITIES = ("十分", "十二分")
@@ -75,12 +110,17 @@ _NAME_CHARS = rf"[{_KANJI}ァ-ヴーA-Za-z0-9&]"
 _COMPANY_FORMS_RE = "|".join(re.escape(f) for f in _COMPANY_FORMS)
 # 会社の法人格の直前に名前がある場合は、直後の言葉を名前として読まない。
 _FORM_BEFORE_NAME_RE = re.compile(
-    "(?:" + "|".join(_ENTITY_FORMS) + rf"|(?<!{_NAME_CHARS})(?:{_COMPANY_FORMS_RE}))[ \t]*({_NAME_CHARS}+)"
+    "(?:"
+    + "|".join(_ENTITY_FORMS)
+    + rf"|(?<!{_NAME_CHARS})(?:{_COMPANY_FORMS_RE}))[ \t]*({_NAME_CHARS}+)"
 )
 _NAME_BEFORE_FORM_RE = re.compile(rf"({_NAME_CHARS}{{1,30}}?)(?:{_COMPANY_FORMS_RE})")
 _SUFFIX_NAME_RE = re.compile(
     rf"[{_KANJI}]{{1,12}}?(?:"
-    + "|".join(s + (f"(?![{_NOT_AFTER_SUFFIX[s]}])" if s in _NOT_AFTER_SUFFIX else "") for s in NAME_SUFFIXES)
+    + "|".join(
+        s + (f"(?![{_NOT_AFTER_SUFFIX[s]}])" if s in _NOT_AFTER_SUFFIX else "")
+        for s in NAME_SUFFIXES
+    )
     + ")"
 )
 _WRAPPED_LINE_RE = re.compile(r"(?<=[^\x00-\x7f])\n(?=[^\x00-\x7f])")
@@ -122,20 +162,27 @@ def _kanji_value(numeral: str) -> int:
     return total + section + current
 
 
-def _numbers(line: str) -> Iterator[Item]:
+def _numbers(line: str) -> Iterator[tuple[re.Match[str], Item]]:
     for m in _NUMBER_RE.finditer(line):
-        zeros = _SMALL_SCALES.get(m.group("small"), 0) + _BIG_SCALES.get(m.group("big"), 0)
+        zeros = _SMALL_SCALES.get(m.group("small"), 0) + _BIG_SCALES.get(
+            m.group("big"), 0
+        )
         value = _scaled(m.group("int").replace(",", ""), m.group("frac") or "", zeros)
         if m.group("months"):
             unit = "か月"
         else:
-            unit = (m.group("latin") or "").casefold() or m.group("counter") or m.group("attached") or ""
-        yield Item("数値", re.sub(r"[ \t]", "", m.group()), value, unit)
+            unit = (
+                (m.group("latin") or "").casefold()
+                or m.group("counter")
+                or m.group("attached")
+                or ""
+            )
+        yield m, Item("数値", re.sub(r"[ \t]", "", m.group()), value, unit)
     for m in _KANJI_NUMBER_RE.finditer(line):
         if m.group("kanji") in ("一", *_BIG_SCALES) or m.group() in _NOT_QUANTITIES:
             continue
         unit = "か月" if m.group("months") else m.group("counter")
-        yield Item("数値", m.group(), str(_kanji_value(m.group("kanji"))), unit)
+        yield m, Item("数値", m.group(), str(_kanji_value(m.group("kanji"))), unit)
 
 
 def _names(line: str) -> Iterator[Item]:
@@ -147,9 +194,33 @@ def _names(line: str) -> Iterator[Item]:
             yield Item("名称", m.group())
 
 
+def _wrapped_numbers(lines: list[str]) -> Iterator[Item]:
+    """数字と助数詞が次の行へ分かれた数値を返す。"""
+    stripped = [line.strip() for line in lines]
+    for head, tail in itertools.pairwise(stripped):
+        joined = head + tail
+        for m, item in _numbers(joined):
+            groups = m.groupdict()
+            digits = "kanji" if "kanji" in groups else "frac" if groups["frac"] else "int"
+            # 数字そのものが 2 行に分かれた並びは、別々の数値である。
+            if not m.end(digits) <= len(head) < m.end():
+                continue
+            # 漢字 1 文字と英字は次の行の言葉の先頭と区別できないので、助数詞と月だけをつなぐ。
+            if not (groups["counter"] or groups["months"]):
+                continue
+            # 次の行が助数詞と同じ漢字で始まる言葉（人事部、年間）であれば、数値として読まない。
+            starts_word = (
+                m.start("counter") == len(head)
+                and groups["counter"] not in "円%"
+                and re.match(f"[{_KANJI}]", joined[m.end() :])
+            )
+            if not starts_word:
+                yield item
+
+
 def extract(line: str) -> list[Item]:
     """正規化済みの 1 行から、数値、英字の言葉、カタカナの言葉、名称をこの順に返す。"""
-    items = list(_numbers(line))
+    items = [item for _, item in _numbers(line)]
     items += [Item("英字の言葉", m.group()) for m in _LATIN_RE.finditer(line)]
     items += [Item("カタカナの言葉", m.group()) for m in _KATAKANA_RE.finditer(line)]
     items += list(_names(line))
@@ -165,9 +236,11 @@ class Source:
         self.text = _WRAPPED_LINE_RE.sub("", "\n".join(lines)).casefold()
         self.numbers: dict[str, dict[str, str]] = {}
         self.words: set[str] = set()
+        numbers = [item for line in lines for _, item in _numbers(line)]
+        numbers += list(_wrapped_numbers(lines))
+        for item in numbers:
+            self.numbers.setdefault(item.value, {}).setdefault(item.unit, item.text)
         for line in lines:
-            for item in _numbers(line):
-                self.numbers.setdefault(item.value, {}).setdefault(item.unit, item.text)
             self.words.update(m.group().casefold() for m in _LATIN_RE.finditer(line))
 
     def has(self, item: Item) -> bool:
@@ -179,7 +252,9 @@ class Source:
         return item.text.casefold() in self.text
 
 
-def validate(rewritten: str, original: str, memo: str = "", targets: Sequence[str] = ()) -> ValidationResult:
+def validate(
+    rewritten: str, original: str, memo: str = "", targets: Sequence[str] = ()
+) -> ValidationResult:
     """書き換え後の文章を、元の文章とメモ、応募先の資料に照らして検査する。
 
     元の文章とメモのどちらにもない数値は ERROR になる。どちらにもない言葉と名称は、
@@ -193,8 +268,9 @@ def validate(rewritten: str, original: str, memo: str = "", targets: Sequence[st
         result.add_error("$", "書き換え後の文章が空である")
     if result.errors:
         return result
-    career = Source(original + "\n" + memo)
-    target = Source("\n".join(targets))
+    # 空行で分けて、元の文章の末尾とメモの先頭を 1 つの数値に読まない。
+    career = Source(original + "\n\n" + memo)
+    target = Source("\n\n".join(targets))
     seen: set[str] = set()
     for number, line in enumerate(_normalize(rewritten).splitlines(), start=1):
         for item in extract(line):
@@ -205,13 +281,18 @@ def validate(rewritten: str, original: str, memo: str = "", targets: Sequence[st
             path = f"{number} 行目"
             if item.kind != "数値" and target.has(item):
                 result.add_warning(
-                    path, f"{item.kind}「{item.text}」は応募先の資料から取られている。応募先について書く文で使う"
+                    path,
+                    f"{item.kind}「{item.text}」は応募先の資料から取られている。応募先について書く文で使う",
                 )
                 continue
-            message = f"{item.kind}「{item.text}」は、元の文章にもメモにも書かれていない"
+            message = (
+                f"{item.kind}「{item.text}」は、元の文章にもメモにも書かれていない"
+            )
             written = sorted(career.numbers.get(item.value, {}).values())
             if written:
-                message += f"（元の文章とメモでは「{'」「'.join(written)}」と書かれている）"
+                message += (
+                    f"（元の文章とメモでは「{'」「'.join(written)}」と書かれている）"
+                )
             result.add_error(path, message)
     return result
 
@@ -254,10 +335,15 @@ def quote_in_source(quote: str, text: str) -> bool:
     start = s.find(q)
     while start != -1:
         end = start + len(q)
-        cut_before = q[0].isdigit() and start > 0 and (s[start - 1].isdigit() or s[start - 1] in ".,")
-        after = s[end:end + 2]
+        cut_before = (
+            q[0].isdigit()
+            and start > 0
+            and (s[start - 1].isdigit() or s[start - 1] in ".,")
+        )
+        after = s[end : end + 2]
         cut_after = q[-1].isdigit() and (
-            after[:1].isdigit() or (after[:1] in (".", ",") and len(after) > 1 and after[1].isdigit())
+            after[:1].isdigit()
+            or (after[:1] in (".", ",") and len(after) > 1 and after[1].isdigit())
         )
         if not (cut_before or cut_after):
             return True
@@ -274,33 +360,50 @@ def load_target(path: str) -> str:
     """応募先の資料を文章として読む。.json のファイルは、中の文字列を 1 行ずつ並べた文章にする。"""
     text = load_text(path)
     if path.lower().endswith(".json"):
-        return "\n".join(_json_strings(json.loads(text)))
+        # 空行で分けて、隣の文字列とつながった言葉を読まない。
+        return "\n\n".join(_json_strings(json.loads(text)))
     return text
 
 
 def format_report(result: ValidationResult, path: str) -> str:
     lines = [f"検証対象: {path}"]
     lines += result.errors + result.warnings
-    lines.append(f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）")
+    lines.append(
+        f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）"
+    )
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="書き換えた応募書類の文章を、元の文章とメモに照らして検証する")
+    parser = argparse.ArgumentParser(
+        description="書き換えた応募書類の文章を、元の文章とメモに照らして検証する"
+    )
     parser.add_argument("path", help="書き換え後の文章")
     parser.add_argument("--original", required=True, help="利用者が渡した元の文章")
     parser.add_argument("--memo", help="依頼時のメモ")
     parser.add_argument(
-        "--target", action="append", default=[], help="応募先の資料（posting-check.json、report.md）。複数回指定できる"
+        "--target",
+        action="append",
+        default=[],
+        help="応募先の資料（posting-check.json、report.md）。複数回指定できる",
     )
     parser.add_argument("--json", action="store_true", help="結果を JSON で出力する")
     args = parser.parse_args(argv)
+    with contextlib.suppress(AttributeError, ValueError):
+        sys.stdout.reconfigure(encoding="utf-8")
+
+    def read(load, path: str) -> str:
+        try:
+            return load(path)
+        except (OSError, ValueError) as e:
+            raise ValueError(f"{path}: {e}") from e
+
     try:
-        rewritten = load_text(args.path)
-        original = load_text(args.original)
-        memo = load_text(args.memo) if args.memo else ""
-        targets = [load_target(p) for p in args.target]
-    except (OSError, ValueError) as e:
+        rewritten = read(load_text, args.path)
+        original = read(load_text, args.original)
+        memo = read(load_text, args.memo) if args.memo else ""
+        targets = [read(load_target, p) for p in args.target]
+    except ValueError as e:
         result = ValidationResult()
         result.add_error("$", f"ファイルを読めない: {e}")
     else:

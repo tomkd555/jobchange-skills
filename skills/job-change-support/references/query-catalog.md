@@ -193,7 +193,7 @@ The query cap is **12 per search session**. The breakdown is as follows.
 
 12 is a ceiling. Stopping once enough postings meeting the required conditions have been gathered is acceptable (the basis is "Search volume does not predict employment quality" in `search-methods.md`).
 
-Separate from these 12 (the primary set), queries for the derivation lanes the user chose are run. Up to 3 queries per lane. Even choosing all 10 lanes adds at most 30 more. The canonical definition of how lanes are built is `derivation-lanes.md`. The reason the primary set's query count is not reduced to make room for the lanes is in `search-methods.md`. A lane's queries are also recorded one by one in `search_log`, with `search_set` set to `derived` and `lane` set to the lane name. The same `search_set` and `lane` are written for the postings adopted. Whoever handles the primary set does not search the lanes, and whoever handles a lane searches only the lane assigned to them.
+Separate from these 12 (the primary set), queries for the derivation lanes the user chose are run. Up to 3 queries per lane. Even choosing all 10 lanes adds at most 30 more. The canonical definition of how lanes are built is `derivation-lanes.md`. The reason the primary set's query count is not reduced to make room for the lanes is in `search-methods.md`. A lane's queries are also recorded one by one in `search_log`, with `lane` set to the lane name. The same `lane` is written for the postings adopted. Someone who handles the primary set leaves the lanes unsearched. Whoever handles a lane searches only the lane assigned to them.
 
 
 ### How to build synonyms
@@ -285,10 +285,19 @@ This re-judging is observation-layer work that corrects for what the search rout
 An aggregator pulls the same posting in from multiple aggregation sources, so an identical posting can appear repeatedly under different URLs. A posting whose following composite key matches another's is treated as identical, and only one is kept.
 
 ```
-normalised company name ∥ first 12 characters of the occupation name ∥ work location (municipality) ∥ salary range
+normalised company name ∥ whole job title ∥ place of work (location) ∥ salary range (salary_range)
 ```
 
-The normalised company name is obtained by converting full-width alphanumerics to half-width, removing whitespace, stripping a corporate-form notation ("株式会社," "（株）," "(株)," "有限会社," "合同会社") from the leading and trailing positions, and lowercasing letters. The canonical definition of the rule is in the `results[].company_key` section of `job-search-format.md`, and its implementation is `normalize_company_key` in `scripts/validate_job_search_results.py`.
+The place of work and the salary range are compared as strings after NFKC normalisation with all whitespace removed. A missing or `null` value equals another missing or `null` value. The job title is compared with all whitespace removed and letters lowercased. A result with an empty company name or title is never a duplicate.
+
+The normalised company name is obtained by these steps:
+
+- convert full-width alphanumerics to half-width
+- remove whitespace
+- strip a corporate-form notation (such as "株式会社," "(株)," "有限会社," "合同会社") from the leading and trailing positions
+- lowercase letters
+
+The canonical definition of the rule is `normalize_company_key` in `scripts/validate_job_search_results.py`.
 
 When the key matches, the one kept is chosen by the following priority, so that the listing closest to primary information is retained.
 
@@ -302,7 +311,7 @@ The count removed is recorded in `coverage_notes`.
 
 An exact match on the composite key misses the following 2 cases.
 
-- The first 12 characters of the occupation name differ due to a site-specific prefix (such as "【急募】" (urgent) or "【リモート可】" (remote allowed), or a company brand name).
+- The job title differs due to a site-specific prefix. Examples are "【急募】" (urgent), "【リモート可】" (remote allowed) and a company brand name.
 - The salary range renders as a different string between a site that shows base salary alone and one that includes bonus.
 
 So a second stage follows the exact match. A pair whose normalised company name and work location (municipality) match, and whose occupation-name similarity is 0.8 or higher, is listed in `coverage_notes` as "a posting that may be identical". It is not merged automatically, since merging risks dropping a different posting whose conditions truly differ. The occupation-name normalisation and similarity are as follows.

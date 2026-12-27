@@ -30,7 +30,7 @@ The count (three queries each) and the salary raise are operational conventions 
 
 ## How to choose
 
-Step 1 confirms lanes in three AskUserQuestion calls, one single-select question each (`references/question-protocol.md`). Each call offers the lanes of one group and 「この群からは追加しない」; the user picks one lane per group, so the three calls yield at most three lanes and the cap needs no further question.
+Step 2 of the job search procedure confirms lanes in three AskUserQuestion calls (`references/question-protocol.md`). Each call holds one single-select question. It offers the lanes of one group and 「この群からは追加しない」. The user picks one lane per group. These calls therefore yield at most three lanes, and the cap needs no further question.
 
 | Call | Header | Options |
 |---|---|---|

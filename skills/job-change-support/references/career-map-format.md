@@ -1,8 +1,15 @@
 # career/map.json specification (career-map-format)
 
-The canonical specification of the career map. The map lists the jobs and projects of the user's career that the documents name, one entry for each, with the sentences of the user's own documents. It shows what the documents state. The documents hold an outline of each job, and the inventory of the episode organisation asks for the work they leave out. The main session writes the map in Step 0 of the episode organisation (`references/procedure-episode-organize.md`), which reads it for the inventory and the cue lines. The interview preparation (`references/procedure-episodes.md`) reads it as well. `scripts/validate_career_map.py` checks a map against its sources.
+The canonical specification of the career map. The map lists the jobs and projects of the user's career that are named in the documents and in the memo of the user. It holds one entry for each of them with the sentences of those files. It shows what the files state. The documents hold an outline of each job. The user is asked for the work they leave out in the inventory of the episode organisation. The main session writes the map in Step 0 of the episode organisation (`references/procedure-episode-organize.md`). The organisation reads the map for the inventory, for the period of a record and for the cue lines. The interview preparation (`references/procedure-episodes.md`) reads it as well. `scripts/validate_career_map.py` checks a map against its sources.
 
-Location: `{DATA_ROOT}/career-private/career/map.json`, beside `career/sources/`, which holds the texts the map quotes. The sources are `resume.md` (the 履歴書), `cv.md` (the 職務経歴書) and `chronology.md` (the user's chronology in bullet points, with each addition or correction appended as the user wrote it). Each file holds the text as the user gave it. All of them state the user's career, so they are personal information and live under `career-private/`. An agent with web tools never receives their path or their content.
+Location: `{DATA_ROOT}/career-private/career/map.json`. It lies beside `career/sources/`. That folder holds the texts the map quotes. The sources are these files:
+
+- `resume.md` (the 履歴書)
+- `cv.md` (the 職務経歴書)
+- `chronology.md` (the user's chronology in bullet points, with each addition or correction appended as the user wrote it)
+- `memo.md` (the user's standing memo about their work, with each later memo appended)
+
+Each file holds the text as the user gave it. All of them state the user's career. They are therefore personal information and live under `career-private/`. An agent with web tools never receives their path or their content.
 
 Every string of the map is a quotation: a stretch of a source that occurs there word for word. The map holds no paraphrase and no value the sources lack.
 
@@ -39,7 +46,7 @@ The fields below are required, apart from `context`.
 |---|---|
 | `schema_version` | `"1.1"`. `"1.0"` has no `context` and stays known. Another value is WARN |
 | `built_at` | A real date `YYYY-MM-DD` |
-| `sources` | One or more of `resume`, `cv`, `chronology`, each once. Each is passed to the validator as `--source {path}`, and the file name without `.md` is the source name |
+| `sources` | One or more of `resume`, `cv`, `chronology`, `memo`, each once. Each is passed to the validator as `--source {path}`, and the file name without `.md` is the source name |
 | `entries` | One or more entries. An entry is a job or a project: work that the user did over a period. The employer is no entry |
 | `entry_id` | `c` plus two digits, unique. A rebuilt map keeps the id of every row it already had, and a new row takes the next free number |
 | `label` | `{quote, source}`: the job or project in the document's words. A line that names the employer alone is no label |
@@ -50,7 +57,7 @@ The fields below are required, apart from `context`.
 | `source` | One of the names in `sources` |
 | `context` | Optional. Array, empty allowed, of `{kind, quote, source}`: the sentences of the documents that describe the employer or sum up several jobs. `quote` and `source` follow the rules above |
 | `kind` | `employer` or `summary`, from the list below |
-| `outside` | Object. For each source name, the array of the 1-based line numbers the map leaves out on purpose: contact details, education, licences, 志望動機, 本人希望, and a line of a document that the user corrected in `chronology.md` (the map then quotes the correction from `chronology`). Lines are counted by LF |
+| `outside` | Object. It maps each source name to an array of 1-based line numbers. These are the lines the map leaves out on purpose. They cover contact details and education. They also cover licences, 志望動機 and 本人希望. A line of the memo is left out when it does not give any work or leaves its job open. A line of a document is left out when the user corrected it in `chronology.md`. The map then quotes the correction from `chronology`. Lines are counted by LF |
 
 ### Statement fields
 
@@ -66,7 +73,11 @@ The fields below are required, apart from `context`.
 | `action` | What the user did |
 | `other` | A sentence that fits no other field |
 
-Assigning a sentence to a field is the procedure's inference. It decides where the procedure shows the sentence, and the user sees the sentence itself. The `action` and `result` statements of an entry are the first lines of its inventory, and the `period`, `situation` and `role` statements are the cue lines of its questions.
+Assigning a sentence to a field is the procedure's inference. It decides where the procedure uses the sentence, and the user sees the sentence itself. The organisation procedure uses the quotations of an entry in three ways:
+
+- The `action` and `result` statements are the first lines of its inventory. The one that seeded a candidate fills fields in the record of that candidate without a question. These are `task`, `actions` and `result`. It fills the parts it states.
+- The `period` of the entry fills `period` without a question in each record of the entry whose account does not give a period.
+- The first `situation` statement and the first `role` statement are the cue lines of the questions on those fields.
 
 ### Context kinds
 
@@ -95,7 +106,7 @@ ERROR:
 - a name in `sources` has no `--source` file, or a `--source` file cannot be read
 - a `quote` is absent from its source
 - a line number in `outside` lies beyond the last line of its source
-- a `--source` file has a name (the file name without `.md`) that `sources` lacks, so that an addition in `chronology.md` is never left unchecked
+- a `--source` file has a name (the file name without `.md`) that `sources` lacks. As a result, an addition in `chronology.md` or `memo.md` is never left unchecked
 
 WARN:
 

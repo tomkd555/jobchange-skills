@@ -52,6 +52,8 @@ python {SKILL_DIR}/scripts/validate_posting_check.py {DATA_ROOT}/companies/{slug
 
 Fix any ERROR and validate again before Step 4.
 
+When Chrome is unavailable, skip items 1 to 3. Request the text of a posting page that WebFetch could not open from the user as pasted text. Add 「Chrome を使えなかったため、しょくばらぼの 3 項目は取得していない」 to `open_questions`. Then run the validation of item 4.
+
 ### Step 4 The match (main session)
 
 1. Read `wishes.json` (validate it with `scripts/validate_wishes.py`). When it does not exist, skip this step, tell the user that the job search or the decision procedure creates the condition sheet, and write the match record the next time this posting is checked or when the decision skill starts.

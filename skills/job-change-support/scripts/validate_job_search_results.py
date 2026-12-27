@@ -9,6 +9,7 @@ CLI:
 
 終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
 """
+
 from __future__ import annotations
 
 import argparse
@@ -19,6 +20,8 @@ import sys
 import unicodedata
 from dataclasses import dataclass, field
 from typing import Any
+
+from field_catalog import load_catalog
 
 KNOWN_SCHEMA_VERSIONS = ("3.0",)
 VALID_MODES = ("fuzzy", "similar_better")
@@ -44,17 +47,18 @@ LEGAL_CHECK_KEYS = (
 )
 LEGAL_CHECK_RESULTS = ("stated", "missing", "not_applicable")
 MATCH_RESULTS = ("meets", "not_meets", "unknown")
+CONDITION_LEVELS = ("must", "want")
 READ_VIA = ("webfetch", "chrome")
 
 # validate_company_index.SLUG_PATTERN と同じ正規表現（test_vocabulary_sync.py が一致を守る）。
 _SLUG_RE = re.compile(
     r"^([A-Z]_)?"
-    r"[0-9A-Za-z぀-ヿ㐀-鿿＀-￯]"
-    r"[0-9A-Za-z぀-ヿ㐀-鿿＀-￯-]*$"
+    r"[0-9A-Za-z々〆〇぀-ヿ㐀-鿿＀-￯]"
+    r"[0-9A-Za-z々〆〇぀-ヿ㐀-鿿＀-￯-]*$"
 )
 _SEARCH_ID_RE = re.compile(r"^[0-9]{8}-[0-9a-z][0-9a-z-]*$")
 _CONDITION_ID_RE = re.compile(r"^c[0-9]{3}$")
-_POSTING_ID_RE = re.compile(r"^(.+)-[0-9]{8}-[0-9]{2}$")
+_POSTING_ID_RE = re.compile(r"^(.+)-([0-9]{8})-[0-9]{2}$")
 _DATE_RE = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")
 # 1 レーンあたりの検索件数の目安（derivation-lanes.md の「up to 3」）。
 _MAX_QUERIES_PER_LANE = 3
@@ -91,7 +95,7 @@ def normalize_company_key(name: Any) -> str:
         changed = False
         for token in _LEGAL_ENTITY_TOKENS:
             if s.startswith(token):
-                s = s[len(token):]
+                s = s[len(token) :]
                 changed = True
             if s.endswith(token):
                 s = s[: -len(token)]
@@ -142,7 +146,9 @@ def _is_date(value: Any) -> bool:
     return True
 
 
-def _check_date(value: Any, path: str, result: ValidationResult, nullable: bool = False) -> None:
+def _check_date(
+    value: Any, path: str, result: ValidationResult, nullable: bool = False
+) -> None:
     if value is None and nullable:
         return
     if not _is_date(value):
@@ -152,8 +158,14 @@ def _check_date(value: Any, path: str, result: ValidationResult, nullable: bool 
 def _validate_root(doc: dict, result: ValidationResult) -> tuple[list[dict], set[str]]:
     """ルート項目を検査し、(conditions の有効な要素, derivations の lane 集合) を返す。"""
     types = {
-        "schema_version": str, "search_id": str, "mode": str, "executed_at": str,
-        "conditions": list, "derivations": list, "results": list, "search_log": list,
+        "schema_version": str,
+        "search_id": str,
+        "mode": str,
+        "executed_at": str,
+        "conditions": list,
+        "derivations": list,
+        "results": list,
+        "search_log": list,
     }
     for key, typ in types.items():
         if key not in doc:
@@ -161,8 +173,13 @@ def _validate_root(doc: dict, result: ValidationResult) -> tuple[list[dict], set
         elif not isinstance(doc[key], typ):
             result.add_error(key, f"{typ.__name__} でなければならない")
 
-    if isinstance(doc.get("schema_version"), str) and doc["schema_version"] not in KNOWN_SCHEMA_VERSIONS:
-        result.add_warning("schema_version", f"既知の版 {KNOWN_SCHEMA_VERSIONS} の外である")
+    if (
+        isinstance(doc.get("schema_version"), str)
+        and doc["schema_version"] not in KNOWN_SCHEMA_VERSIONS
+    ):
+        result.add_warning(
+            "schema_version", f"既知の版 {KNOWN_SCHEMA_VERSIONS} の外である"
+        )
 
     executed_at = doc.get("executed_at")
     if isinstance(executed_at, str):
@@ -183,11 +200,22 @@ def _validate_root(doc: dict, result: ValidationResult) -> tuple[list[dict], set
     if baseline is not None:
         pid = baseline.get("posting_id") if isinstance(baseline, dict) else None
         if not _nonempty(pid):
-            result.add_error("baseline", "posting_id 文字列を持つオブジェクトまたは null でなければならない")
+            result.add_error(
+                "baseline",
+                "posting_id 文字列を持つオブジェクトまたは null でなければならない",
+            )
         else:
             m = _POSTING_ID_RE.match(pid)
-            if not m or not _SLUG_RE.match(m.group(1)):
-                result.add_error("baseline.posting_id", "{slug}-{YYYYMMDD}-{NN} 形式でなければならない")
+            ymd = m.group(2) if m else ""
+            if (
+                not m
+                or not _SLUG_RE.match(m.group(1))
+                or not _is_date(f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}")
+            ):
+                result.add_error(
+                    "baseline.posting_id",
+                    "{slug}-{YYYYMMDD}-{NN} 形式でなければならない",
+                )
         if mode == "fuzzy":
             result.add_warning("baseline", "fuzzy では baseline を持たない")
     elif mode == "similar_better":
@@ -196,10 +224,13 @@ def _validate_root(doc: dict, result: ValidationResult) -> tuple[list[dict], set
     if not isinstance(doc.get("coverage_notes", ""), (str, type(None))):
         result.add_error("coverage_notes", "文字列でなければならない")
     oq = doc.get("open_questions")
-    if oq is not None and (not isinstance(oq, list) or not all(isinstance(q, str) for q in oq)):
+    if oq is not None and (
+        not isinstance(oq, list) or not all(isinstance(q, str) for q in oq)
+    ):
         result.add_error("open_questions", "文字列の配列でなければならない")
 
     conditions: list[dict] = []
+    kinds = load_catalog().enum_values("condition_kind")
     if isinstance(doc.get("conditions"), list):
         if not doc["conditions"]:
             result.add_warning("conditions", "conditions が空である")
@@ -208,11 +239,20 @@ def _validate_root(doc: dict, result: ValidationResult) -> tuple[list[dict], set
             if not isinstance(c, dict):
                 result.add_error(path, "オブジェクトでなければならない")
                 continue
-            if not (isinstance(c.get("condition_id"), str) and _CONDITION_ID_RE.match(c["condition_id"])):
+            if not (
+                isinstance(c.get("condition_id"), str)
+                and _CONDITION_ID_RE.match(c["condition_id"])
+            ):
                 result.add_error(f"{path}.condition_id", "^c[0-9]{3}$ に合わない")
             for k in ("kind", "text", "level"):
                 if not _nonempty(c.get(k)):
                     result.add_error(f"{path}.{k}", "空でない文字列でなければならない")
+            if _nonempty(c.get("kind")) and c["kind"] not in kinds:
+                result.add_warning(f"{path}.kind", f"{kinds} の外である")
+            if _nonempty(c.get("level")) and c["level"] not in CONDITION_LEVELS:
+                result.add_error(
+                    f"{path}.level", f"{CONDITION_LEVELS} のいずれかでなければならない"
+                )
             conditions.append(c)
 
     lanes: set[str] = set()
@@ -224,16 +264,23 @@ def _validate_root(doc: dict, result: ValidationResult) -> tuple[list[dict], set
                 continue
             lane = d.get("lane")
             if lane not in DERIVATION_LANES:
-                result.add_error(f"{path}.lane", f"{DERIVATION_LANES} のいずれかでなければならない")
+                result.add_error(
+                    f"{path}.lane", f"{DERIVATION_LANES} のいずれかでなければならない"
+                )
             elif lane in lanes:
                 result.add_error(f"{path}.lane", f"lane {lane} が重複している")
             else:
                 lanes.add(lane)
             cc = d.get("changed_conditions")
             if not isinstance(cc, list) or not all(_nonempty(x) for x in cc):
-                result.add_error(f"{path}.changed_conditions", "空でない文字列の配列でなければならない")
+                result.add_error(
+                    f"{path}.changed_conditions",
+                    "空でない文字列の配列でなければならない",
+                )
             if not _nonempty(d.get("rationale")):
-                result.add_error(f"{path}.rationale", "空でない文字列でなければならない")
+                result.add_error(
+                    f"{path}.rationale", "空でない文字列でなければならない"
+                )
     return conditions, lanes
 
 
@@ -258,15 +305,25 @@ def _validate_legal_check(lc: Any, path: str, result: ValidationResult) -> int:
             result.add_error(p, "result と quote を持つオブジェクトでなければならない")
             continue
         if item["result"] not in LEGAL_CHECK_RESULTS:
-            result.add_error(f"{p}.result", f"{LEGAL_CHECK_RESULTS} のいずれかでなければならない")
+            result.add_error(
+                f"{p}.result", f"{LEGAL_CHECK_RESULTS} のいずれかでなければならない"
+            )
         elif item["result"] == "stated" and not _nonempty(item["quote"]):
-            result.add_error(f"{p}.quote", "result が stated のとき quote は空にできない")
+            result.add_error(
+                f"{p}.quote", "result が stated のとき quote は空にできない"
+            )
         elif item["result"] == "missing":
             missing += 1
+        elif item["result"] == "not_applicable" and key != "contract_renewal_cap":
+            result.add_warning(
+                f"{p}.result", "not_applicable は contract_renewal_cap だけに書く"
+            )
     return missing
 
 
-def _validate_must_match(mm: Any, must_ids: set[str], path: str, result: ValidationResult) -> None:
+def _validate_must_match(
+    mm: Any, must_ids: set[str], path: str, result: ValidationResult
+) -> None:
     if not isinstance(mm, list):
         result.add_error(path, "配列でなければならない")
         return
@@ -276,11 +333,17 @@ def _validate_must_match(mm: Any, must_ids: set[str], path: str, result: Validat
         if not isinstance(m, dict):
             result.add_error(p, "オブジェクトでなければならない")
             continue
-        seen.append(m.get("condition_id"))
+        cid = m.get("condition_id")
+        # 配列とオブジェクトは集合に入れられないので、表記の文字列で数える
+        seen.append(repr(cid) if isinstance(cid, (list, dict)) else cid)
         if m.get("result") not in MATCH_RESULTS:
-            result.add_error(f"{p}.result", f"{MATCH_RESULTS} のいずれかでなければならない")
+            result.add_error(
+                f"{p}.result", f"{MATCH_RESULTS} のいずれかでなければならない"
+            )
         elif m["result"] in ("meets", "not_meets") and not _nonempty(m.get("basis")):
-            result.add_error(f"{p}.basis", "result が meets / not_meets のとき basis は空にできない")
+            result.add_error(
+                f"{p}.basis", "result が meets / not_meets のとき basis は空にできない"
+            )
     for cid in sorted(must_ids - set(seen)):
         result.add_error(path, f"must 条件 {cid} の判定が無い")
     for cid in seen:
@@ -291,13 +354,21 @@ def _validate_must_match(mm: Any, must_ids: set[str], path: str, result: Validat
 
 
 _NULLABLE_STR_KEYS = ("salary_range", "location", "remote_policy", "employment_type")
-_NULLABLE_KEYS = _NULLABLE_STR_KEYS + ("annual_holidays", "posted_at", "lane", "considering")
+_NULLABLE_KEYS = _NULLABLE_STR_KEYS + (
+    "annual_holidays",
+    "posted_at",
+    "lane",
+    "considering",
+)
 
 
-def _validate_results(doc: dict, conditions: list[dict], lanes: set[str], result: ValidationResult) -> set[str]:
+def _validate_results(
+    doc: dict, conditions: list[dict], lanes: set[str], result: ValidationResult
+) -> set[str]:
     """results を検査し、results が名指す lane の集合を返す。"""
     must_ids = {
-        c["condition_id"] for c in conditions
+        c["condition_id"]
+        for c in conditions
         if c.get("level") == "must" and isinstance(c.get("condition_id"), str)
     }
     results = doc.get("results")
@@ -324,40 +395,62 @@ def _validate_results(doc: dict, conditions: list[dict], lanes: set[str], result
         if "read_via" not in r:
             result.add_error(f"{path}.read_via", "必須項目が無い")
         elif r["read_via"] not in READ_VIA:
-            result.add_error(f"{path}.read_via", f"{READ_VIA} のいずれかでなければならない")
+            result.add_error(
+                f"{path}.read_via", f"{READ_VIA} のいずれかでなければならない"
+            )
         for key in _NULLABLE_KEYS:
             if key not in r:
-                result.add_error(f"{path}.{key}", "必須項目が無い（値が無いときは null）")
+                result.add_error(
+                    f"{path}.{key}", "必須項目が無い（値が無いときは null）"
+                )
         for key in _NULLABLE_STR_KEYS:
             if key in r and not isinstance(r[key], (str, type(None))):
-                result.add_error(f"{path}.{key}", "文字列または null でなければならない")
+                result.add_error(
+                    f"{path}.{key}", "文字列または null でなければならない"
+                )
         if r.get("annual_holidays") is not None and not _is_int(r["annual_holidays"]):
-            result.add_error(f"{path}.annual_holidays", "整数または null でなければならない")
+            result.add_error(
+                f"{path}.annual_holidays", "整数または null でなければならない"
+            )
         if "posted_at" in r:
             _check_date(r["posted_at"], f"{path}.posted_at", result, nullable=True)
         if r.get("lane") is not None:
-            if r["lane"] not in lanes:
+            if not isinstance(r["lane"], str) or r["lane"] not in lanes:
                 result.add_error(f"{path}.lane", "derivations に無い lane である")
             else:
                 used.add(r["lane"])
         if "considering" in r:
             considerings.append(r["considering"])
-            if r["considering"] not in (True, False, None):
-                result.add_error(f"{path}.considering", "true / false / null のいずれかでなければならない")
+            if r["considering"] is not None and not isinstance(r["considering"], bool):
+                result.add_error(
+                    f"{path}.considering",
+                    "true / false / null のいずれかでなければならない",
+                )
         if "legal_check" not in r:
             result.add_error(f"{path}.legal_check", "必須項目が無い")
-        elif _validate_legal_check(r["legal_check"], f"{path}.legal_check", result) >= 2:
-            result.add_warning(f"{path}.legal_check", "missing が 2 件以上ある（必須の記載項目を複数欠く求人）")
+        elif (
+            _validate_legal_check(r["legal_check"], f"{path}.legal_check", result) >= 2
+        ):
+            result.add_warning(
+                f"{path}.legal_check",
+                "missing が 2 件以上ある（必須の記載項目を複数欠く求人）",
+            )
         if "must_match" not in r:
             result.add_error(f"{path}.must_match", "必須項目が無い")
         else:
-            _validate_must_match(r["must_match"], must_ids, f"{path}.must_match", result)
+            _validate_must_match(
+                r["must_match"], must_ids, f"{path}.must_match", result
+            )
     if considerings and all(c is None for c in considerings):
-        result.add_warning("results", "considering が全件 null である（利用者がまだ印を付けていない）")
+        result.add_warning(
+            "results", "considering が全件 null である（利用者がまだ印を付けていない）"
+        )
     return used
 
 
-def _validate_search_log(doc: dict, lanes: set[str], used_lanes: set[str], result: ValidationResult) -> None:
+def _validate_search_log(
+    doc: dict, lanes: set[str], used_lanes: set[str], result: ValidationResult
+) -> None:
     log = doc.get("search_log")
     if not isinstance(log, list):
         return
@@ -370,31 +463,50 @@ def _validate_search_log(doc: dict, lanes: set[str], used_lanes: set[str], resul
         if not isinstance(e, dict):
             result.add_error(path, "オブジェクトでなければならない")
             continue
-        for key in ("query", "source", "url", "fetched_at", "hit_count", "adopted_count", "lane"):
+        for key in (
+            "query",
+            "source",
+            "url",
+            "fetched_at",
+            "hit_count",
+            "adopted_count",
+            "lane",
+        ):
             if key not in e:
                 result.add_error(f"{path}.{key}", "必須項目が無い")
         for key in ("query", "source"):
             if key in e and not _nonempty(e[key]):
                 result.add_error(f"{path}.{key}", "空でない文字列でなければならない")
-        if e.get("url") is not None and not (isinstance(e["url"], str) and e["url"].startswith("http")):
-            result.add_error(f"{path}.url", "http で始まる文字列または null でなければならない")
+        if e.get("url") is not None and not (
+            isinstance(e["url"], str) and e["url"].startswith("http")
+        ):
+            result.add_error(
+                f"{path}.url", "http で始まる文字列または null でなければならない"
+            )
         if "fetched_at" in e:
             _check_date(e["fetched_at"], f"{path}.fetched_at", result, nullable=True)
         for key in ("hit_count", "adopted_count"):
             if e.get(key) is not None and not (_is_int(e[key]) and e[key] >= 0):
-                result.add_error(f"{path}.{key}", "0 以上の整数または null でなければならない")
+                result.add_error(
+                    f"{path}.{key}", "0 以上の整数または null でなければならない"
+                )
         lane = e.get("lane")
         if lane is not None:
-            if lane not in lanes:
+            if not isinstance(lane, str) or lane not in lanes:
                 result.add_error(f"{path}.lane", "derivations に無い lane である")
             else:
                 per_lane[lane] = per_lane.get(lane, 0) + 1
     # 主検索（lane が null）は件数を数えない。上限の目安は派生レーンの検索に対するものである。
     for lane, n in per_lane.items():
         if n > _MAX_QUERIES_PER_LANE:
-            result.add_warning("search_log", f"lane {lane} の検索が {n} 件ある（目安は {_MAX_QUERIES_PER_LANE} 件まで）")
+            result.add_warning(
+                "search_log",
+                f"lane {lane} の検索が {n} 件ある（目安は {_MAX_QUERIES_PER_LANE} 件まで）",
+            )
     for lane in sorted(used_lanes - set(per_lane)):
-        result.add_error("search_log", f"results が名指す lane {lane} を持つ search_log が無い")
+        result.add_error(
+            "search_log", f"results が名指す lane {lane} を持つ search_log が無い"
+        )
 
 
 def validate(document: Any) -> ValidationResult:
@@ -415,7 +527,9 @@ def load_json(path: str) -> Any:
 
 def format_report(result: ValidationResult) -> str:
     status = "PASS" if result.ok else "FAIL"
-    lines = [f"検証結果: {status}（ERROR {len(result.errors)}件 / WARN {len(result.warnings)}件）"]
+    lines = [
+        f"検証結果: {status}（ERROR {len(result.errors)}件 / WARN {len(result.warnings)}件）"
+    ]
     lines.extend(result.errors)
     lines.extend(result.warnings)
     return "\n".join(lines)
@@ -427,8 +541,12 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         pass
 
-    parser = argparse.ArgumentParser(description="job-change-job-search 求人検索結果検証ツール")
-    parser.add_argument("results_path", help="検証対象の job_search_results.json ファイルパス")
+    parser = argparse.ArgumentParser(
+        description="job-change-job-search 求人検索結果検証ツール"
+    )
+    parser.add_argument(
+        "results_path", help="検証対象の job_search_results.json ファイルパス"
+    )
     parser.add_argument("--json", action="store_true", help="結果をJSON形式で出力する")
     args = parser.parse_args(argv)
 

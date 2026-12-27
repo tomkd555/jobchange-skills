@@ -24,8 +24,8 @@ Output path: `{DATA_ROOT}/job-search/{YYYYMMDD}-{condition slug}/job_search_resu
   "results": [
     {
       "title": "インフラエンジニア（AWS）",
-      "company_name": "架空アトラス株式会社",
-      "url": "https://example.com/jobs/atlas-infra",
+      "company_name": "サンプル電機株式会社",
+      "url": "https://example.com/jobs/sample-denki-infra",
       "source_site": "求人ボックス",
       "read_via": "webfetch",
       "quote": "年収 650 万〜900 万円／フルリモート可／年間休日 125 日",
@@ -138,7 +138,18 @@ python merge_search_results.py <search dir> [--json]
 python merge_search_results.py <search dir> --cleanup
 ```
 
-The merge concatenates `results` and `search_log`, removes duplicates whose normalised `company_name` and `title` agree (the first occurrence is kept, and the removed count is appended to `coverage_notes`), joins `coverage_notes` and `open_questions`, and writes `job_search_results.json`. Exit code 0 on success, 1 when no partial file exists or a partial file does not parse. `--cleanup` deletes the partial files after the validation has passed.
+The merge concatenates `results` and `search_log` and removes duplicate results. It then joins `coverage_notes` and `open_questions`. The output is `job_search_results.json`. Exit code 0 on success, 1 when no partial file exists or a partial file does not parse. `--cleanup` deletes the partial files after the validation has passed.
+
+The duplicate key is below. A pair of results that agree in every part of it are duplicates.
+
+| Part | Field | Comparison |
+|---|---|---|
+| Normalised company name | `company_name` | `normalize_company_key` in `scripts/validate_job_search_results.py` |
+| Whole job title | `title` | All whitespace removed, letters lowercased |
+| Place of work | `location` | NFKC, all whitespace removed |
+| Salary range | `salary_range` | NFKC, all whitespace removed |
+
+A missing or `null` `location` or `salary_range` equals another missing or `null` value. A result with an empty company name or title is never a duplicate. The first occurrence is kept. Each removed result gets one line in `coverage_notes` with its title and URL. A last line after them gives the removed count.
 
 ## Validation (validate_job_search_results.py)
 
@@ -153,7 +164,9 @@ ERROR:
 - the file does not parse as JSON, or the root is not an object
 - a required root field is missing or has the wrong type
 - `search_id` is malformed or its date part differs from `executed_at`; `mode` is outside its two values; `executed_at` is not a real date
-- `baseline` is present and is not an object with a `posting_id` string
+- the `level` of a condition is outside `must` and `want`
+- `baseline` is present and is something other than an object with a `posting_id` string
+- the date part of `baseline.posting_id` is no real date
 - a `derivations` element is not an object, its `lane` is outside the ten lanes or duplicated, `changed_conditions` is not an array of non-empty strings, or `rationale` is empty
 - a result is missing a required key, `url` does not start with `http`, `read_via` is outside its two values, a nullable field has the wrong type, `posted_at` is malformed, or `lane` names a lane absent from `derivations`
 - `legal_check` lacks a key or has an extra key; an item's `result` is outside its three values, or `quote` is empty while `result` is `stated`
@@ -166,6 +179,8 @@ WARN:
 
 - `schema_version` is outside the known versions
 - `conditions` or `results` is empty
+- the `kind` of a condition is outside `condition_kind` in the catalog
+- a `legal_check` item other than `contract_renewal_cap` has the result `not_applicable`
 - `baseline` under `fuzzy`, or no `baseline` under `similar_better`
 - more than three `search_log` elements for one lane
 - a result's `legal_check` has two or more `missing` items (the posting leaves out several required items)

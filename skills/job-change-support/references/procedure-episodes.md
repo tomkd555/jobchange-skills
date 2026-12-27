@@ -16,21 +16,22 @@ The procedure runs in the main session only, with no agent. No web tool therefor
 | 1 Episode records | The user's 履歴書 and 職務経歴書 or chronology, and the user's answers. Two procedures of their own: `references/procedure-episode-organize.md` and `references/procedure-episode-deep-dive.md` | `career/map.json`, `episodes/candidates.md`, `episodes/{episode id}.answers.md`, `episodes/{episode id}.json` |
 | 2 Criteria of one posting | `posting-check.json`, the newest research report, criteria the request states | The criteria table of the reply and of `talks/{posting id}/index.md` |
 | 3 Notes for one posting | One stored episode and one criterion it answers | `talks/{posting id}/{NN}-{episode id}.md` |
-| 4 Questions of one posting | `index.md`, the interview questions of the company research, `references/interview-questions.md` | `talks/{posting id}/questions.md` |
+| 4 Questions of one posting | `index.md`, the interview questions of the company research where a run exists, `references/interview-questions.md` | `talks/{posting id}/questions.md` |
 | 5 Mock interview | `questions.md`, the records and the answers files, the answers the user speaks | `talks/{posting id}/mock/{YYYYMMDD}-{n}.md` |
 
 The two procedures of Part 1 run alone when the request comes without a posting, and the stored episodes then serve any employer. Parts 2 and 3 run when the request gives a posting or a company. They send each criterion that has no stored episode to the organisation procedure, and each chosen episode that has no deep dive to the deep-dive procedure. Part 4 runs when the request asks for the questions of a posting's interview (「面接で聞かれる質問を調べて」), and Part 5 when it asks for a mock interview (「模擬面接をして」). Part 5 runs Part 4 first when the posting has no `questions.md`, and Part 4 runs Part 2 first when the posting has no `index.md`.
 
 ## Principles
 
-1. **The user's words are the only source of an episode's facts.** They are the answers of the two episode interviews and the sentences of the user's own documents that the user confirmed for the episode. The record and the notes take each period, figure, role, name and result from the answers file. A value inferred beyond those words is asked as a question. A question states only the figures and names that the user has already said or that a document the user handed over holds, quoted word for word. Every fact in the answers file therefore comes from the user's own memory or the user's own documents.
+1. **The user's words are the only source of an episode's facts.** They are the answers of the two episode interviews and the sentences of the user's own documents and memo that the answers file quotes. The record and the notes take each period, figure, role, name and result from the answers file. A value inferred beyond those words is asked as a question. A question states only the figures and names that the user has already said or that a document the user handed over holds. These are quoted word for word. Every fact in the answers file therefore comes from the user's own memory or the user's own documents.
 2. **One full record, and the emphasis chosen per employer.** The answers file is the log of facts. The record is its index in STAR order, complete and in the order of events. The emphasis for one employer is chosen in Part 3, for one criterion at a time. The Hello Work pamphlet says the content to stress differs by the company applied to [hellowork]. Preparation helps through knowing the criteria the employer assesses [atic-2009, atic-2014].
 3. **Parts 2 to 5 read stored files.** Their inputs are the answers files, the records, the posting check, the research run and the question catalog. The conversations of the two episode interviews are left out. They therefore give the same result in a new session. Part 5 adds the answers the user speaks in it.
-4. **Scripts check the result.** `scripts/validate_episode.py` reports every figure and name of a record or a notes file that the answers lack. `scripts/check_mock.py` reports every figure and name of the user's mock answers that the answers lack. The check of these files is these two scripts alone.
+4. **Scripts check the result.** `scripts/validate_episode.py` reports every figure and name of a record or a notes file that the answers lack. `scripts/check_mock.py` reports every figure and name in the mock answers of the user that the answers and the files of the target lack. The check of these files is these two scripts alone.
 5. **The procedure prepares material and asks questions, and the user speaks.** Amazon advises against memorizing STAR answers [amazon-3tips]. Employers treat generated answers during an interview as grounds for disqualification [itpro]. The notes are lines to speak from, prepared before the interview. In the mock interview the user answers aloud without the notes.
 6. **No rating.** No reply of this procedure rates an episode or an answer. It gives no score, no grade, no judgement of good or bad, no prediction of the outcome and no model answer. The review of a mock interview states what the records and the answers show. The user chooses the episode for each criterion, and the procedure quotes the sentences that show a criterion and proposes an order.
 7. **Every question of the company has a source.** A question of Part 4 comes from the company's own pages, from interview reports on review sites or from the catalog of `references/interview-questions.md`, and the table names its source. A question that no source states is never added. The follow-up questions of Part 5 have the fixed wording of the deep-dive procedure.
 8. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers may state one, and the files under `episodes/` and `talks/` keep them unchanged. These files stay in the main session.
+9. **A reply is short.** Every reply follows Principles 8 and 9 of `SKILL.md`. It holds a conclusion of three lines at most and one file path. It also holds either one block of three questions at most or one request. An episode and a candidate are named by their content. The tables and notes are in the files. So are the review and the results of the checks. They are shown when the user asks for them. An episode of a shown table comes with its headline.
 
 ## Data layout
 
@@ -41,7 +42,7 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/`.
 | `career-private/episodes/{episode id}.answers.md` | The user's answers of the two episode interviews for one episode, unchanged | read here; written by the organisation and deep-dive procedures. Parts 3 and 5 append the answers they draw |
 | `career-private/episodes/{episode id}.json` | The STAR record of the episode. Specification `references/episode-format.md` | read here; written by the organisation and deep-dive procedures |
 | `career-private/episodes/candidates.md` | The candidates: the pieces of work the user did in each job, one row each | read here; written by the organisation procedure |
-| `career-private/career/sources/` | The user's documents. Passed to the validator when an answers file holds a quotation line | read here; written by the organisation procedure |
+| `career-private/career/sources/` | The user's documents and the standing memo. Passed to the validator when an answers file holds a quotation line | read here; written by the organisation procedure |
 | `career-private/talks/{posting id}/index.md` | The criteria of one posting with their sources, and the episode chosen for each | main session |
 | `career-private/talks/{posting id}/{NN}-{episode id}.md` | The notes of one episode for one criterion of that posting | main session |
 | `career-private/talks/{posting id}/questions.md` | The questions of the company's interviews with their sources, what each confirms, and the criteria and the episodes linked to each | main session |
@@ -61,7 +62,7 @@ Part 1 is two procedures of their own. Each runs alone, on its own request, and 
 | Procedure | File | What it does | Request |
 |---|---|---|---|
 | Organisation | `references/procedure-episode-organize.md` | Reads the user's documents, builds the career map, takes stock of what the user did in each job and records the frame of one piece of work from one account | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
-| Deep dive | `references/procedure-episode-deep-dive.md` | Asks a stored episode in four rounds: the decisive action down four layers, the evidence of the result, the judgement and the other actions | 「e001 を深掘りして」「深掘りの続きをしたい」 |
+| Deep dive | `references/procedure-episode-deep-dive.md` | Asks a stored episode in four rounds. The rounds cover the decisive action down four layers and the evidence of the result. Then come the judgement and the other actions | 「障害対応の自動化の件を深掘りして」「深掘りの続きをしたい」 |
 
 Parts 2 to 5 read the records at whatever stage they are. The stage of every episode comes from one command:
 
@@ -81,10 +82,10 @@ python {SKILL_DIR}/scripts/episode_status.py {EP} --map {CAREER}/map.json
    - A criterion that names work, a skill or experience is shown by these fields. They are `role`, `task`, the `did` and the `detail` of an action and the angles `second_scene` and `own_part`.
    - A criterion that names conduct or a value is shown by these fields. They are the `reason`, the `basis` and the `obstacle` of an action, `constraints` together with the action taken under them, `lesson`, and the angles `others`, `alternatives` and `trigger`. The published scales rate the self-direction of an action and the difficulty it met [kaonavi, opm, tldv].
    - A criterion with no YES gets 0 件.
-5. Order the episodes of each criterion by the number of quoted sentences. On a tie the newer `recorded_at` comes first. Show the table with the first episode proposed for each criterion and its quoted sentences. Ask in a plain message for the rows to change. The user chooses the episode for each criterion, or none.
+5. Order the episodes of each criterion by the number of quoted sentences. On a tie the newer `recorded_at` comes first. Write the proposal to `{TALK}/index.draft.md` in the form of item 8. It holds the first episode proposed for each criterion and its quoted sentences. Then reply with the path and one request: 「評価基準 {n} 件のうち {n} 件に、合うエピソードの案を付けました。変更したい評価基準や、エピソードを新しく用意したい評価基準があれば、その内容を教えてください。なければ「なし」とお答えください。一覧をここで見る場合は「一覧を表示して」と入力してください。」 The user chooses the episode for each criterion, or none.
 6. Run the organisation procedure for each criterion with 0 件 that the user wants covered, by its section "An episode for one criterion" (`references/procedure-episode-organize.md`). It uses the theme `requirement` and that criterion, and it offers the candidates of `episodes/candidates.md` that have no record first.
 7. A chosen episode whose record has `deep_dive` `null` holds the frame alone. Offer the deep dive in one AskUserQuestion that names the episode by its headline. Question: 「{headline}」はまだ深掘りしていません。メモを作る前に深掘りしますか？ Options: 結果を左右した行動だけ深掘りする／今の記録でメモを作る. The first option runs round 1 of `references/procedure-episode-deep-dive.md` for that episode and returns here.
-8. Write `{TALK}/index.md`:
+8. Write the choices of the user into `{TALK}/index.md` and delete `{TALK}/index.draft.md`. `index.md` has this form:
 
    ```markdown
    # {company name} {job_title}（{posting id}）
@@ -168,18 +169,25 @@ Pass each of the two report files that the run holds. Leave both out when the co
 
 Reply in Japanese, conclusion first, built from the files of this run:
 
-1. 評価基準とエピソード: the table of `index.md`.
-2. メモ: the notes of each criterion.
-3. 検証: the result line of `validate_episode.py` for each file. Then each WARN item and the `not_recalled` fields of each episode used.
-4. The paths of the files written.
-5. One line asking the user to say each 本文 aloud once with a timer, and to change in their own words what runs long or short [dice].
+1. The conclusion in three lines at most. The first line gives the count of the notes written and the count of the criteria. It also gives the count of the criteria left without an episode. A WARN on a word that comes from a target alone adds one line with the count of such items. So does a `not_recalled` field of an episode used.
+2. The path of `{TALK}/index.md`. The notes lie beside it, one file for each criterion.
+3. One request to say each 本文 aloud once with a timer and to change in the user's own words what runs long or short [dice].
+
+Show the table of `index.md` and the notes when the user asks for them. The same holds for the WARN items and the `not_recalled` fields and the result of `validate_episode.py`.
 
 ## Part 4 Questions of one posting
 
 A company sets its evaluation items from the 人物像 it seeks, defines each item as behaviour and prepares the questions for each item [j-net21, indeed-structured, wantedly-sowa, opm]. Part 4 follows that chain backwards. It collects the questions that the company's interviews ask and links each one to the criteria of `index.md` and to the episodes chosen for them.
 
 1. Read `{TALK}/index.md`. A posting without it gets Part 2 first.
-2. Find the newest `companies/{slug}/research/{YYYYMMDD}/` that holds `digests/SQ6.md`, and call it `{RUN}`. A company with no such run gets a new company research (`references/procedure-company-research.md`). Tell the user in one line that it has started, and go on when its reply arrives. When the digest holds no item, go on with the catalog alone, and the reply says so.
+2. Find the newest `companies/{slug}/research/{YYYYMMDD}/` that holds `digests/SQ6.md`, and call it `{RUN}`. For a company with no such run, ask before anything starts, in one AskUserQuestion by `references/question-protocol.md`. A request that already states one of the two ways skips the question. Header: 質問の集め方. Question: 「{会社名}の面接で聞かれる質問は、まだ調べていません。どのように集めますか？」
+
+   | Option | Description | What follows |
+   |---|---|---|
+   | 企業研究をして集める | エージェントを 6 件以上起動して会社を調べ、採用ページと選考体験記にある質問を集めます。 | Run the company research (`references/procedure-company-research.md`). Tell the user in one line that it has started. When its reply arrives, `{RUN}` is the new run. Go on at item 3 with all three sources |
+   | 一般的な質問で表を作る | 中途採用の面接で一般的に聞かれる質問と、この求人の評価基準から表を作ります。 | Do not start any agent. No `{RUN}` exists. Go on at item 3 with the source 一般的な質問 alone, and take items 4 to 9 as they stand. The rows of the source 評価基準 come from item 5 |
+
+   The new run may end without `digests/SQ6.md`. The digest of a new or a stored run may be empty. In both cases go on with the source 一般的な質問 alone. In each case where the table rests on the general questions, the reply says so in one line.
 3. List the questions, one row each, from three sources:
    - **企業の採用ページ.** Each SQ6 item that quotes the company's own page on its selection: the steps, the points it says it looks at, and the questions it states.
    - **選考体験記.** Each question that interview reports on review sites state. Items that ask the same thing make one row. The row keeps the number of reports, the range of their dates, the stages and the jobs, and the evidence ids.
@@ -193,14 +201,14 @@ A company sets its evaluation items from the 人物像 it seeks, defines each it
 8. Order the rows by the stages of `references/interview-questions.md`. Inside a stage, a row with more reports comes first, and the catalog order follows.
 9. Write `{TALK}/questions.md` by `references/episode-format.md`.
 
-Reply in Japanese: the table, the questions left out of the practice, the research run used, and the path of the file.
+Reply in Japanese in three lines at most. The lines give the count of the questions by source. They give the date of the research run used or state that the table rests on the general questions. They also give the count of the rows with 0 件. Then come the path of `questions.md` and one request. While a row has 0 件, the request is the offer of the organisation procedure for one of them. The offer names that row by its criterion or its theme. With no such row it is the mock interview: 「{会社名}の模擬面接をして」. The table and the questions left out of the practice are shown when the user asks for them.
 
 ## Part 5 Mock interview
 
 The skill acts as the interviewer, and the user answers aloud without the notes.
 
 1. Read `{TALK}/questions.md`. A posting without it gets Part 4 first.
-2. Ask in a plain message which rows to practise: 「練習する質問の番号を答えてください。すべての質問を練習する場合は「すべて」と答えてください。」
+2. Ask in a plain message which rows to practise, with the path of `questions.md`: 「練習する質問の番号か内容を答えてください。すべての質問を練習する場合は「すべて」と答えてください。質問の一覧をここで見る場合は「一覧を表示して」と入力してください。」
 3. Send the briefing in one message: 「面接官として質問します。メモを見ずに声に出して答え、話した内容をそのまま入力してください。覚えていない点は「覚えていない」と答えてください。」
 4. For each row chosen, in the order of the table:
    1. Ask the question in the row's wording, alone in one message, and wait for the answer.
@@ -225,7 +233,7 @@ The skill acts as the interviewer, and the user answers aloud without the notes.
 
    The review holds no score, no grade, no judgement of good or bad, no prediction of the outcome and no model answer.
 
-Reply in Japanese: the review, the result line of `check_mock.py`, and the path of the mock file.
+Reply in Japanese in three lines at most. The lines give the count of the questions practised. They give the count of the items under 記録の回答にない項目 and the count of the actions under 触れなかった行動. Then come the path of the mock file and one request. That file holds the review. While an item of 記録の回答にない項目 waits for the user, the request is the question on the first one. Otherwise it is the request that rewrites one answer: 「{質問}の答えを台本にして」. The review and the result of `check_mock.py` are shown when the user asks for them.
 
 ## Validation (validate_episode.py)
 
@@ -268,7 +276,7 @@ The script reads the lines of the mock file that start with `>`, which are the u
 | Script | Use |
 |---|---|
 | `scripts/jc_config.py` | `--path career`, `--path episodes` and `--path talks` print the three directories |
-| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the candidates without a record. Exit 0 listed, 2 unreadable directory |
+| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the candidates without a record. With `--map` it prints the headline of each record beside its id in the list by map row. Exit 0 listed, 2 unreadable directory |
 | `scripts/validate_episode.py` | `{record} --answers {answers} [--notes {notes} [--target {file} ...]] [--source {file} ...] [--json]`. Exit 0 PASS (WARN only counts as PASS), 1 FAIL |
 | `scripts/check_mock.py` | `{mock} --answers {answers} [--answers ...] [--target {file} ...] [--json]`. Exit 0 no item, 1 items listed, 2 unreadable file |
 
@@ -286,7 +294,7 @@ The script reads the lines of the mock file that start with `>`, which are the u
 | `references/procedure-documents.md` | How a posting and its posting check are identified | Part 2 |
 | `references/evidence-grading.md` | Grade D of one interview report | Part 4 |
 | `references/pii-boundary.md` | That `career/`, `episodes/` and `talks/` stay in the main session | Every part |
-| `references/question-protocol.md` | One question per AskUserQuestion call, and free text in plain messages | Parts 2 and 5 |
+| `references/question-protocol.md` | One question per AskUserQuestion call, and free text in plain messages | Parts 2, 4 and 5 |
 
 ## Sources
 

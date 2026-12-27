@@ -14,13 +14,13 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
   "subject": "インフラ職 2 社の比較",
   "candidates": [
     {
-      "posting_id": "S_アクメクラウド-20261025-01",
-      "company_slug": "S_アクメクラウド",
+      "posting_id": "S_サンプル商事-20261025-01",
+      "company_slug": "S_サンプル商事",
       "label": "A"
     },
     {
-      "posting_id": "B_ベータシステムズ-20261028-01",
-      "company_slug": "B_ベータシステムズ",
+      "posting_id": "B_サンプル工業-20261028-01",
+      "company_slug": "B_サンプル工業",
       "label": "B"
     }
   ],
@@ -31,13 +31,13 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
       "condition_id": "c001",
       "direction": "higher",
       "values": {
-        "S_アクメクラウド-20261025-01": 6500000,
-        "B_ベータシステムズ-20261028-01": 7000000
+        "S_サンプル商事-20261025-01": 6500000,
+        "B_サンプル工業-20261028-01": 7000000
       },
       "ratings": null,
       "scaled": {
-        "S_アクメクラウド-20261025-01": 0.0,
-        "B_ベータシステムズ-20261028-01": 1.0
+        "S_サンプル商事-20261025-01": 0.0,
+        "B_サンプル工業-20261028-01": 1.0
       }
     },
     {
@@ -46,13 +46,13 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
       "condition_id": null,
       "direction": "lower",
       "values": {
-        "S_アクメクラウド-20261025-01": 25,
-        "B_ベータシステムズ-20261028-01": null
+        "S_サンプル商事-20261025-01": 25,
+        "B_サンプル工業-20261028-01": null
       },
       "ratings": null,
       "scaled": {
-        "S_アクメクラウド-20261025-01": 1.0,
-        "B_ベータシステムズ-20261028-01": null
+        "S_サンプル商事-20261025-01": 1.0,
+        "B_サンプル工業-20261028-01": null
       }
     },
     {
@@ -62,12 +62,12 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
       "direction": "higher",
       "values": null,
       "ratings": {
-        "S_アクメクラウド-20261025-01": 4,
-        "B_ベータシステムズ-20261028-01": 2
+        "S_サンプル商事-20261025-01": 4,
+        "B_サンプル工業-20261028-01": 2
       },
       "scaled": {
-        "S_アクメクラウド-20261025-01": 0.75,
-        "B_ベータシステムズ-20261028-01": 0.25
+        "S_サンプル商事-20261025-01": 0.75,
+        "B_サンプル工業-20261028-01": 0.25
       }
     }
   ],
@@ -81,7 +81,7 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
     "k03": 60,
     "k02": 40
   },
-  "chosen": "B_ベータシステムズ-20261028-01",
+  "chosen": "B_サンプル工業-20261028-01",
   "decisive_fields": [
     "k01"
   ],
@@ -122,38 +122,38 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
   },
   "scores": {
     "swing": {
-      "S_アクメクラウド-20261025-01": 0.425,
-      "B_ベータシステムズ-20261028-01": 0.7187
+      "S_サンプル商事-20261025-01": 0.425,
+      "B_サンプル工業-20261028-01": 0.7187
     },
     "roc": {
-      "S_アクメクラウド-20261025-01": 0.3194,
-      "B_ベータシステムズ-20261028-01": 0.7656
+      "S_サンプル商事-20261025-01": 0.3194,
+      "B_サンプル工業-20261028-01": 0.7656
     },
     "equal": {
-      "S_アクメクラウド-20261025-01": 0.5833,
-      "B_ベータシステムズ-20261028-01": 0.625
+      "S_サンプル商事-20261025-01": 0.5833,
+      "B_サンプル工業-20261028-01": 0.625
     },
     "want_count": {
-      "S_アクメクラウド-20261025-01": 0,
-      "B_ベータシステムズ-20261028-01": 0
+      "S_サンプル商事-20261025-01": 0,
+      "B_サンプル工業-20261028-01": 0
     }
   },
   "rankings": {
     "swing": [
-      "B_ベータシステムズ-20261028-01",
-      "S_アクメクラウド-20261025-01"
+      "B_サンプル工業-20261028-01",
+      "S_サンプル商事-20261025-01"
     ],
     "roc": [
-      "B_ベータシステムズ-20261028-01",
-      "S_アクメクラウド-20261025-01"
+      "B_サンプル工業-20261028-01",
+      "S_サンプル商事-20261025-01"
     ],
     "equal": [
-      "B_ベータシステムズ-20261028-01",
-      "S_アクメクラウド-20261025-01"
+      "B_サンプル工業-20261028-01",
+      "S_サンプル商事-20261025-01"
     ],
     "want_count": [
-      "S_アクメクラウド-20261025-01",
-      "B_ベータシステムズ-20261028-01"
+      "S_サンプル商事-20261025-01",
+      "B_サンプル工業-20261028-01"
     ]
   },
   "sensitivity": {
@@ -163,32 +163,32 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
       {
         "criterion_id": "k01",
         "change": "-20%",
-        "top": "B_ベータシステムズ-20261028-01"
+        "top": "B_サンプル工業-20261028-01"
       },
       {
         "criterion_id": "k01",
         "change": "+20%",
-        "top": "B_ベータシステムズ-20261028-01"
+        "top": "B_サンプル工業-20261028-01"
       },
       {
         "criterion_id": "k02",
         "change": "-20%",
-        "top": "B_ベータシステムズ-20261028-01"
+        "top": "B_サンプル工業-20261028-01"
       },
       {
         "criterion_id": "k02",
         "change": "+20%",
-        "top": "B_ベータシステムズ-20261028-01"
+        "top": "B_サンプル工業-20261028-01"
       },
       {
         "criterion_id": "k03",
         "change": "-20%",
-        "top": "B_ベータシステムズ-20261028-01"
+        "top": "B_サンプル工業-20261028-01"
       },
       {
         "criterion_id": "k03",
         "change": "+20%",
-        "top": "B_ベータシステムズ-20261028-01"
+        "top": "B_サンプル工業-20261028-01"
       }
     ]
   }
@@ -207,7 +207,7 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
 | `criteria` | Required | One or more elements with distinct `id` |
 | `swing_order` | Required | The criterion ids in the order the swing questions ranked them. A permutation of the criterion ids |
 | `swing_points` | Required | The 0 to 100 points the user gave each criterion, keyed by criterion id; the first of `swing_order` is 100 |
-| `weights` | Required | Keys `swing`, `roc`, `equal`, each an object keyed by criterion id whose values sum to 1 (tolerance 0.001) |
+| `weights` | Required | Keys `swing`, `roc`, `equal`, each an object keyed by criterion id whose values sum to 1. The tolerance is 0.001, or 0.00005 for each criterion where that is larger |
 | `scores` | Required | Keys `swing`, `roc`, `equal`, `want_count`, each keyed by `posting_id` |
 | `rankings` | Required | Keys `swing`, `roc`, `equal`, `want_count`, each a permutation of the candidate posting ids, best first |
 | `sensitivity` | Required | `delta` (0.2), `top_changes` (boolean), `details` (one element per criterion and direction) |
@@ -231,9 +231,9 @@ Location: `{DATA_ROOT}/career-private/decisions/{decision id}.json`. The decisio
 | `id` | Required | `k` plus two digits, unique |
 | `field_id` | Required | A field id in the catalog |
 | `condition_id` | Optional | The `wishes.json` condition this criterion comes from, or `null` for a posting-check field with no condition. Required when `field_id` is `custom` |
-| `direction` | Required | `higher` or `lower`. For a catalog field with a direction it equals the catalog's; for `custom` it is `higher` (a higher rating is better) |
-| `values` | Conditional | The raw value per candidate, keyed by `posting_id`, `null` for an unknown value. Required for a numeric catalog field; `null` for `custom` |
-| `ratings` | Conditional | The user's 1 to 5 rating per candidate. Required for `custom` and for a non-numeric catalog field; `null` for a numeric field |
+| `direction` | Required | `higher` or `lower`. For a catalog field with a direction it equals the catalog's; for `custom` and for a rated catalog field without a direction it is `higher` (a higher rating is better) |
+| `values` | Conditional | The raw value per candidate, keyed by `posting_id`, `null` for an unknown value. The value comes from the posting check or from the terms of an offer as the user states them. The record holds the number alone. The reply marks an offered value. Required for a numeric catalog field; `null` for `custom` and for a non-numeric catalog field |
+| `ratings` | Conditional | The user's 1 to 5 rating per candidate, keyed by `posting_id`, `null` for an unknown value. Where an offer states a term for the field, the rating is of that term. Required for `custom` and for a non-numeric catalog field; `null` for a numeric field |
 | `scaled` | Derived | The 0 to 1 value per candidate. Computed by `--fill` |
 
 ## Derived values (computed by --fill)
@@ -268,7 +268,7 @@ ERROR:
 - `field_id` is `custom` while `condition_id` is `null`
 - `values` or `ratings` is present for the wrong kind of criterion, has keys that differ from the candidate ids, or holds a value of the wrong type (a rating outside 1 to 5)
 - `swing_order` is not a permutation of the criterion ids; `swing_points` has different keys, a value outside 0 to 100, or the first criterion's points differ from 100
-- a `weights` method is missing or its values do not sum to 1 within 0.001
+- a `weights` method is missing or its values do not sum to 1 within the tolerance
 - a `rankings` method is missing or is not a permutation of the candidate ids
 - a derived field differs from the recomputed value by more than 0.0005
 - `chosen` is not `null` and not a candidate; a `decisive_fields` or `compromised_fields` element is not a criterion id

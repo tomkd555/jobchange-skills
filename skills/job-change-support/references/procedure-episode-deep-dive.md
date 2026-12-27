@@ -31,6 +31,7 @@ The rounds run in this order. A stored episode is ready for the notes of a posti
 7. **Scripts check the result.** `scripts/validate_episode.py` reports every figure and name of the record that the answers lack, and every question of a finished round that is still open. `scripts/episode_status.py` lists the rounds each episode has finished.
 8. **No rating.** No reply of this procedure rates an episode or an answer. It gives no score, no grade, no judgement of good or bad, no prediction of the outcome and no model answer. The closing reply lists the questions left open, as facts of the record.
 9. **The answers are stored as the user gave them.** A salary is never asked for. The user's own answers may state one, and the files under `episodes/` keep them unchanged. These files stay in the main session.
+10. **A reply is short.** Every reply follows Principles 8 and 9 of `SKILL.md`. It holds a conclusion of three lines at most and one file path. It also holds either one block of three questions at most or one request. An episode is named by its content. The limit leaves out what the user checks. That is the record shown in Step 1 and the fields shown in Step 4.
 
 ## Data layout
 
@@ -138,7 +139,7 @@ Steps 3 and 4 repeat for each round, and in round 4 for each action.
    ```
 
 3. Take the episode the request names by its id or its headline. A request that names a posting takes the episodes that `{TALK}/index.md` gives for its criteria, the ones with the fewest finished rounds first.
-4. Otherwise one AskUserQuestion offers up to 3 episodes, the ones with the fewest finished rounds first, and ほかのエピソードを表示する while more remain. With one episode there is no question. Question: どのエピソードを深掘りしますか？
+4. Otherwise one AskUserQuestion offers up to 3 episodes. Each is shown by its headline. The ones with the fewest finished rounds come first. The question also offers ほかのエピソードを表示する while more remain. With one episode there is no question. Question: どのエピソードを深掘りしますか？
 5. With no stored record, run `references/procedure-episode-organize.md` first. An episode the script lists under 聞き取り中 is finished there first.
 6. A record that the script marks 仕事全体をまとめた記録 sums up a whole job, and a deep dive on it stays at the outline of the job. Turn it into the record of one piece of work first (`references/procedure-episode-organize.md`, A record of a whole job), and deepen that record.
 7. A record of schema 1.0, 1.1 or 1.2 is rewritten as schema 1.3 before Step 1: see "Records of an earlier schema" below.
@@ -160,8 +161,8 @@ One AskUserQuestion offers the actions of the record as options, each in the use
 1. Take the next round that `deep_dive.rounds` lacks, in the order of the table. A round whose questions are all answered or listed in `not_recalled` is added to `rounds` without a question.
 2. List the open questions of the round: each key whose value is `null` and which `not_recalled` lacks. A question whose answer the answers file already holds is skipped, and its field takes that answer.
 3. Open the round with its label and the count of its open questions: 「{label}について、{n} 問伺います。」 In round 4 the opening names the action: 「「{行動}」について、{n} 問伺います。」
-4. In the single form each question is one message. In the block form the questions of the round go out as numbered lines, three to a message at most (`references/episode-interview-rules.md`).
-5. Append each answer to the answers file as the user wrote it. A piece of work that an answer names and that no row of `candidates.md` holds is appended there as a new candidate, and the closing reply names it.
+4. The questions of the round go out in the block form. They are numbered lines with three to a message at most. The user can ask for the single form at any time. In that form each question is one message (`references/episode-interview-rules.md`).
+5. Append each answer to the answers file as the user wrote it. A piece of work that an answer names and that no row of `candidates.md` holds is appended there as a new candidate. The closing reply gives the count of such rows.
 6. Close each question by the answer:
 
    | Answer | The field | `not_recalled` |
@@ -206,16 +207,15 @@ One AskUserQuestion offers the actions of the record as options, each in the use
 ### Step 5 Close
 
 1. Ask for the confidential items of this session in a plain message: 「今回の回答に、社外へ出せない企業名や金額、未公表の情報は含まれていますか。ある場合は、該当する言葉と伏せる際の言い換え表現を教えてください。なければ「なし」とお答えください。」 Each item is added to `confidential`, and the validator runs again. A session that added no answer skips the question.
-2. Run the status script and show the row of the episode.
-3. The closing reply gives:
-   - the fields added in this session
-   - the rounds finished and the rounds left
-   - the keys in `not_recalled` and the questions left open with あとで, each with its label. An interviewer may ask about them
-   - the candidates that this session added to `candidates.md`
-   - the result line of `validate_episode.py`
-   - the paths of the answers file and the record
+2. Run the status script and read the row of the episode.
+3. The closing reply gives three lines at most, one path and one request:
+   - the headline of the episode, with the labels of the rounds finished and of the rounds left
+   - the count of the questions without an answer. These are those in `not_recalled` and those left open with あとで. They are counted because they may come up in an interview. The count of the candidates that this session added stands on the same line
+   - when a notes file under `talks/` was written from this episode: the company of that posting. The line also says that a new run of the notes takes in the added fields
+   - the path of the record
+   - the request that continues the work: 「{出来事}の深掘りを続けて」 while a round is left, otherwise 「{会社名} の面接に向けてエピソードを合わせて」. It can start a new session
 
-   It says that the rounds left can start in a new session, and that the notes for one posting read the record as it is now. It gives requests such as 「{episode id} の深掘りを続けて」 and 「{会社名} の面接に向けてエピソードを合わせて」 as examples. When a notes file under `talks/` was written from this episode, it names the file and says that a new run of the notes takes in the added fields.
+   Show the fields added and the labels of the questions without an answer when the user asks for them. The same holds for the added candidates and the result of `validate_episode.py`.
 
 ## Records of an earlier schema
 
@@ -234,7 +234,7 @@ For a record of schema 1.1 or 1.2 the rounds then ask only what the earlier inte
 | Script | Use |
 |---|---|
 | `scripts/jc_config.py` | `--path episodes`, `--path career` and `--path talks` print the directories |
-| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the rounds left. Exit 0 listed, 2 unreadable directory |
+| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the rounds left. With `--map` it prints the headline of each record beside its id in the list by map row. Exit 0 listed, 2 unreadable directory |
 | `scripts/validate_episode.py` | `{record} --answers {answers} [--source {file} ...] [--json]`. Exit 0 PASS (WARN only counts as PASS), 1 FAIL. The checks are listed in `references/episode-format.md` |
 
 ## References

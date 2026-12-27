@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
   "companies": {
-    "acme-cloud": {
-      "name": "アクメクラウド株式会社",
-      "aliases": ["アクメクラウド", "Acme Cloud", "ACME Cloud, Inc."],
+    "sample-shoji": {
+      "name": "サンプル商事株式会社",
+      "aliases": ["サンプル商事", "Sample Shoji", "SAMPLE Shoji, Inc."],
       "created": "2026-07-12"
     },
-    "beta-systems": {
-      "name": "ベータシステムズ株式会社",
-      "aliases": ["ベータシステムズ", "Beta Systems"],
+    "sample-kogyo": {
+      "name": "サンプル工業株式会社",
+      "aliases": ["サンプル工業", "Sample Kogyo"],
       "created": "2026-07-12"
     },
-    "gamma-robotics": {
-      "name": "ガンマロボティクス株式会社",
-      "aliases": ["ガンマロボティクス"],
+    "sample-bussan": {
+      "name": "サンプル物産株式会社",
+      "aliases": ["サンプル物産"],
       "created": "2026-07-13"
     }
   }

@@ -9,9 +9,11 @@ CLI:
 
 終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
 """
+
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -33,15 +35,39 @@ _CATALOG_SECTION = {"job": "posting", "company": "company"}
 
 # 仕様の「Always write」の一覧。ここに無い項目は書かなくてよい。
 ALWAYS_WRITE_JOB = (
-    "company_name", "job_title", "industry", "employment_type", "work_location", "remote_policy",
-    "salary_min", "salary_max", "salary_basis", "fixed_overtime_included", "fixed_overtime_hours",
-    "scheduled_hours", "annual_holidays", "monthly_overtime_h", "paid_leave_rate",
-    "scope_of_change_duties", "scope_of_change_location", "contract_renewal_cap",
-    "requirements_must", "requirements_want", "selection_process", "posted_at",
+    "company_name",
+    "job_title",
+    "industry",
+    "employment_type",
+    "work_location",
+    "remote_policy",
+    "salary_min",
+    "salary_max",
+    "salary_basis",
+    "fixed_overtime_included",
+    "fixed_overtime_hours",
+    "scheduled_hours",
+    "annual_holidays",
+    "monthly_overtime_h",
+    "paid_leave_rate",
+    "scope_of_change_duties",
+    "scope_of_change_location",
+    "contract_renewal_cap",
+    "requirements_must",
+    "requirements_want",
+    "selection_process",
+    "posted_at",
 )
 ALWAYS_WRITE_COMPANY = (
-    "legal_entity_name", "employee_count", "avg_age", "avg_tenure_years", "avg_annual_salary",
-    "revenue_growth", "operating_margin", "equity_ratio", "labor_violation_listed",
+    "legal_entity_name",
+    "employee_count",
+    "avg_age",
+    "avg_tenure_years",
+    "avg_annual_salary",
+    "revenue_growth",
+    "operating_margin",
+    "equity_ratio",
+    "labor_violation_listed",
     "labor_violation_date",
 )
 # 値が null だと法定記載事項の欠落を示す項目
@@ -55,10 +81,15 @@ def parse_posting_id(posting_id: Any) -> tuple[str, str, str] | None:
     m = _POSTING_ID_RE.match(posting_id)
     if not m or not SLUG_PATTERN.match(m.group("slug")):
         return None
+    ymd = m.group("date")
+    if not is_date(f"{ymd[:4]}-{ymd[4:6]}-{ymd[6:]}"):
+        return None
     return m.group("slug"), m.group("date"), m.group("seq")
 
 
-def _check_entries(section: str, document: dict, catalog: Catalog, result: ValidationResult) -> None:
+def _check_entries(
+    section: str, document: dict, catalog: Catalog, result: ValidationResult
+) -> None:
     body = document.get(section)
     if not isinstance(body, dict):
         result.add_error(section, f"{section} はオブジェクトで必須である")
@@ -69,8 +100,17 @@ def _check_entries(section: str, document: dict, catalog: Catalog, result: Valid
         if field_ is None:
             result.add_error(path, "辞書に無い項目である")
             continue
-        if field_.section != _CATALOG_SECTION[section]:
-            result.add_error(path, f"{field_id} は {field_.section} の項目であり、{section} には書けない")
+        # しょくばらぼの値は求人票の項目と同じ id で企業側に足す
+        from_shokuba = (
+            section == "company"
+            and field_.section == "posting"
+            and "shokuba_labo" in field_.sources
+        )
+        if field_.section != _CATALOG_SECTION[section] and not from_shokuba:
+            result.add_error(
+                path,
+                f"{field_id} は {field_.section} の項目であり、{section} には書けない",
+            )
             continue
         if isinstance(entry, list):
             if section == "job":
@@ -86,12 +126,22 @@ def _check_entries(section: str, document: dict, catalog: Catalog, result: Valid
             if not isinstance(obj, dict) or obj.get("value") is None:
                 continue
             grade = obj.get("grade")
-            if grade in catalog.enums.get("grade", {}) and grade != "A":
-                result.add_warning(where, f"grade が {grade} である（確認は公式の出典に限るので A で書く）")
+            if (
+                isinstance(grade, str)
+                and grade in catalog.enums.get("grade", {})
+                and grade != "A"
+            ):
+                result.add_warning(
+                    where,
+                    f"grade が {grade} である（確認は公式の出典に限るので A で書く）",
+                )
     required = ALWAYS_WRITE_JOB if section == "job" else ALWAYS_WRITE_COMPANY
     for field_id in required:
         if field_id not in body:
-            result.add_warning(f"{section}.{field_id}", "必ず書く項目が無い（見つからなければ value を null にして書く）")
+            result.add_warning(
+                f"{section}.{field_id}",
+                "必ず書く項目が無い（見つからなければ value を null にして書く）",
+            )
 
 
 def _value_of(entry: Any) -> Any:
@@ -113,26 +163,41 @@ def validate(document: Any, catalog: Catalog | None = None) -> ValidationResult:
 
     fetched_at = document.get("fetched_at")
     if not is_date(fetched_at):
-        result.add_error("fetched_at", "fetched_at は YYYY-MM-DD の実在する日付で必須である")
+        result.add_error(
+            "fetched_at", "fetched_at は YYYY-MM-DD の実在する日付で必須である"
+        )
 
     parts = parse_posting_id(document.get("posting_id"))
     if parts is None:
-        result.add_error("posting_id", "posting_id は {企業スラッグ}-{YYYYMMDD}-{NN} の形で書く")
+        result.add_error(
+            "posting_id", "posting_id は {企業スラッグ}-{YYYYMMDD}-{NN} の形で書く"
+        )
     else:
         slug, ymd, _ = parts
         if document.get("company_slug") != slug:
-            result.add_error("company_slug", "company_slug は posting_id のスラッグ部分と一致させる")
+            result.add_error(
+                "company_slug", "company_slug は posting_id のスラッグ部分と一致させる"
+            )
         if is_date(fetched_at) and fetched_at.replace("-", "") != ymd:
-            result.add_error("posting_id", "posting_id の日付部分は fetched_at と一致させる")
+            result.add_error(
+                "posting_id", "posting_id の日付部分は fetched_at と一致させる"
+            )
     if not isinstance(document.get("company_slug"), str):
         result.add_error("company_slug", "company_slug は文字列で必須である")
 
     source_type = document.get("source_type")
     source_url = document.get("source_url")
     if source_type not in SOURCE_TYPES:
-        result.add_error("source_type", f"source_type は {', '.join(SOURCE_TYPES)} のいずれかで書く")
-    elif source_type in _URL_SOURCE_TYPES and not (isinstance(source_url, str) and source_url.startswith("http")):
-        result.add_error("source_url", f"source_type が {source_type} のとき、source_url は http で始まる URL で必須である")
+        result.add_error(
+            "source_type", f"source_type は {', '.join(SOURCE_TYPES)} のいずれかで書く"
+        )
+    elif source_type in _URL_SOURCE_TYPES and not (
+        isinstance(source_url, str) and source_url.startswith("http")
+    ):
+        result.add_error(
+            "source_url",
+            f"source_type が {source_type} のとき、source_url は http で始まる URL で必須である",
+        )
     if source_url is not None and not isinstance(source_url, str):
         result.add_error("source_url", "source_url は文字列か null で書く")
 
@@ -142,28 +207,40 @@ def validate(document: Any, catalog: Catalog | None = None) -> ValidationResult:
     job = document.get("job") if isinstance(document.get("job"), dict) else {}
     for field_id in LEGAL_JOB_FIELDS:
         if isinstance(job.get(field_id), dict) and job[field_id].get("value") is None:
-            result.add_warning(f"job.{field_id}", "求人票に法定の記載事項が無い（要確認として示す）")
-    if _value_of(job.get("employment_type")) in ("contract", "temporary") \
-            and isinstance(job.get("contract_renewal_cap"), dict) and _value_of(job["contract_renewal_cap"]) is None:
-        result.add_warning("job.contract_renewal_cap", "有期の雇用形態なのに更新上限の記載が無い（要確認として示す）")
+            result.add_warning(
+                f"job.{field_id}", "求人票に法定の記載事項が無い（要確認として示す）"
+            )
+    if (
+        _value_of(job.get("employment_type")) in ("contract", "temporary")
+        and isinstance(job.get("contract_renewal_cap"), dict)
+        and _value_of(job["contract_renewal_cap"]) is None
+    ):
+        result.add_warning(
+            "job.contract_renewal_cap",
+            "有期の雇用形態なのに更新上限の記載が無い（要確認として示す）",
+        )
 
     questions = document.get("open_questions")
     if not isinstance(questions, list):
         result.add_error("open_questions", "open_questions は配列で必須である")
     elif any(not isinstance(q, str) for q in questions):
-        result.add_error("open_questions", "open_questions は文字列のみを含まなければならない")
+        result.add_error(
+            "open_questions", "open_questions は文字列のみを含まなければならない"
+        )
     return result
 
 
 def load_json(path: str) -> Any:
-    with open(path, encoding="utf-8") as f:
+    with open(path, encoding="utf-8-sig") as f:
         return json.load(f)
 
 
 def format_report(result: ValidationResult, path: str) -> str:
     lines = [f"検証対象: {path}"]
     lines += result.errors + result.warnings
-    lines.append(f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）")
+    lines.append(
+        f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）"
+    )
     return "\n".join(lines)
 
 
@@ -172,9 +249,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("path")
     parser.add_argument("--json", action="store_true", help="結果を JSON で出力する")
     args = parser.parse_args(argv)
+    with contextlib.suppress(AttributeError, ValueError):
+        sys.stdout.reconfigure(encoding="utf-8")
     try:
         document = load_json(args.path)
-    except (OSError, json.JSONDecodeError) as e:
+    except (OSError, ValueError) as e:
         result = ValidationResult()
         result.add_error("$", f"JSON として読めない: {e}")
     else:
