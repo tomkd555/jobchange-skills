@@ -36,14 +36,15 @@ A catalog question with the scope `posting` in the catalog depends on the employ
 
 `{question id}.memo.md` holds what the user wants to say in answer to the question, one entry per paragraph in the order given. The wording, the figures and the symbols stay as the user wrote them: bullet points, fragments, one sentence or a long paragraph. The question text is left out, and so is a choice made in an AskUserQuestion. An answer to a question of the procedure, a correction and a sentence the user rewrote in the script are appended as new paragraphs.
 
-A quotation line quotes one sentence of a document or of a stored record for this answer. The script procedure adds it in Step 1. The user confirms or corrects it on the draft:
+A quotation line quotes one sentence or one bullet line. Its source is a document or the user's memo about their work or a stored record for this answer. The script procedure adds it in Step 1. The user confirms or corrects it on the draft:
 
 ```markdown
 > 職務経歴書: 夜間の呼び出しを月 12 件から 3 件に削減
 > e001: 手順の分割と検証の項目は自分が決めた
+> メモ: 手順書の見直しに力を入れた
 ```
 
-The name before the colon is 履歴書, 職務経歴書, 経歴の箇条書き or an episode id. The user's reply follows as the next paragraph. A quotation is part of the memo, so its figures and names count as the user's words when the record and the script are compared.
+The name before the colon is 履歴書, 職務経歴書, 経歴の箇条書き, メモ or an episode id. メモ stands for `career/sources/memo.md`, the file of the user's memo about their work. The user's reply follows as the next paragraph. Quotations are part of the memo. Their figures and names therefore count as the user's words in the comparison of the record and the script.
 
 The memo is the log of what the user said. The record is its index in the order of the template. The script is the same content as spoken lines.
 
@@ -151,7 +152,7 @@ A change to 台本 after the reading sets `read_aloud` back to `null`. The user 
 | `要点` | Required | The cue lines: the key words of the answer in the order spoken, one per line, each line starting with `- `. Seven lines at most |
 | `追加で聞かれたら` | Optional | The lines for follow-up questions. Each `### ` line is a follow-up question, and the spoken lines under it are its answer |
 
-The lines under 台本 and 追加で聞かれたら are the spoken lines. The title, the line that names the answer and the `### ` lines belong to the question, and the checks leave them out.
+The lines under 台本 and 追加で聞かれたら are the spoken lines. The title and the line under it belong to the question. The `### ` lines under 追加で聞かれたら belong to it as well. The checks leave them out.
 
 ## The story file
 
@@ -160,12 +161,12 @@ The lines under 台本 and 追加で聞かれたら are the spoken lines. The ti
 ```json
 {
   "schema_version": "1.0",
-  "scope": "acme-cloud-20261201-01",
+  "scope": "sample-shoji-20261201-01",
   "recorded_at": "2026-12-15",
   "updated_at": "2026-12-15",
   "answers": {
     "leaving": "common/S006",
-    "motivation": "acme-cloud-20261201-01/S019",
+    "motivation": "sample-shoji-20261201-01/S019",
     "vision": "common/S080"
   },
   "links": [
@@ -233,7 +234,7 @@ python validate_script.py <record.json> --memo <memo.md> [--memo <file> ...] [--
 
 Exit code 0 is PASS (WARN alone counts as PASS), 1 is FAIL.
 
-`--memo` is repeatable. The first is the memo file of the answer. The answers file of each episode in `episodes` and each document under `career/sources/` that the memo quotes are passed as further `--memo` files. `--target` is optional and repeatable, and it belongs to `--script`. A file ending in `.json` is read as the strings it holds.
+`--memo` is repeatable. The first is the memo file of the answer. The answers file of each episode in `episodes` is passed as a further `--memo` file. So is each file under `career/sources/` that the memo quotes (`memo.md` included). `--target` is optional and repeatable, and it belongs to `--script`. A file ending in `.json` is read as the strings it holds.
 
 The script compares four kinds of items with the memo files: figures, words in Latin letters, katakana words and names. It reads them as `scripts/validate_document.py` does, and the section Validation of `references/procedure-documents.md` defines each kind. Kanji and hiragana wording, the order of the sentences and the 文体 are free. The script can therefore turn the fragments of a memo into spoken sentences. A word that the question itself holds passes, because it is the interviewer's word.
 
@@ -265,13 +266,14 @@ ERROR on the script:
 
 - the first non-empty line lacks the `# ` title form
 - the line that names the answer is missing, or one of its four values differs from the record
+- another line stands before the first `## ` heading
 - a `## ` heading lies outside the fixed set, is out of the fixed order or occurs twice
 - 台本 or 要点 is missing, or 台本 has no spoken line
 - a spoken line is a bullet, a numbered item, a table row or a quotation line
 - a line under 要点 does not start with `- `
 - a sentence of a spoken line ends in である, であった, のだ, だった or だ
 - a spoken line holds wording that a row of the wording table marks ERROR
-- a figure under a heading is absent from the memo files
+- a figure under a heading is absent from the memo files. The count that announces an order (`N つあります`, `N 点あります`, `N つ目`) is left out of this check
 - a word or a name under a heading is absent from the memo files, from the question and from every target
 
 WARN on the script:
@@ -286,6 +288,8 @@ WARN on the script:
 - 要点 has no line, or more than seven lines
 
 A wording row is reported once per script, at the first line it matches. Each message on a line of the script gives the number of that line, counted by LF.
+
+With `--script`, the report closes with the length of 台本 in the form `台本: {n} 字、目安 {秒} 秒`. `{n}` is the count of characters without spaces, and `{秒}` is `seconds` of the record. `--json` gives the two values as `characters` and `seconds`.
 
 ## List of the answers (interview_status.py)
 
@@ -305,7 +309,7 @@ The script reads every folder of the directory that is named `common` or by a po
 | 作成中 | The questions with a memo and no record |
 | 台本のない定番の質問（共通） | The core questions of the catalog with the scope `common` that have a script in no folder |
 | 台本のない定番の質問（応募先ごと） | The core questions with the scope `posting`, each with the posting folders that lack its script |
-| 読み取れなかった項目 | A record that fails to parse, a record with an unknown template and a folder with another name |
+| 読み取れなかった項目 | This covers a record that fails to parse and a record with an unknown template. It covers a folder with another name and a `read_aloud` without a real `date`. It covers a `.json` or `.md` file of a scope folder that is neither `story.json` nor a file form of an answer. Directly under the interview directory, it covers such a file of any other name than `story.json` |
 
 ### The final checklist
 
@@ -318,6 +322,7 @@ The script reads every folder of the directory that is named `common` or by a po
 | 企業への質問 | The number of questions in the record of the template `reverse_questions`: the points of `question_1`, `question_2`, `question_3` and `reserve`. Printed when that record exists |
 | 模擬面接 | The number of `.md` files directly under `<talks directory>/<scope>/mock/`, and the name of the newest. Printed with `--talks` for a posting id |
 | 残っている項目 | One line for each thing the files lack, with the count in the heading |
+| 読み取れなかった項目 | The lines of the plain list for the folders the checklist reads: the folder of the scope and `common`. Printed when there is one |
 
 The lines under 残っている項目. With `--json`, each is an object with `code`, `item` and `text`:
 

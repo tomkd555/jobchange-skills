@@ -38,7 +38,7 @@ The record lies outside `references/field-catalog.md`, and `scripts/export_flat.
     {"angle": "own_part", "answer": "手順の分割と検証の項目は自分が決めた。切り替えの作業は 5 名で行った"},
     {"angle": "others", "answer": "経理の担当者から、締め日に間に合ったと言われた"}
   ],
-  "confidential": [{"item": "アクメ請求", "say_instead": "社内の請求システム"}],
+  "confidential": [{"item": "サンプル請求", "say_instead": "社内の請求システム"}],
   "not_recalled": ["success_measure", "actions[0].reason"],
   "career_entry": "c01",
   "from_document": ["period", "result"],
@@ -54,12 +54,12 @@ The fields below are required. The strings are Japanese in the user's wording.
 
 | Field | Rule |
 |---|---|
-| `schema_version` | `"1.3"`. The earlier versions `"1.0"`, `"1.1"` and `"1.2"` stay known: see "Earlier versions" below. Another value is WARN |
+| `schema_version` | `"1.3"`. The earlier versions `"1.0"`, `"1.1"` and `"1.2"` stay known: see "Earlier versions" below. Another string is WARN, and the record is checked by the rules of `"1.3"`. A value of another type is ERROR |
 | `episode_id` | `e` plus three digits, equal to the file name without `.json` |
 | `recorded_at` | A real date `YYYY-MM-DD`: the day the organisation procedure wrote the record |
 | `theme` | One of the themes below |
 | `headline` | Non-empty string: the line of the candidate, which names one piece of work. The label of a row of the career map is no headline |
-| `period` | Non-empty string or `null`: when this piece of work happened |
+| `period` | Non-empty string or `null`: when this piece of work happened. It is the user's account of it. Where the account gives none, it is the period quotation of the row of the career map |
 | `situation` | Non-empty string or `null`: SITUATION, the setting the user was in: the job this piece of work belonged to and the team with its size |
 | `role` | Non-empty string or `null`: the user's own position and responsibility in this piece of work |
 | `task` | Non-empty string or `null`: TASK, the problem this piece of work had to solve and the goal the user had to reach, with its deadline and its target figure |
@@ -72,7 +72,7 @@ The fields below are required. The strings are Japanese in the user's wording.
 | `confidential` | Array of confidential elements. Empty when the user says nothing has to be withheld |
 | `not_recalled` | Array of keys, each once: the questions closed without an answer. See "Open and closed questions" below |
 | `career_entry` | `c` plus two digits, the `entry_id` of the row of the career map (`references/career-map-format.md`) the event belongs to, or `null` for an event outside the map |
-| `from_document` | Array of names of nullable fields, each name once: the fields whose value the user confirmed from a quoted sentence of a document. Each named field holds text |
+| `from_document` | Array of names of nullable fields, each name once. It lists the fields recorded from a sentence of a document or of the memo. The answers file holds each such sentence as a quotation line. Each named field holds text. A field that the user corrected in their own words is left out. `actions` has no name here |
 | `deep_dive` | `null` before the deep dive, or the deep-dive element below |
 
 The nullable fields:
@@ -188,13 +188,17 @@ A record of an earlier version passes the validator as it is. The deep-dive proc
 
 `{episode id}.answers.md` holds the user's answers for one episode, one answer per paragraph in the order given: the line of the candidate, the account and the answers of the organisation procedure, and then the answers of each deep-dive sitting. The wording, the figures and the symbols stay as the user wrote them. The question text is left out, and so is a choice made in an AskUserQuestion. A theme the user wrote through Other is stored as a paragraph. A correction and an item the user adds later, including a fact the user confirms after a mock interview, are appended as new paragraphs.
 
-A line that holds a sentence of a document is a quotation line. It is the line of a candidate that the inventory took from a document, or a sentence that a cue line displayed and the user confirmed:
+A line that holds a sentence of a document or of the memo is a quotation line. It is one of these:
+
+- the line of a candidate that the inventory took from a document or from the memo
+- the period quotation of the map row, which fills `period`
+- a sentence that a cue line displayed and the user confirmed
 
 ```markdown
 > 職務経歴書: 夜間の呼び出しを月 12 件から 3 件に削減
 ```
 
-A quotation line is any line of the answers file that matches `> {履歴書 | 職務経歴書 | 経歴の箇条書き}: {quote}` after NFKC. It can stand alone, in a paragraph of quotation lines, or in a paragraph that also holds reply lines. The space after `>` can be missing. The name is that of the document the sentence comes from: 履歴書 for `resume`, 職務経歴書 for `cv` and 経歴の箇条書き for `chronology`. The user's reply follows as the next paragraph. A sentence the user rejected is left out, and a partly confirmed sentence is cut to the confirmed part. A line that opens with `>` and lacks this form is the user's own text, in every schema version. A quotation is part of the answers file, so its figures and names count as answers when the record and the notes are compared. Lines are counted by LF.
+A quotation line is any line of the answers file that matches `> {履歴書 | 職務経歴書 | 経歴の箇条書き | メモ}: {quote}` after NFKC. It can be a paragraph by itself. It can also sit in a paragraph of quotation lines or in one that also holds reply lines. The space after `>` can be missing. The name is that of the document the sentence comes from. The names are 履歴書 for `resume` and 職務経歴書 for `cv`. They are 経歴の箇条書き for `chronology` and メモ for `memo`. After a cue line, the user's reply follows as the next paragraph. A cue sentence the user rejected is left out. A partly confirmed one is cut to the confirmed part. A correction of a value recorded without a question is a later paragraph. The quotation line stays. A line that opens with `>` and lacks this form is the user's own text. This holds in every schema version. Quotations are part of the answers file. Their figures and names therefore count as answers in the comparison of the record and the notes. Lines are counted by LF.
 
 The answers file is the log of facts. The record is its index in STAR order. The record is complete and follows the order of events. The emphasis for one employer is chosen in the notes.
 
@@ -214,13 +218,13 @@ The answers file is the log of facts. The record is its index in STAR order. The
 
 | Column | Content |
 |---|---|
-| No. | `k` plus two digits, the next free number. A row keeps its number |
+| No. | `k` plus two or more digits, the next free number. A row keeps its number |
 | 経歴 | The `entry_id` of the map row the work belongs to, or `-` |
-| 出典 | 本人 for a line the user wrote. 履歴書, 職務経歴書 or 経歴の箇条書き for a sentence that the inventory took from that document |
-| やったこと | The line, unchanged: the user's own line, or the sentence of the document word for word. A `|` in the line is written `\|` |
+| 出典 | 本人 for a line the user wrote in a reply. メモ for a line of the standing memo, which counts among the user's own lines. 履歴書, 職務経歴書 or 経歴の箇条書き for a sentence that the inventory took from that document |
+| やったこと | The line, unchanged. This is the user's own line or the line of the memo without its list mark. For a document, it is the sentence word for word. A `|` in the line is written `\|` |
 | エピソード | The id of the episode recorded from the candidate, or empty, or 見送り |
 
-A new candidate is appended as a new row. A row is never deleted: a candidate the user drops keeps its row with 見送り in the column エピソード. `scripts/episode_status.py` reads the file. It lists the candidates without a record and counts the rows of each job. A job with no row of 本人 has had no inventory yet.
+The file gets each new candidate as a new row. Rows are never deleted. When the user drops a candidate, its row stays with 見送り in the column エピソード. `scripts/episode_status.py` reads the file. It lists the candidates without a record and counts the rows of each job. A job with no row of 本人 or メモ has had no inventory yet.
 
 A file of plugin version 2.7.0 has four columns, without 出典, under the heading 出来事 in place of やったこと. The script reads each of its rows as a row of 本人. A row added to such a file takes the five columns, after the heading and the earlier rows are rewritten with 本人.
 
@@ -265,7 +269,7 @@ The line that opens with `応募先の評価基準:` quotes the criterion in the
 ```markdown
 # {company name} {job_title}（{posting id}） 面接の質問
 
-研究の実行: companies/{slug}/research/{YYYYMMDD}/
+研究の実行: {companies/{slug}/research/{YYYYMMDD}/ | なし}
 
 | No. | 段階 | 質問 | 出典 | 確かめること | 評価基準 | エピソード |
 |---|---|---|---|---|---|---|
@@ -277,6 +281,8 @@ The line that opens with `応募先の評価基準:` quotes the criterion in the
 | 質問 | 出典 | 理由 |
 |---|---|---|
 ```
+
+研究の実行 is なし when the table rests on the general questions alone and no research run was read.
 
 | Column | Content |
 |---|---|
@@ -360,7 +366,7 @@ ERROR:
 
 WARN:
 
-- `schema_version` is outside the known versions
+- `schema_version` is a string outside the known versions. The record is checked by the rules of the newest version, 1.3
 - (schema 1.0) `angles`, or `basis` or `obstacle` of an action, is missing
 - (schema 1.0 to 1.2) a nullable field is `null` and absent from `not_recalled`
 - (schema 1.3) `period`, `situation`, `role`, `task` or `result` is `null` and absent from `not_recalled`
@@ -376,6 +382,8 @@ An item of `confidential` that consists of one figure is compared as the compari
 - the emphasis marks `*`, `_`, `~` and the backtick
 
 It also finds an item that a line break splits.
+
+An item that begins or ends with an ASCII letter or digit is found only where it is a whole word. The script judges this on the line before the spaces are removed. The item `AI` is found in 「AI を導入」 and in 「AIツール」, and stays unfound in `main`.
 
 Each message on a line of the notes file gives the number of that line, counted by LF. A required heading that is missing has no line. Its message gives `--notes` in place of a line number. Each confidential item is reported once, at its first line.
 
@@ -394,16 +402,16 @@ The script reads every `e###.json`, every `e###.answers.md` and `candidates.md` 
 | The table | One row per record: the id, the headline, the theme, the map row, the stage and what a later sitting asks |
 | 聞き取り中 | The ids with an answers file and no record |
 | 未記録の候補 | The rows of `candidates.md` with an empty column エピソード. A row taken from a document carries the name of the document |
-| 読み取れなかった項目 | A row of `candidates.md` outside its form, and a record that fails to parse, each with its file |
+| 読み取れなかった項目 | A row of `candidates.md` outside its form and a record that fails to parse, each with its file. A value of a record or of the map that has the wrong type. A `theme` or a `schema_version` outside its values. A candidate whose episode has neither a record nor an answers file |
 | テーマ別の件数 | The count of records for each theme |
-| 経歴一覧の行別 | With `--map`, for each row of the career map: the count of its rows in `candidates.md`, the count of those the user wrote, the mark 洗い出し前 when the user wrote none, the records and the open candidates |
+| 経歴一覧の行別 | With `--map`, this is a list by row of the career map. Each row shows the count of its rows in `candidates.md` and the count of those the user wrote (本人 and メモ). It shows the mark 洗い出し前 when the user wrote none. It also shows the records and the open candidates. The headline of each record stands beside its id. In the `--json` output, `episode_headlines` of a `career_entries` element maps a record id to its headline. A record with no readable headline maps to `null` |
 
 With `--map`, the column 次に伺うこと opens with 仕事全体をまとめた記録 for two kinds of record, with the reason in brackets:
 
 | Reason | The record |
 |---|---|
 | 見出しが仕事の名前と同じ | Its headline is the label of its map row |
-| 行動に書類の文が n 件ある | Two or more of its actions have a `did` that is the quote of a statement of its map row. The record of one piece of work takes one sentence of a document at most |
+| 行動に書類の文が n 件ある | Two or more of its actions have a `did` that is the quote of a statement of its map row. The actions of the record of one piece of work take one sentence of a document or of the memo at most. That sentence is the candidate's own |
 
 Both comparisons run after NFKC and ignore spaces. Such a record sums up a whole job, and the organisation procedure turns it into the record of one piece of work (`references/procedure-episode-organize.md`, A record of a whole job).
 

@@ -36,7 +36,7 @@ If the file pointed to by `JOB_CHANGE_CONFIG` does not exist, that setting is ig
 | `private_dir` | Optional | `career-private` | The name of the directory holding personal information. Written as a simple name directly under `data_root` (it cannot contain a path separator) |
 | `companies_dir` | Optional | `companies` | The name of the directory holding per-company deliverables |
 | `job_search_dir` | Optional | `job-search` | The name of the directory holding job-search results |
-| `python` | Optional | `python` | The command used to run the validation scripts. `python3` or an absolute path can also be given |
+| `python` | Optional | `python` | The command the skill uses to run its scripts, as `--show` returns it. `python3` or an absolute path can also be given |
 
 ## Directory structure
 
@@ -48,11 +48,12 @@ If the file pointed to by `JOB_CHANGE_CONFIG` does not exist, that setting is ig
 │   ├─ matches/{posting id}.json
 │   ├─ decisions/{decision id}.json
 │   ├─ documents/{posting id}/  ← The original, the memo and the rewritten text of each application document section
-│   ├─ career/sources/, career/map.json  ← The 履歴書 and 職務経歴書 the user handed over, the chronology and the career map built from them
+│   ├─ career/sources/, career/map.json  ← The 履歴書 and 職務経歴書 the user handed over, the chronology, the user's memo about their work (memo.md) and the career map built from them
 │   ├─ episodes/candidates.md, {episode id}.json, {episode id}.answers.md  ← The candidates for episodes, the STAR record of each episode and the user's answers
 │   ├─ talks/{posting id}/      ← The criteria of one posting, the episode chosen for each and the notes
 │   └─ interview/common/, interview/{posting id}/  ← The memo, the answer record and the spoken script of each answer to an interview question, and the story file (story.json)
 ├─ companies/{company slug}/postings/{posting id}/posting-check.json  ← Per-posting deliverables (non-personal information)
+├─ companies/{company slug}/research/{YYYYMMDD}/  ← The files of one company research run (non-personal information)
 ├─ job-search/{YYYYMMDD}-{slug}/job_search_results.json
 └─ export/flat.csv           ← export_flat.py writes every value here on request
 ```

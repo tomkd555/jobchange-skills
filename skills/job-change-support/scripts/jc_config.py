@@ -20,9 +20,11 @@ CLI:
     1 = 設定は見つかったが内容が不正、または --init で既存の設定を上書きしなかった
     2 = 設定ファイルが見つからない（未設定）
 """
+
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -56,7 +58,14 @@ PRIVATE_DIRS: dict[str, str] = {
     "career": "career",
     "interview": "interview",
 }
-PATH_KEYS = ("data_root", "private", "companies", "job_search", *PRIVATE_FILES, *PRIVATE_DIRS)
+PATH_KEYS = (
+    "data_root",
+    "private",
+    "companies",
+    "job_search",
+    *PRIVATE_FILES,
+    *PRIVATE_DIRS,
+)
 
 
 class ConfigError(Exception):
@@ -83,7 +92,9 @@ def find_config_path(
         if candidate.is_file():
             return candidate, "env"
 
-    current = Path(start_dir).resolve() if start_dir is not None else Path.cwd().resolve()
+    current = (
+        Path(start_dir).resolve() if start_dir is not None else Path.cwd().resolve()
+    )
     for directory in (current, *current.parents):
         candidate = directory / CONFIG_DIRNAME / CONFIG_FILENAME
         if candidate.is_file():
@@ -103,9 +114,13 @@ def searched_locations(
 ) -> list[str]:
     """未設定を報告するときに提示する、探索した場所の一覧を返す。"""
     env = os.environ if env is None else env
-    current = Path(start_dir).resolve() if start_dir is not None else Path.cwd().resolve()
+    current = (
+        Path(start_dir).resolve() if start_dir is not None else Path.cwd().resolve()
+    )
     locations = [f"${ENV_VAR}={env.get(ENV_VAR, '')}".rstrip("=")]
-    locations.append(str(current / CONFIG_DIRNAME / CONFIG_FILENAME) + "（上位ディレクトリも探索）")
+    locations.append(
+        str(current / CONFIG_DIRNAME / CONFIG_FILENAME) + "（上位ディレクトリも探索）"
+    )
     locations.append(str(_home(home) / CONFIG_DIRNAME / CONFIG_FILENAME))
     return locations
 
@@ -114,18 +129,22 @@ def load_config(path: Path | str, home: Path | str | None = None) -> dict[str, A
     """設定ファイルを読み、既定値を補って返す。不正なら ConfigError を送出する。"""
     path = Path(path)
     try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw = json.loads(path.read_text(encoding="utf-8-sig"))
     except OSError as exc:
         raise ConfigError(f"設定ファイルを読めない: {path}（{exc}）") from exc
     except ValueError as exc:
-        raise ConfigError(f"設定ファイルが JSON として壊れている: {path}（{exc}）") from exc
+        raise ConfigError(
+            f"設定ファイルが JSON として壊れている: {path}（{exc}）"
+        ) from exc
 
     if not isinstance(raw, dict):
         raise ConfigError(f"設定ファイルの最上位がオブジェクトでない: {path}")
 
     data_root = raw.get("data_root")
     if not isinstance(data_root, str) or not data_root.strip():
-        raise ConfigError("data_root が無い。利用者データの置き場所を絶対パスで指定する")
+        raise ConfigError(
+            "data_root が無い。利用者データの置き場所を絶対パスで指定する"
+        )
 
     if data_root.startswith("~"):
         expanded = _home(home) / data_root[1:].lstrip("/\\")
@@ -144,8 +163,15 @@ def load_config(path: Path | str, home: Path | str | None = None) -> dict[str, A
         value = config[key]
         if not isinstance(value, str) or not value.strip():
             raise ConfigError(f"{key} が空である")
-        if "/" in value or "\\" in value or value in (".", ".."):
-            raise ConfigError(f"{key} は data_root 直下の単純なディレクトリ名で指定する: {value}")
+        if "/" in value or "\\" in value or ":" in value or value in (".", ".."):
+            raise ConfigError(
+                f"{key} は data_root 直下の単純なディレクトリ名で指定する: {value}"
+            )
+
+    if len({os.path.normcase(config[key]) for key in DIRECTORY_KEYS}) != len(
+        DIRECTORY_KEYS
+    ):
+        raise ConfigError(f"{'、'.join(DIRECTORY_KEYS)} は互いに違う名前にする")
 
     if not isinstance(config["python"], str) or not config["python"].strip():
         raise ConfigError("python が空である")
@@ -184,7 +210,9 @@ def init_config(data_root: str, home: Path | str | None = None) -> Path:
         **DEFAULTS,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return path
 
 
@@ -201,22 +229,40 @@ def main(
 ) -> int:
     parser = argparse.ArgumentParser(description="job-change 設定ファイルの解決ツール")
     group = parser.add_mutually_exclusive_group(required=True)
-    group.add_argument("--show", action="store_true", help="解決した設定と各パスを JSON で出力する")
+    group.add_argument(
+        "--show", action="store_true", help="解決した設定と各パスを JSON で出力する"
+    )
     group.add_argument("--init", action="store_true", help="設定ファイルを新規作成する")
-    group.add_argument("--path", metavar="KEY", choices=PATH_KEYS, help="個別のパスを1行で出力する")
-    parser.add_argument("--data-root", help="--init で使う利用者データの置き場所（絶対パス）")
+    group.add_argument(
+        "--path", metavar="KEY", choices=PATH_KEYS, help="個別のパスを1行で出力する"
+    )
+    parser.add_argument(
+        "--data-root", help="--init で使う利用者データの置き場所（絶対パス）"
+    )
     args = parser.parse_args(argv)
-    stream = sys.stdout if stream is None else stream
+    if stream is None:
+        with contextlib.suppress(AttributeError, ValueError):
+            sys.stdout.reconfigure(encoding="utf-8")
+        stream = sys.stdout
 
     if args.init:
         if not args.data_root:
-            _emit(stream, {"status": "invalid", "errors": ["--init には --data-root が要る"]})
+            _emit(
+                stream,
+                {"status": "invalid", "errors": ["--init には --data-root が要る"]},
+            )
             return 1
         try:
             path = init_config(args.data_root, home=home)
         except ConfigError as exc:
             status = "exists" if "既にある" in str(exc) else "invalid"
             _emit(stream, {"status": status, "errors": [str(exc)]})
+            return 1
+        except OSError as exc:
+            _emit(
+                stream,
+                {"status": "invalid", "errors": [f"設定ファイルを作れない: {exc}"]},
+            )
             return 1
         _emit(stream, {"status": "created", "config_path": str(path)})
         return 0
@@ -236,7 +282,10 @@ def main(
     try:
         config = load_config(found, home=home)
     except ConfigError as exc:
-        _emit(stream, {"status": "invalid", "config_path": str(found), "errors": [str(exc)]})
+        _emit(
+            stream,
+            {"status": "invalid", "config_path": str(found), "errors": [str(exc)]},
+        )
         return 1
 
     paths = resolve_paths(config)

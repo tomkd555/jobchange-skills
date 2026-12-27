@@ -37,7 +37,7 @@ import os
 import re
 import sys
 import unicodedata
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -71,7 +71,7 @@ REPEAT_LIMIT = 3
 # 要点の行数の上限。
 MAX_CUES = 7
 
-_CATALOG_ID_RE = re.compile(r"^S[0-9]{2,3}$")
+_CATALOG_ID_RE = re.compile(r"^S[0-9]{3}$")
 _TABLE_ID_RE = re.compile(r"^Q[0-9]{2}$")
 _OWN_ID_RE = re.compile(r"^X[0-9]{2}$")
 _EPISODE_ID_RE = re.compile(r"^e[0-9]{3}$")
@@ -80,17 +80,24 @@ _TITLE_RE = re.compile(r"^# \S")
 _HEADER_RE = re.compile(
     r"^質問:\s*(?P<id>\S+)\s*/\s*型:\s*(?P<template>\S+)\s*/\s*範囲:\s*(?P<scope>\S+)\s*/\s*目安:\s*(?P<seconds>[0-9]+)\s*秒$"
 )
-_LIST_LINE_RE = re.compile(r"^(?:[-*+・]|[0-9]+[.)]|>|\|)(?:\s|$)|^\|")
+# 数字の続く形は小数や負の数なので、箇条書きに数えない。
+_LIST_LINE_RE = re.compile(r"^(?:[・•>|]|[-*+](?![0-9])|[0-9]+[.)](?![0-9]))")
 _SENTENCE_END_RE = re.compile(r"[。!?]+")
+_QUOTATION_RE = re.compile(r"「[^「」]*」|『[^『』]*』")
+# 順序や理由の数を予告する言い方の数。事実の数値ではない。
+_ANNOUNCED_COUNT_RE = re.compile(
+    r"(?<![0-9.,一二三四五六七八九十百千万億兆〇])(?:[0-9]+|[一二三四五六七八九十]+)"
+    r"(?=\s*(?:(?:つ|点)あります|つ目))"
+)
 _CLOSERS = "」』)】 \t"
 _PLAIN_END_RE = re.compile(r"(?:である|であった|のだ|だった|だ)$")
 _POLITE_END_RE = re.compile(
     r"(?:です|ます|ました|ません|でした|でしょう|ましょう|ください)(?:か|ね|よ|が|けれど|けれども)?$"
 )
 _ENDING_RE = re.compile(
-    r"(?:と思います|ております|ています|ました|ません|でした|です|ます)(?:か|ね|よ|が)?$"
+    r"(?:と思います|ております|ています|ました|ません|でした|でしょう|ましょう|ください|です|ます)(?:か|ね|よ|が)?$"
 )
-_SYMBOL_RE = re.compile(r"[()\[\]{}<>【】〔〕・/→←⇒↑↓※=＝:;~〜*_#]")
+_SYMBOL_RE = re.compile(r"[()\[\]{}<>【】〔〕〈〉《》・/→←⇒⇔⇨➡↑↓※=＝:;~〜*_#`]")
 _SPACE_RE = re.compile(r"\s+")
 
 
@@ -258,7 +265,7 @@ def _check_record(
     ):
         result.add_error(
             "question_id",
-            "question_id は S と数字（辞書の質問）、Q と 2 桁（質問の表）、X と 2 桁（自分の質問）で書く",
+            "question_id は S と 3 桁（辞書の質問）、Q と 2 桁（質問の表）、X と 2 桁（自分の質問）で書く",
         )
     elif stem is not None and question_id != stem:
         result.add_error(
@@ -356,7 +363,7 @@ def _sections(
 ) -> tuple[list[tuple[str | None, int, str]], list[tuple[str, int]]]:
     """台本のファイルを (見出し, 行番号, 行) の配列と、見出しの (名前, 行番号) の配列に分ける。
 
-    最初の見出しより前の行は見出しを None とする。「### 」の行は、追加の質問の文なので返さない。
+    最初の見出しより前の行は見出しを None とする。「追加で聞かれたら」の「### 」の行は、追加の質問の文なので返さない。
     """
     known = {_normalize(h): h for h in SCRIPT_HEADINGS}
     lines: list[tuple[str | None, int, str]] = []
@@ -369,7 +376,7 @@ def _sections(
             current = known.get(_normalize(name), name)
             order.append((current, number))
             continue
-        if stripped.startswith("### "):
+        if stripped.startswith("### ") and current == "追加で聞かれたら":
             continue
         lines.append((current, number, line))
     return lines, order
@@ -377,7 +384,15 @@ def _sections(
 
 def sentences(line: str) -> list[str]:
     """正規化済みの 1 行を文に分ける。句点、感嘆符、疑問符で区切り、行の終わりも文の終わりとする。"""
-    return [s.strip() for s in _SENTENCE_END_RE.split(line) if s.strip()]
+    quoted = [m.span() for m in _QUOTATION_RE.finditer(line)]
+    parts, start = [], 0
+    for m in _SENTENCE_END_RE.finditer(line):
+        if any(begin < m.start() < end for begin, end in quoted):
+            continue
+        parts.append(line[start : m.start()])
+        start = m.end()
+    parts.append(line[start:])
+    return [s.strip() for s in parts if s.strip()]
 
 
 def spoken_length(script: str) -> int:
@@ -401,11 +416,12 @@ def _check_form(script: str, document: dict, result: ValidationResult) -> None:
             f"{filled[0][0]} 行目", "台本の最初の行は「# {質問}」の形で書く"
         )
     header = None
-    for number, line in filled[1:]:
+    for number, line in filled:
         if line.strip().startswith("## "):
             break
-        header = _HEADER_RE.match(_normalize(line.strip()))
-        if header:
+        match = _HEADER_RE.match(_normalize(line.strip()))
+        if match and header is None:
+            header = match
             for name, key in (
                 ("id", "question_id"),
                 ("template", "template"),
@@ -421,7 +437,11 @@ def _check_form(script: str, document: dict, result: ValidationResult) -> None:
                     f"{number} 行目",
                     f"台本の目安 {header.group('seconds')} 秒が記録の seconds と違う",
                 )
-            break
+        elif number != filled[0][0]:
+            result.add_error(
+                f"{number} 行目",
+                "最初の見出しの前には、題と「質問: …」の行だけを書く",
+            )
     if header is None:
         result.add_error(
             "--script",
@@ -460,7 +480,7 @@ def _check_facts(
     for heading, number, line in lines:
         if heading is None:
             continue  # 題と、質問の ID の行は比べない
-        for item in extract(_normalize(line)):
+        for item in extract(_ANNOUNCED_COUNT_RE.sub("", _normalize(line))):
             key = item.text.casefold()
             if key in seen or memo.has(item):
                 continue
@@ -513,7 +533,7 @@ def _check_spoken(
                 path, f"声に出せない記号がある（{' '.join(symbols)}）。言葉で話す"
             )
         for sentence in sentences(line):
-            tail = sentence.rstrip(_CLOSERS)
+            tail = sentence.rstrip(_CLOSERS + "。!?")
             if _PLAIN_END_RE.search(tail):
                 result.add_error(path, f"文末が「です・ます」でない: 「…{tail[-12:]}」")
             elif not _POLITE_END_RE.search(tail):
@@ -586,7 +606,8 @@ def validate(
         result.add_error("--memo", "メモのファイルが空である")
         return result
     catalog = catalog or load_catalog()
-    memo = Source("\n".join(memos))
+    # 空行で分けて、あるファイルの末尾と次のファイルの先頭を 1 つの数値に読まない。
+    memo = Source("\n\n".join(memos))
     _, strings = _check_record(document, stem, scope_dir, catalog, result)
     for path, text in strings:
         seen: set[str] = set()
@@ -602,7 +623,7 @@ def validate(
             if isinstance(document.get("question"), str)
             else ""
         )
-        _check_facts(script, memo, question, Source("\n".join(targets)), result)
+        _check_facts(script, memo, question, Source("\n\n".join(targets)), result)
         _check_spoken(
             script,
             document.get("seconds"),
@@ -613,13 +634,26 @@ def validate(
     return result
 
 
-def format_report(result: ValidationResult, path: str) -> str:
+def format_report(
+    result: ValidationResult, path: str, length: dict | None = None
+) -> str:
     lines = [f"検証対象: {path}"]
     lines += result.errors + result.warnings
+    if length is not None:
+        target = "" if length["seconds"] is None else f"、目安 {length['seconds']} 秒"
+        lines.append(f"台本: {length['characters']} 字{target}")
     lines.append(
         f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）"
     )
     return "\n".join(lines)
+
+
+def _load(loader: Callable[[str], str], path: str) -> str:
+    """読めないファイルの名前を、例外の文に加える。"""
+    try:
+        return loader(path)
+    except (OSError, ValueError) as e:
+        raise ValueError(f"{path}: {e}") from e
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -648,6 +682,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="結果を JSON で出力する")
     args = parser.parse_args(argv)
     result = ValidationResult()
+    length = None
     if args.target and not args.script:
         result.add_error("--target", "--target は --script と一緒に指定する")
     else:
@@ -657,9 +692,9 @@ def main(argv: list[str] | None = None) -> int:
             result.add_error("$", f"記録を JSON として読めない: {e}")
         else:
             try:
-                memos = [load_text(p) for p in args.memo]
-                script = load_text(args.script) if args.script else None
-                targets = [load_target(p) for p in args.target]
+                memos = [_load(load_text, p) for p in args.memo]
+                script = _load(load_text, args.script) if args.script else None
+                targets = [_load(load_target, p) for p in args.target]
                 catalog = load_catalog()
                 rules = load_style()
             except (OSError, ValueError) as e:
@@ -671,10 +706,19 @@ def main(argv: list[str] | None = None) -> int:
                 result = validate(
                     document, memos, stem, scope_dir, script, targets, catalog, rules
                 )
+                if script is not None:
+                    seconds = (
+                        document.get("seconds") if isinstance(document, dict) else None
+                    )
+                    length = {
+                        "characters": spoken_length(script),
+                        "seconds": seconds if _is_int(seconds) else None,
+                    }
     if args.json:
-        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2))
+        report = {**result.to_dict(), **(length or {})}
+        print(json.dumps(report, ensure_ascii=False, indent=2))
     else:
-        print(format_report(result, args.path))
+        print(format_report(result, args.path, length))
     return 0 if result.ok else 1
 
 

@@ -19,8 +19,8 @@
   "results": [
     {
       "title": "インフラエンジニア（AWS）",
-      "company_name": "アクメクラウド株式会社",
-      "url": "https://example.com/jobs/acme-infra",
+      "company_name": "サンプル商事株式会社",
+      "url": "https://example.com/jobs/sample-infra",
       "source_site": "求人ボックス",
       "read_via": "webfetch",
       "quote": "年収 650 万〜900 万円／フルリモート可／年間休日 125 日",
@@ -47,7 +47,7 @@
     },
     {
       "title": "SRE（プラットフォーム基盤）",
-      "company_name": "サンプルデータ株式会社",
+      "company_name": "サンプル運輸株式会社",
       "url": "https://example.com/jobs/sample-sre",
       "source_site": "Green",
       "read_via": "chrome",

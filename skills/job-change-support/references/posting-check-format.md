@@ -9,13 +9,13 @@ Location: `{DATA_ROOT}/companies/{company slug}/postings/{posting id}/posting-ch
 ```json
 {
   "schema_version": "1.0",
-  "posting_id": "S_アクメクラウド-20261025-01",
-  "company_slug": "S_アクメクラウド",
+  "posting_id": "S_サンプル商事-20261025-01",
+  "company_slug": "S_サンプル商事",
   "source_type": "url",
   "source_url": "https://example.com/careers/123",
   "fetched_at": "2026-10-25",
   "job": {
-    "company_name": {"value": "アクメクラウド株式会社", "unit": null, "source_url": "https://example.com/careers/123", "grade": "A", "as_of": "2026-10-25", "quote": "アクメクラウド株式会社"},
+    "company_name": {"value": "サンプル商事株式会社", "unit": null, "source_url": "https://example.com/careers/123", "grade": "A", "as_of": "2026-10-25", "quote": "サンプル商事株式会社"},
     "job_title": {"value": "インフラエンジニア", "unit": null, "source_url": "https://example.com/careers/123", "grade": "A", "as_of": "2026-10-25", "quote": "インフラエンジニア（AWS）"},
     "salary_min": {"value": 6500000, "unit": "円", "source_url": "https://example.com/careers/123", "grade": "A", "as_of": "2026-10-25", "quote": "年収 650 万〜900 万円"},
     "salary_max": {"value": 9000000, "unit": "円", "source_url": "https://example.com/careers/123", "grade": "A", "as_of": "2026-10-25", "quote": "年収 650 万〜900 万円"},
@@ -23,7 +23,7 @@ Location: `{DATA_ROOT}/companies/{company slug}/postings/{posting id}/posting-ch
     "scope_of_change_duties": {"value": "会社の定める業務", "unit": null, "source_url": "https://example.com/careers/123", "grade": "A", "as_of": "2026-10-25", "quote": "変更の範囲: 会社の定める業務"}
   },
   "company": {
-    "legal_entity_name": {"value": "アクメクラウド株式会社", "unit": null, "source_url": "https://disclosure2.edinet-fsa.go.jp/...", "grade": "A", "as_of": "2026-03", "quote": "提出会社の名称"},
+    "legal_entity_name": {"value": "サンプル商事株式会社", "unit": null, "source_url": "https://disclosure2.edinet-fsa.go.jp/...", "grade": "A", "as_of": "2026-03", "quote": "提出会社の名称"},
     "avg_tenure_years": [
       {"value": 4.2, "unit": "年", "source_url": "https://disclosure2.edinet-fsa.go.jp/...", "grade": "A", "as_of": "2026-03", "quote": "平均勤続年数 4.2 年"},
       {"value": 4.5, "unit": "年", "source_url": "https://shokuba.mhlw.go.jp/...", "grade": "A", "as_of": "2025", "quote": "平均勤続年数 4.5 年"}
@@ -45,7 +45,7 @@ Location: `{DATA_ROOT}/companies/{company slug}/postings/{posting id}/posting-ch
 | `source_url` | Conditional | Required and starting with `http` when `source_type` is `url` or `search`; `null` allowed otherwise |
 | `fetched_at` | Required | `YYYY-MM-DD` |
 | `job` | Required | An object keyed by field id. Every key must be a posting field in the catalog |
-| `company` | Required | An object keyed by field id. Every key must be a company field in the catalog |
+| `company` | Required | An object keyed by field id. Every key must be a company field in the catalog, or a posting field whose sources include `shokuba_labo` |
 | `open_questions` | Required | An array of strings. An empty array is fine |
 
 ## job and company
@@ -76,7 +76,9 @@ ERROR:
 - a required root field is missing or has the wrong type
 - `posting_id` is malformed, its slug part differs from `company_slug`, or its date part differs from `fetched_at`
 - `source_type` is outside its four values; `source_url` is missing or does not start with `http` when the type requires it
-- a key in `job` or `company` is absent from the catalog, or sits in the wrong section (a company field under `job`, a posting field under `company`)
+- a key in `job` or `company` is absent from the catalog
+- a company field is a key of `job`
+- a posting field whose sources lack `shokuba_labo` is a key of `company`
 - a value in `job` is an array
 - a value object lacks one of `value`, `unit`, `source_url`, `grade`, `as_of`
 - `value` is not `null` and does not match the catalog type (an integer field holding a string, an enumeration field holding a value outside the enumeration, a date field holding a malformed date, a `string_list` holding a non-string)

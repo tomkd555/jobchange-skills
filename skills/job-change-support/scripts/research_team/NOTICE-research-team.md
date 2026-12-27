@@ -9,11 +9,14 @@ company research procedure has neither a screening wave nor an academic route, a
 
 | File | Changes |
 |---|---|
-| `check.py` | the grade enumeration is `A`, `B`, `C`, `D` (this skill's `references/evidence-grading.md`); an item with `paper` set is rejected; the `paper_search` import and the abstract check are removed |
-| `citation_verifier.py`, `fetch_page.py`, `report_check.py`, `triage_sources.py` | copied unchanged |
+| `check.py` | The grade enumeration is `A`, `B`, `C`, `D` (this skill's `references/evidence-grading.md`). An item with `paper` set is rejected. The `paper_search` import and the abstract check are removed. The lint of quotes, numbers, dates, `cluster` and lone surrogates is stricter. Context is found for every accepted quote. Bracketed run paths, a BOM and other encodings are handled. Messages refer to this skill's files |
+| `citation_verifier.py` | Only public `http` and `https` addresses are fetched. This includes redirects. Non-ASCII URLs are encoded. Bad URLs and charsets do not raise. Trailing HTML text is kept and `hr`, `option`, `sup` separate text. `read_text` is added |
+| `fetch_page.py` | local files are read only from the company folder; decompression and DOCX members are capped and a cut or unreadable part is stated; readable PDF pages are kept; numbers keep their units on one line; local text is decoded like a page; batch and output errors and messages fixed |
+| `report_check.py` | A marker after an abbreviation ends the sentence. Bad search-log rows are skipped. A BOM, other encodings, bracketed run paths and failed items with missing fields are handled. The docstring refers to this skill's steps |
+| `triage_sources.py` | a malformed URL gets empty values; BOM and encoding errors handled; UTF-8 output; no candidates exits 1; `--official-domain` gives the URLs of a company's own domain the grade hint A and keeps all of them; docstring names this skill's files |
 | `verify_claims.py` | written for this skill, with no upstream copy |
 
-To update the copies, copy the files again and re-apply the two changes to `check.py`.
+To update the copies, copy the files again and re-apply the changes the table lists.
 
 MIT License
 

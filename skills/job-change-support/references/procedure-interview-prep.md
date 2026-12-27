@@ -5,9 +5,9 @@ The layer above the four procedures that prepare the user for the interviews of 
 | Procedure | File | Prepares | Request |
 |---|---|---|---|
 | Episode organisation | `references/procedure-episode-organize.md` | The inventory of what the user did in each job, and the frame of one piece of work in STAR order | 「エピソードを整理したい」「経験の棚卸しをしたい」 |
-| Episode deep dive | `references/procedure-episode-deep-dive.md` | The follow-up questions of an interviewer on a stored episode, in four rounds | 「e001 を深掘りして」「深掘りの続きをしたい」 |
+| Episode deep dive | `references/procedure-episode-deep-dive.md` | The follow-up questions of an interviewer on a stored episode, in four rounds | 「障害対応の自動化の件を深掘りして」「深掘りの続きをしたい」 |
 | Answer scripts | `references/procedure-interview-scripts.md` | The answer to one standard question as a spoken script, drafted from the user's documents, records and memo. The same procedure records a reading aloud, checks the story of the answers and prints the final checklist | 「自己紹介を台本にして」「転職理由の答えを作りたい」「定番の質問を準備したい」「テンプレ的な質問の対策をしたい」「一貫性を確かめたい」「最終チェックをしたい」 |
-| Preparation for one posting | `references/procedure-episodes.md` | The criteria of one posting, the notes of the episodes chosen for them, the questions of the company's interviews and a mock interview | 「アクメクラウドの面接に向けてエピソードを合わせて」「アクメクラウドの模擬面接をして」 |
+| Preparation for one posting | `references/procedure-episodes.md` | The criteria of one posting and the notes of the episodes chosen for them. It also prepares the questions of the company's interviews and a mock interview | 「{会社名}の面接に向けてエピソードを合わせて」「{会社名}の模擬面接をして」 |
 
 Each of the four runs alone on its own request. This procedure runs when the request asks for interview preparation as a whole (「面接準備をしたい」「面接対策を始めたい」「面接まであと 1 週間ある」) and names none of the four.
 
@@ -65,7 +65,7 @@ A request that states what to do goes to its procedure without a question. The r
 |---|---|
 | Names a standard question, or hands over a memo of what the user wants to say | Answer scripts |
 | Asks for the standard questions as a whole | Answer scripts, section "Several questions" |
-| Names an event of the user's work, or hands over a 履歴書 or a 職務経歴書 | Episode organisation |
+| Names an event of the user's work. Or hands over a 履歴書 or a 職務経歴書 or a memo about the work the user did | Episode organisation |
 | Names a stored episode and asks for more depth | Episode deep dive |
 | Names a posting or a company together with the criteria, the notes, the questions of its interviews or a mock interview | Preparation for one posting |
 | Names a posting or a company together with a 志望動機, the 逆質問 or another answer | Answer scripts, with the posting as the scope |
@@ -87,7 +87,7 @@ With no stored file at all, the first option comes first and the question says s
 
 ## Step 3 After a procedure ends
 
-Each of the four procedures ends with its own reply. When the request came through this procedure, add one line that names the next part the table of Step 1 shows as missing, and the request that starts it. Example: 「自己紹介と転職理由の台本ができました。経験を尋ねる質問に向けて、「エピソードを整理したい」と伝えると次に進めます。」 The line states what is missing and proposes no order beyond the next part.
+Each of the four procedures ends with its own reply. The request may have come through this procedure. In that case add one line. It states the next part that the table of Step 1 shows as missing and the request that starts it. Example: 「自己紹介と転職理由の台本ができました。経験を尋ねる質問に向けて、「エピソードを整理したい」と伝えると次に進めます。」 The line states what is missing and proposes no order beyond the next part. It takes the place of the request that the reply of the procedure ends with. As a result, the reply holds one request (Principle 8 of `SKILL.md`).
 
 ## How the four procedures hand over to each other
 
@@ -107,7 +107,7 @@ The mock interview stays without the script: the user answers aloud from memory,
 | Script | Use |
 |---|---|
 | `scripts/jc_config.py` | `--path career`, `--path episodes`, `--path talks` and `--path interview` print the four directories |
-| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the candidates without a record |
+| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stage of every episode and the candidates without a record. With `--map` it prints the headline of each record beside its id in the list by map row |
 | `scripts/interview_status.py` | `{interview directory} [--json]`. Lists the files and the reading aloud of every answer, and the core questions without a script. `--checklist {scope} [--talks {talks directory}]` prints the final checklist of one scope |
 
 ## References

@@ -1,18 +1,18 @@
 {
   "schema_version": "1.0",
-  "posting_id": "S_アクメクラウド-20261025-01",
-  "company_slug": "S_アクメクラウド",
+  "posting_id": "S_サンプル商事-20261025-01",
+  "company_slug": "S_サンプル商事",
   "source_type": "url",
   "source_url": "https://example.com/careers/123",
   "fetched_at": "2026-10-25",
   "job": {
     "company_name": {
-      "value": "アクメクラウド株式会社",
+      "value": "サンプル商事株式会社",
       "unit": null,
       "source_url": "https://example.com/careers/123",
       "grade": "A",
       "as_of": "2026-10-25",
-      "quote": "アクメクラウド株式会社"
+      "quote": "サンプル商事株式会社"
     },
     "job_title": {
       "value": "インフラエンジニア",
@@ -143,12 +143,12 @@
       "quote": "変更の範囲: 会社の定める事業所"
     },
     "contract_renewal_cap": {
-      "value": null,
+      "value": "無期雇用のため対象外",
       "unit": null,
-      "source_url": null,
-      "grade": null,
-      "as_of": null,
-      "quote": null
+      "source_url": "https://example.com/careers/123",
+      "grade": "A",
+      "as_of": "2026-10-25",
+      "quote": "正社員"
     },
     "requirements_must": {
       "value": [
@@ -193,7 +193,7 @@
   },
   "company": {
     "legal_entity_name": {
-      "value": "アクメクラウド株式会社",
+      "value": "サンプル商事株式会社",
       "unit": null,
       "source_url": "https://disclosure2.edinet-fsa.go.jp/example",
       "grade": "A",

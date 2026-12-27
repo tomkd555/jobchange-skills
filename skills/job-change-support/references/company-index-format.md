@@ -16,9 +16,9 @@ company_index.json is "the one canonical source for resolving a company name to 
 {
   "schema_version": 1,
   "companies": {
-    "acme-cloud": {
-      "name": "アクメクラウド株式会社",
-      "aliases": ["アクメクラウド", "Acme Cloud"],
+    "sample-shoji": {
+      "name": "サンプル商事株式会社",
+      "aliases": ["サンプル商事", "Sample Shoji"],
       "created": "2026-07-12",
       "score": 72
     }
@@ -40,7 +40,7 @@ The key is a company slug, and the value is a company entry. A slug must match t
 | Prefix (optional) | "One uppercase letter plus an underscore." Used to group companies by priority or by an evaluation tier (example: `S_`). |
 | Body (required) | Alphanumerics and hyphens, and Japanese characters (hiragana, katakana, kanji, and full-width alphanumerics and symbols). The first character cannot be a hyphen. A symbol such as whitespace or a path separator is not allowed. |
 
-The body is decided for readability and may be the company's Japanese name (example: `S_アクメクラウド`). A romanized spelling also works (example: `S_acme-cloud`). Because the per-company directory name is identical to the slug, a prefix or Japanese text attached to the slug appears unchanged in the directory name.
+The body is decided for readability and may be the company's Japanese name (example: `S_サンプル商事`). A romanized spelling also works (example: `S_sample-shoji`). The per-company directory name is identical to the slug. A prefix or Japanese text attached to the slug therefore appears unchanged in the directory name.
 
 `_general` is a reserved name, kept for deliverables that belong to no company under `{DATA_ROOT}/companies/_general/`. The form above disallows a leading underscore. Registering `_general` as a company slug under `companies` is an ERROR from `validate_company_index.py`. A reserved name is never assigned to a company.
 
@@ -90,6 +90,7 @@ python validate_company_index.py <company_index.json> [--json]
 ### ERROR (the list does not stand as a list)
 
 - Cannot be loaded as JSON
+- A key is written twice in one object
 - `schema_version` is missing, or of an invalid type
 - `companies` is missing, or of an invalid type
 - A slug does not match the form "an optional prefix (one uppercase letter plus an underscore) plus a body (alphanumerics, hyphens, and Japanese characters; the first character cannot be a hyphen; whitespace and symbols are disallowed)"
@@ -104,5 +105,6 @@ python validate_company_index.py <company_index.json> [--json]
 
 - `schema_version` is a number other than the known version (`1`)
 - `created` is missing
+- `created` has another type than string, or is no real date in `YYYY-MM-DD` form
 - `aliases` has a duplicate within the same entry
 - `name` overlaps with the entry's own alias

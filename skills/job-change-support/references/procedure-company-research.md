@@ -239,7 +239,7 @@ Run `python {SCRIPTS}/verify_claims.py --run-dir {RUN}`. The script compares eve
 
 | Flag | The script found | Fix |
 |---|---|---|
-| `number` | a number of a cited sentence that the cited passages lack | write the figure with the digits the passage shows, or cite the item that states it. Take out a count the report made itself |
+| `number` | a number of a cited sentence that the cited passages lack. A number equal to the count of cited items passes where the sentence rests on C or D items alone | write the figure with the digits the passage shows, or cite the item that states it. Take out a count the report made itself |
 | `hedge` | a sentence resting on C or D items alone, with an element of the hedged form missing | add the element the flag lists |
 | `wording` | a scope term such as largest or always, or a term of direction or cause, that the cited passages lack | drop the term, or state what the passage states |
 | `uncited` | a number in a sentence without ids, under the Answer or the Findings, that the cited sentences lack | cite the item that states the figure, or take the figure out |
@@ -289,8 +289,8 @@ All are under `{SCRIPTS}`, which is `scripts/research_team/`. `verify_claims.py`
 
 | Script | Use |
 |---|---|
-| `triage_sources.py` | `--prefix {SQ} {urls} --json`. Orders candidate URLs, one per publisher. Exit 0 something to fetch, 1 nothing |
-| `fetch_page.py` | `--run-dir {RUN} {urls} --json`. Caches page text in `pages/`. Exit 0 all cached, 1 some failed |
+| `triage_sources.py` | `--prefix {SQ} {urls} --json`, with `--official-domain DOMAIN` as a repeatable option. Orders candidate URLs, one per publisher, and keeps every URL of an official domain with the grade hint A. Exit 0 something to fetch, 1 nothing |
+| `fetch_page.py` | `--run-dir {RUN} {urls} --json`. Caches page text in `pages/`. It fetches `http` and `https` URLs of public hosts, and reads a local file from inside `companies/{slug}/`. Exit 0 all cached, 1 some failed |
 | `check.py` | `--run-dir {RUN}`, with `--lint FILE` or `--only SQn` as an option. Lints items, merges them into `evidence.jsonl`, writes the digests and `gaps.json`. Exit 0 done, 1 failing items (`--lint`), 2 usage |
 | `verify_claims.py` | `--run-dir {RUN}`. Compares each cited sentence with the passages it cites and writes `verification.json`. Exit 0 with zero flags, 1 with flags, 2 usage |
 | `report_check.py` | `--run-dir {RUN} [--translation FILE]`. Checks the headings and the markers, and writes `sources.md`. Exit 0 pass, 1 failures, 2 usage |

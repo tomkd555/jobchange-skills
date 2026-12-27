@@ -99,7 +99,7 @@ The MHLW violation list belongs to the risk collector of this run. The company's
 
 ## Fetching and quoting
 
-1. `python {SCRIPTS}/triage_sources.py --prefix {SQ} {urls} --json` groups candidates by registrable domain and returns `fetch_order`.
+1. `python {SCRIPTS}/triage_sources.py --prefix {SQ} --official-domain {official domain} {urls} --json` groups candidates by registrable domain and returns `fetch_order`, with one URL per publisher. Every URL on the official domain or its subdomains stays in it with the grade hint A. The launch value of the official domain may be `unknown`. Leave the option out in that case until you have the company's 会社概要 page. Then give the domain of that page when it is the company's own domain. A page on a shared platform such as note.com keeps the option out.
 2. `python {SCRIPTS}/fetch_page.py --run-dir {RUN} {urls or local paths} --json` caches the text in `{RUN}/pages/`. For a local file, record the `file://` URL the script prints, byte for byte.
 3. Find the passage with Grep on the cached file and copy the quote from inside one line of it. A quote is one contiguous passage of at most about 40 words, in the source's language. Never join passages with `...`, because two passages make two items.
 4. The fetch reports some pages as `unsupported`, `thin`, `unreadable` or `unreachable`. For such a page, find another copy or another source and quote from a cached page. Use WebFetch only to decide whether to run that search, because an item quoted from its output fails the quote check. Give it this prompt: `Extract at most 5 passages bearing on: {SQ}, each 40 words or fewer, worded exactly as the page words them. No summary or comment.`

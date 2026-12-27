@@ -16,9 +16,11 @@ CLI:
 出典のファイル名から .md を除いたものが、sources と quote の source が使う出典の名前である。
 終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
 """
+
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import re
@@ -33,12 +35,24 @@ from validate_company_index import ValidationResult  # noqa: E402
 from validate_document import Source, extract, load_text, quote_in_source, split_lines  # noqa: E402
 
 KNOWN_SCHEMA_VERSIONS = ("1.0", "1.1")
-SOURCE_NAMES = ("resume", "cv", "chronology")
-STATEMENT_FIELDS = ("period", "situation", "role", "task", "success_measure", "constraints", "result", "action", "other")
+SOURCE_NAMES = ("resume", "cv", "chronology", "memo")
+STATEMENT_FIELDS = (
+    "period",
+    "situation",
+    "role",
+    "task",
+    "success_measure",
+    "constraints",
+    "result",
+    "action",
+    "other",
+)
 CONTEXT_KINDS = ("employer", "summary")
 EMPLOYER_LABELS = ("事業内容", "設立", "資本金", "売上高", "従業員数")
 _ENTRY_ID_RE = re.compile(r"^c[0-9]{2}$")
-_EMPLOYER_LINE_RE = re.compile(rf"^[^0-9A-Za-zぁ-んァ-ヶ一-龠]*({'|'.join(EMPLOYER_LABELS)})(?![ぁ-んァ-ヶ一-龠])")
+_EMPLOYER_LINE_RE = re.compile(
+    rf"^[^0-9A-Za-zぁ-んァ-ヶ一-龠]*({'|'.join(EMPLOYER_LABELS)})(?![ぁ-んァ-ヶ一-龠])"
+)
 
 
 def _is_nonempty_str(value: Any) -> bool:
@@ -46,13 +60,19 @@ def _is_nonempty_str(value: Any) -> bool:
 
 
 def _check_quote(
-    item: Any, path: str, names: list[str], texts: Mapping[str, str], result: ValidationResult,
-    quotes: dict[str, list[str]], keyed: tuple[str, tuple[str, ...]] | None = None, work: bool = True,
+    item: Any,
+    path: str,
+    names: list[str],
+    texts: Mapping[str, str],
+    result: ValidationResult,
+    quotes: dict[str, list[str]],
+    keyed: tuple[str, tuple[str, ...]] | None = None,
+    work: bool = True,
 ) -> None:
     """{quote, source} を検査し、出典にある引用を quotes に足す。
 
     keyed は (キー, 値の一覧) で、statements の field と context の kind の検査に使う。
-    work が True の引用は仕事の行のもので、会社の説明の項目名で始まれば WARN とする。
+    work が True の引用は仕事の行の label と statements のもので、会社の説明の項目名で始まれば WARN とする。
     """
     if not isinstance(item, dict):
         result.add_error(path, "オブジェクトで書く")
@@ -62,7 +82,9 @@ def _check_quote(
         if key not in item:
             result.add_error(f"{path}.{key}", f"{key} は必須である")
         elif item[key] not in values:
-            result.add_error(f"{path}.{key}", f"{key} は {', '.join(values)} のいずれかで書く")
+            result.add_error(
+                f"{path}.{key}", f"{key} は {', '.join(values)} のいずれかで書く"
+            )
     quote, source = item.get("quote"), item.get("source")
     quote_ok = _is_nonempty_str(quote)
     if "quote" not in item:
@@ -111,30 +133,39 @@ def _check_outside(
             if not isinstance(number, int) or isinstance(number, bool) or number < 1:
                 result.add_error(path, f"行番号は 1 以上の整数で書く: {number}")
             elif last is not None and number > last:
-                result.add_error(path, f"行番号が出典の最後の行（{last} 行目）を超えている: {number}")
+                result.add_error(
+                    path, f"行番号が出典の最後の行（{last} 行目）を超えている: {number}"
+                )
             else:
                 lines_by_source.setdefault(name, set()).add(number)
     return lines_by_source
 
 
 def _check_coverage(
-    names: list[str], texts: Mapping[str, str], quotes: dict[str, list[str]],
-    outside: dict[str, set[int]], result: ValidationResult,
+    names: list[str],
+    texts: Mapping[str, str],
+    quotes: dict[str, list[str]],
+    outside: dict[str, set[int]],
+    result: ValidationResult,
 ) -> None:
     for name in dict.fromkeys(names):
         if name not in texts:
             continue
-        held = Source("\n".join(quotes.get(name, [])))
+        # 引用ごとに分けて持ち、隣の引用とつながった言葉を読まない。
+        held = [Source(quote) for quote in quotes.get(name, [])]
         for number, line in enumerate(split_lines(texts[name]), start=1):
             if number in outside.get(name, set()):
                 continue
             missing: dict[str, Any] = {}
             for found in extract(unicodedata.normalize("NFKC", line)):
-                if not held.has(found):
+                if not any(quote.has(found) for quote in held):
                     missing.setdefault(found.text.casefold(), found)
             if missing:
                 listed = "、".join(f"{m.kind}「{m.text}」" for m in missing.values())
-                result.add_warning(f"{name} {number} 行目", f"{listed}が一覧の引用にも outside にもない")
+                result.add_warning(
+                    f"{name} {number} 行目",
+                    f"{listed}が一覧の引用にも outside にもない",
+                )
 
 
 def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
@@ -153,7 +184,9 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
         if not isinstance(version, str):
             result.add_error("schema_version", "schema_version は文字列で書く")
         elif version not in KNOWN_SCHEMA_VERSIONS:
-            result.add_warning("schema_version", f"未知の schema_version である: {version}")
+            result.add_warning(
+                "schema_version", f"未知の schema_version である: {version}"
+            )
 
     if "built_at" in document and not is_date(document["built_at"]):
         result.add_error("built_at", "built_at は YYYY-MM-DD の実在する日付で書く")
@@ -166,18 +199,26 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
         else:
             for name in value:
                 if name not in SOURCE_NAMES:
-                    result.add_error("sources", f"出典の名前は {', '.join(SOURCE_NAMES)} のいずれかで書く: {name}")
+                    result.add_error(
+                        "sources",
+                        f"出典の名前は {', '.join(SOURCE_NAMES)} のいずれかで書く: {name}",
+                    )
                 elif name in names:
                     result.add_error("sources", f"名前が重複している: {name}")
                 else:
                     names.append(name)
                     if name not in texts:
-                        result.add_error("sources", f"{name} の --source のファイルがない")
+                        result.add_error(
+                            "sources", f"{name} の --source のファイルがない"
+                        )
 
     if names:
         for name in texts:
             if name not in names:
-                result.add_error("--source", f"--source のファイル {name} の名前が sources にない。sources に書くか、指定をやめる")
+                result.add_error(
+                    "--source",
+                    f"--source のファイル {name} の名前が sources にない。sources に書くか、指定をやめる",
+                )
 
     quotes: dict[str, list[str]] = {}
     if "entries" in document:
@@ -193,22 +234,41 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
                 continue
             if "entry_id" not in entry:
                 result.add_error(f"{path}.entry_id", "entry_id は必須である")
-            elif not isinstance(entry["entry_id"], str) or not _ENTRY_ID_RE.match(entry["entry_id"]):
-                result.add_error(f"{path}.entry_id", "entry_id は c と 2 桁の数字で書く")
+            elif not isinstance(entry["entry_id"], str) or not _ENTRY_ID_RE.fullmatch(
+                entry["entry_id"]
+            ):
+                result.add_error(
+                    f"{path}.entry_id", "entry_id は c と 2 桁の数字で書く"
+                )
             elif entry["entry_id"] in seen:
-                result.add_error(f"{path}.entry_id", f"entry_id が重複している: {entry['entry_id']}")
+                result.add_error(
+                    f"{path}.entry_id", f"entry_id が重複している: {entry['entry_id']}"
+                )
             else:
                 seen.add(entry["entry_id"])
             if "label" not in entry:
                 result.add_error(f"{path}.label", "label は必須である")
             else:
-                _check_quote(entry["label"], f"{path}.label", names, texts, result, quotes)
+                _check_quote(
+                    entry["label"], f"{path}.label", names, texts, result, quotes
+                )
             if "period" not in entry:
                 result.add_error(f"{path}.period", "period は必須である")
             elif entry["period"] is None:
-                result.add_warning(f"{path}.period", "period が null である。書類に時期の記述がないか確認する")
+                result.add_warning(
+                    f"{path}.period",
+                    "period が null である。書類に時期の記述がないか確認する",
+                )
             else:
-                _check_quote(entry["period"], f"{path}.period", names, texts, result, quotes)
+                _check_quote(
+                    entry["period"],
+                    f"{path}.period",
+                    names,
+                    texts,
+                    result,
+                    quotes,
+                    work=False,
+                )
             if "statements" not in entry:
                 result.add_error(f"{path}.statements", "statements は必須である")
             elif not isinstance(entry["statements"], list):
@@ -216,7 +276,12 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
             else:
                 for j, statement in enumerate(entry["statements"]):
                     _check_quote(
-                        statement, f"{path}.statements[{j}]", names, texts, result, quotes,
+                        statement,
+                        f"{path}.statements[{j}]",
+                        names,
+                        texts,
+                        result,
+                        quotes,
                         keyed=("field", STATEMENT_FIELDS),
                     )
 
@@ -226,7 +291,16 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
             result.add_error("context", "context は配列で書く")
             context = []
         for i, item in enumerate(context):
-            _check_quote(item, f"context[{i}]", names, texts, result, quotes, keyed=("kind", CONTEXT_KINDS), work=False)
+            _check_quote(
+                item,
+                f"context[{i}]",
+                names,
+                texts,
+                result,
+                quotes,
+                keyed=("kind", CONTEXT_KINDS),
+                work=False,
+            )
 
     outside: dict[str, set[int]] = {}
     if "outside" in document:
@@ -238,30 +312,38 @@ def validate(document: Any, texts: Mapping[str, str]) -> ValidationResult:
 def format_report(result: ValidationResult, path: str) -> str:
     lines = [f"検証対象: {path}"]
     lines += result.errors + result.warnings
-    lines.append(f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）")
+    lines.append(
+        f"結果: {'PASS' if result.ok else 'FAIL'}（ERROR {len(result.errors)} 件、WARN {len(result.warnings)} 件）"
+    )
     return "\n".join(lines)
 
 
 def main(argv: list[str] | None = None) -> int:
     for stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             stream.reconfigure(encoding="utf-8")
-        except Exception:
-            pass
 
-    parser = argparse.ArgumentParser(description="経歴の一覧を、利用者の書類（出典）に照らして検証する")
+    parser = argparse.ArgumentParser(
+        description="経歴の一覧を、利用者の書類（出典）に照らして検証する"
+    )
     parser.add_argument("path", help="経歴の一覧 career/map.json")
     parser.add_argument(
-        "--source", action="append", default=[],
-        help="出典のファイル career/sources/{resume,cv,chronology}.md。一覧の sources に書いた名前と同じ数を指定する",
+        "--source",
+        action="append",
+        default=[],
+        help="出典のファイル career/sources/{resume,cv,chronology,memo}.md。一覧の sources に書いた名前と同じ数を指定する",
     )
     parser.add_argument("--json", action="store_true", help="結果を JSON で出力する")
     args = parser.parse_args(argv)
     result = ValidationResult()
     texts: dict[str, str] = {}
     for path in args.source:
+        name = os.path.splitext(os.path.basename(path))[0]
+        if name in texts:
+            result.add_error("--source", f"--source のファイル名が重複している: {name}")
+            continue
         try:
-            texts[os.path.splitext(os.path.basename(path))[0]] = load_text(path)
+            texts[name] = load_text(path)
         except (OSError, ValueError) as e:
             result.add_error("--source", f"出典を読めない: {e}")
     if result.ok:

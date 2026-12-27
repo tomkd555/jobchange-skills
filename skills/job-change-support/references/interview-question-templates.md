@@ -52,12 +52,12 @@ Under its table, a template of a question asked often has a `Build` list. The sc
 
 | Item of a Build list | States |
 |---|---|
-| Material | The stored files that hold content for each element. An element the item leaves out is the user's own, and the procedure asks for it |
+| Material | The stored files that hold content for each element. The user's own texts of Step 1 of the script procedure serve every element beside them. An element the item leaves out is the user's own. It takes its content from those texts. The procedure asks for it when they lack it |
 | Fixed lines | Sentences the script writes as they stand, with no question to the user |
 | Size | The number of sentences each element takes. One sentence of a script runs 30 to 45 characters, so the counts add up to the length (Inference from the rate and the sentence limit of `references/spoken-style.md`) |
 | The other items | What an element takes in, what stays out of 台本 and where it goes, each with the guide that states it |
 
-A template with no Build list takes the content of its elements from the user's memo and answers, and each required element takes one to three sentences.
+A template may have no Build list. Its elements then take content from the user's own texts and answers. Each required element takes one to three sentences.
 
 ### `self_intro` 自己紹介
 
@@ -69,17 +69,18 @@ Limit: 180 seconds. On the sheet, the applicant confirms that the self-introduct
 |---|---|---|---|---|
 | `greeting` | 挨拶と氏名 | no | The greeting, the name and thanks for the interview [ra-teiban, rn-jiko]. A fixed line of the Build list, or a line of the user's own | |
 | `career` | 経歴の要約 | yes | The current or last job and the part of the career that bears on the posted job, in two or three points [rn-jiko, rds-teiban] | これまでの経歴のうち、最初に伝えたいのはどの部分ですか。今の（直近の）職種と担当を含めて、2〜3 点で教えてください。 |
-| `strength` | 成果と得意なこと | yes | One result or skill from that career [rn-jiko, ra-jiko] | その経歴の中で、成果として一つ挙げるなら何ですか。得意なことでも構いません。 |
+| `strength` | 担当した仕事と力を入れたこと | yes | One piece of work from that career: what the user took on in it and what the user put effort into. A result with its figure stays in the memo and is told under 追加で聞かれたら | その経歴の中で、最初に伝えたい仕事を一つ挙げてください。その仕事で担当した内容と、力を入れたことも教えてください。 |
 | `motive` | 応募の理由 | no | One sentence on why the user applied. The guides differ on whether it belongs here [rn-jiko, type-jiko, pasona-50] | |
 | `closing` | 締めの言葉 | no | The closing words that hand over to the next question [rn-jiko, rds-teiban]. A fixed line of the Build list, or a line of the user's own | |
 
 Build:
 
-- **Material.** `greeting`: the name in the 履歴書. `career`: the sentence of 職務要約 in the 職務経歴書 that names the occupation, the lines of the career map under `context` with the kind `employer` for the years, and the row of the map whose period runs to the present. `strength`: one `result` statement of the rows that `career` names, or the `result` of a stored episode of those rows. `motive`: a stored answer to 転職理由 or to 志望動機.
+- **Material.** `greeting`: the name in the 履歴書. `career`: three sources. One is the sentence of 職務要約 in the 職務経歴書 that names the occupation. Another is the `context` lines of kind `employer` in the career map. They give the years. The third is the row of the map whose period runs to the present. `strength`: the `role` and `action` statements of one row that `career` names. Or it takes the `role` and actions of a stored episode of those rows. The effort comes from a sentence on what the user put effort into or took care over. Where the texts hold no such sentence, the element tells the work and the user's part. The `result` of the same row or episode goes into the memo for the follow-up line. `motive`: a stored answer to 転職理由 or to 志望動機.
 - **Fixed lines.** `greeting` is 「{氏名}と申します。本日は貴重なお時間をいただき、ありがとうございます。」 and `closing` is 「本日はどうぞよろしくお願いいたします。」. Both guides print these two lines in their answers [rn-jiko, doda-jiko]. With no name in the files, the first line opens with 「〇〇と申します。」. A line of the user's own in the memo takes the place of either.
 - **Size.** Five to seven sentences, 240 to 300 characters: one for `greeting`, two for `career`, one or two for `strength`, one for `motive` and one for `closing`. The answers that the guide prints run from 239 to 290 characters [rn-jiko].
 - **`career` is a choice of two things.** The first sentence gives the whole in one line: the occupation or the field, and the years. The second gives the current work and the user's part in it. One earlier job is named when the `strength` comes from it or, under a posting id, when it is the job nearest to the posting. Every other row of the map stays out of 台本. Both guides name a self-introduction that goes through the career in order of time as a failure [rn-jiko, doda-jiko]. A long career is cut down to the current job and the work that bears on the posting [doda-jiko].
-- **`strength` is one result.** It takes one or two sentences: what the user worked on and what came of it, with its figure. How it was done goes under 追加で聞かれたら. The guide names a self-introduction that tells the whole 自己PR as its second failure [rn-jiko]. The self-introduction names the points that the user wants the interviewer to ask about [rn-jiko, doda-keireki].
+- **台本 holds the outline.** It tells periods, departments, work and the user's part. A position is said as the work taken on. The form is 「担当したのは…のPMです」 or 「…を担当しました」. The form 「PMをしてきました」 is left out.
+- **`strength` is one piece of work.** It takes one or two sentences. They give what the user took on and put effort into. The guides place one result or one skill in the self-introduction [rn-jiko, ra-jiko]. One of them shows the result with its figure [rn-jiko]. This template keeps that result for 追加で聞かれたら. Its question there is 「その仕事では、どのような成果がありましたか。」. How the work was done goes there as well. The guide counts telling the whole 自己PR as the second failure [rn-jiko]. This answer names the points the user wants to be asked about [rn-jiko, doda-keireki].
 - **`motive` is one sentence.** It says what drew the user to the posting, or which skill the user wants to use there [doda-jiko]. The reason to leave and the full 志望動機 are told when their own questions come. Telling them here is a failure the guide names [doda-jiko].
 - **The material is the working career.** A trait of character and an event of student days are left for other questions [doda-jiko].
 - **The employer.** `career` names the employer as the 履歴書 or the 職務経歴書 writes it, with the years and the user's work there [doda-jiko]. Where the files hold no name, the script says 現職 or 前職.
@@ -91,19 +92,20 @@ Length: 60 seconds. No fetched guide gives a length for this question, so the le
 
 | Key | Element | Required | Holds | Question when the memo lacks it |
 |---|---|---|---|---|
-| `overview` | 経歴の全体像 | yes | The years of experience, the field and the employers or jobs in one or two sentences [ra-teiban] | これまでの経歴を一言でまとめると、どうなりますか。経験年数と、職種や分野を含めて教えてください。 |
+| `overview` | 経歴の全体像 | yes | The years of experience, the field and the employers or jobs, in order of time [ra-teiban] | これまでの経歴を一言でまとめると、どうなりますか。経験年数と、職種や分野を含めて教えてください。 |
 | `main_work` | 中心となる業務と役割 | yes | The work that bears on the posted job, with the user's own role and its scale [rn-teiban, ra-teiban, rds-teiban] | 応募先の仕事に最も関係する業務はどれですか。そこでのご自身の役割と、規模（人数、件数、金額など）を教えてください。 |
-| `result` | 工夫と成果 | yes | What the user devised and what it produced, with figures [rn-teiban, type-answer, rh-common] | その業務で工夫したことと、その成果を教えてください。数字で言える部分があれば、数字も添えてください。 |
+| `result` | 工夫と成果 | no | What the user devised and what it produced, with figures [rn-teiban, type-answer, rh-common]. Told under 追加で聞かれたら | |
 | `gained` | 身についた力 | no | The skill or knowledge the work left [pasona-50] | |
 | `reuse` | 応募先での活かし方 | no | How the experience serves the posted job [rds-teiban] | |
 
 Build:
 
 - **Material.** The rows of the career map in order of time, each with its `role`, `situation`, `action` and `result` statements, and the lines under `context` with the kind `employer` for the years. The stored episodes of the row that `main_work` takes.
-- **Size.** Six to eight sentences: two or three for `overview`, two for `main_work`, one or two for `result` and one for each optional element.
-- **`overview` is the outline of the career in order of time.** It names each employer as the user's documents write it. Each job or period gets one clause or one short sentence: what it was, how long and the user's part. A key figure or example goes in where the files hold one. The step from one job to the next is said when the memo or a record states it. The guide calls this answer the outline and the table of contents of the career [doda-keireki].
-- **`main_work` and `result` give weight to one job.** It is the current job or, under a posting id, the job nearest to the posting. The answer gives its scale, the user's role and one result. The guide tells the applicant to stress what bears on the posting, and it warns against a bare list of jobs [doda-keireki].
-- **The detail goes under 追加で聞かれたら.** Each job that the files describe gets one `### ` line, 「{仕事の名前}では、何を担当していましたか。」, with its role and its result as the answer. The detail follows in the exchange with the interviewer [doda-keireki].
+- **Size.** Five to eight sentences. `overview` takes three or four and `main_work` two. `gained` and `reuse` take one each where they hold a point.
+- **台本 holds the outline.** The rule of the same name under `self_intro` applies. It covers the periods, the departments, the work and the wording of a position.
+- **`overview` outlines the career in order of time.** Employer names follow the user's documents. Each job or period gets one clause or one short sentence. It says what it was and how long. It gives the user's part. A figure of its scale or an example of the work goes in where the files hold one. The step from one job to the next is said when the memo or a record states it. The guide calls this answer the career's outline and table of contents [doda-keireki].
+- **`main_work` gives weight to one job.** It is the current job. Under a posting id it is the job nearest to the posting. The answer gives its scale and the user's role. The guide tells the applicant to stress what bears on the posting. It warns against a bare list of jobs [doda-keireki].
+- **The detail goes under 追加で聞かれたら.** Each job that the files describe gets one `### ` line. The line is 「{仕事の名前}では、何を担当していましたか。」. Its role and result are the answer. The points of `result` go under the line of the job they belong to. The detail follows in the exchange with the interviewer [doda-keireki].
 
 ### `leaving_reason` 転職理由
 
@@ -118,7 +120,7 @@ Length: 60 seconds. No fetched guide gives a length. One guide gives the share: 
 
 Build:
 
-- **Material.** A stored answer of the user to this question or to S007, S010 or S080. The user's documents hold no reason to leave, so with no stored answer every required element is asked.
+- **Material.** A stored answer of the user to this question or to S007, S010 or S080. The 履歴書 and the 職務経歴書 hold no reason to leave. A required element that neither a stored answer nor the user's own texts fill is asked.
 - **Size.** Five to seven sentences: one for `conclusion`, one or two for `background`, one or two for `attempt` and one or two for `next`.
 - **One reason, told as fact, attempt and aim.** `background` gives the circumstance with its figure. `attempt` says what the user tried and that it was not solved there. `next` says what the user wants from the change, and the answer ends on it [rn-taishoku, doda-tenshoku].
 - **The share.** The guides differ. One gives two parts to the reason and eight to the aim [ra-taishoku]. Another prints answers that give most sentences to the circumstance and the attempt. It warns that the 志望動機 grows inside this answer [doda-tenshoku]. The sizes above follow the second.
@@ -174,9 +176,14 @@ Length: 60 seconds. One guide gives 1 to 2 minutes and one weakness [rn-tansho].
 | Key | Element | Required | Holds | Question when the memo lacks it |
 |---|---|---|---|---|
 | `conclusion` | 短所 | yes | One weakness, stated first [rn-tansho, type-chotan] | 短所として話すことを一つ、一言で言うと何ですか。 |
-| `scene` | 短所が出た場面 | no | One scene of the user's work in which the weakness showed | |
+| `scene` | 短所が出た場面 | no | One scene of the user's work in which the weakness showed, described by the user's own text as their own weakness | |
 | `action` | 補うためにしていること | yes | What the user does now to make up for it [rn-tansho, ra-teiban, jac-30, type-answer] | その短所を補うために、今、実際にしていることは何ですか。 |
 | `closing` | 入社後の姿勢 | no | One sentence on how the user keeps working on it [rn-tansho] | |
+
+Build:
+
+- **Material.** `scene`: a scene that the user's own text describes as their own weakness. With no such scene, the element stays empty and the script leaves it out. `conclusion` and `action` are the user's own. `conclusion` comes from the user's texts only where a sentence calls it the user's weakness. Without such a sentence its question asks for it. The same holds for `weakness` of the template `strength_weakness`.
+- **Size.** One to three sentences for each element that holds a point.
 
 ### `strength_weakness` 長所と短所
 
@@ -226,7 +233,8 @@ Length: 90 seconds. No fetched guide gives a length. One guide advises a failure
 
 Build:
 
-- **Material.** A stored episode with the theme `failure`, or one whose record holds a `lesson`: `cause` from `situation` and the `obstacle` of an action, `action` from the actions, `learning` and `now` from `lesson`.
+- **Material.** A stored episode with the theme `failure`. Or an event the user's own text marks with regret. An event marked with a fault of their own counts too. In a record, `situation` gives the circumstance of `cause`. The actions give `action`, and `lesson` gives `learning` and `now`. With no such event, the elements are asked.
+- **The user's own part in the cause is a sentence of the user.** It comes from their text. `cause` states it when the user's text calls it their own. Some things are circumstances. These are an `obstacle` of an action and a shortfall of the result. A cause that lay with the organisation is one too. `cause` may hold the circumstance alone. The check `others_fault` then asks for the user's part with one question.
 - **Size.** Nine to twelve sentences: one for `conclusion`, two or three for `cause`, two or three for `action`, one or two for `learning` and one or two for `now`.
 - **The answer runs to `now`.** It states the user's own part in the cause, then the analysis, then what the user does differently [rn-teiban, doda-keireki]. One piece of work, as in the template `episode`.
 
@@ -243,7 +251,7 @@ Length: 90 seconds. One guide gives 2 to 3 minutes [rn-vision]. The others give 
 
 Build:
 
-- **Material.** A stored answer of the user to this question or to S081, S082 or S083. Also `next` of a stored answer to 転職理由. A plan is absent from the user's documents. With no stored answer, every required element is asked.
+- **Material.** A stored answer of the user to this question or to S081, S082 or S083. Also `next` of a stored answer to 転職理由. A plan is absent from the 履歴書 and the 職務経歴書. A required element that neither a stored answer nor the user's own texts fill is asked.
 - **Size.** `vision` takes three or four sentences, `reason` two, `steps` two and `fit` one. The script then has eight to ten sentences.
 - **Horizons, and the middle one in detail.** On the sheet, the applicant writes the daily work after joining [doda-ws5]. The state three to five years after joining comes next [doda-ws5]. The state five to ten years after joining comes last [doda-ws5]. The applicant then writes the purpose and the means of the middle one [doda-ws5]. `vision` gives them in the order of time. The daily work and the far horizon take one sentence each, and the middle horizon takes two. `reason` is the purpose of the middle horizon, and `steps` is its means. When the points lack a horizon, the check `one_horizon` applies.
 - **The plan and the reason to leave agree.** The check `differs` compares this answer with the 転職理由 and the 志望動機. The user says whether the answers connect in the section The story of three answers of the script procedure [doda-ws6].
@@ -497,7 +505,7 @@ A check looks at the content of the memo after its points are sorted into the el
 | `abstract` | all | A point claims an ability, a trait or an effort, and no point names an event behind it. Interviewers are told that such answers lack concreteness and to ask for specifics [dsj-caution, mynavi-renshu] | 「{要点}」と言える、実際の出来事を一つ教えてください。 |
 | `no_figure` | `career_summary`, `leaving_reason`, `self_pr`, `strength_weakness`, `episode`, `failure` | A result, a scale or a circumstance is stated with a word of quantity and no figure. Interviewers ask for the scope, the degree of involvement and the figures of a result [saponet-rules, mf-mid]. A circumstance such as much overtime does not carry without its figure [jac-taishoku] | 「{要点}」について、数字で言える部分はありますか。件数、割合、金額、期間、人数などです。数字にできない場合は、何がどう変わったかを教えてください。 |
 | `we_subject` | `career_summary`, `self_pr`, `strength_weakness`, `episode`, `failure` | A point on an action or a result has the team as its only subject. Interviewers narrow such an answer to the person's own part [dsj-caution, bj-star] | 「{要点}」のうち、ご自身が担当した部分はどこですか。 |
-| `others_fault` | `leaving_reason`, `failure` | Every point on the cause names another person or the company. Guides and interviewers read this as putting the blame on others [rn-taishoku, mynavi-shippai, saponet-5] | 「{要点}」について、ご自身の行動で変えられた部分や、原因になった部分はありましたか。 |
+| `others_fault` | `leaving_reason`, `failure` | Every point on the cause names another person or the company. Guides and interviewers read this as putting the blame on others [rn-taishoku, mynavi-shippai, saponet-5]. For `failure`, the check also holds when `cause` has points and none of them states the user's own part | 「{要点}」について、ご自身の行動で変えられた部分や、原因になった部分はありましたか。 |
 | `any_company` | `motivation` | No point of `why_company` names something of this company: its business, its product, its plan or a statement of its own. Interviewers are told that a general answer gives no reason for their company [dsj-caution, rds-shibo] | 「{要点}」は、同じ業界のほかの会社と比べたとき、この会社のどこに当たりますか。 |
 | `job_requirement` | `weakness`, `strength_weakness` | The weakness names an ability that a requirement of the posting asks for. Guides advise against a weakness that hinders the work [rn-tansho, mynavi-tsuyomi] | 求人の要件に「{求人の記載}」とあります。短所として「{要点}」を話しますか。別の短所に変えますか。 |
 | `stated_on_page` | `reverse_questions` | The posting check or the research report holds the answer to a question. Guides advise against asking what the posting or the company's site states [ra-gyaku, mynavi-gyaku] | 求人票または企業の資料に「{資料の記載}」とあります。「{要点}」の質問は残しますか。 |

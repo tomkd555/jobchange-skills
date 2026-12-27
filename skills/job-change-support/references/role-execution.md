@@ -16,9 +16,9 @@ The company research hands its run to the lead agent `job-change-research-lead`,
 
 Read each Step's "launch the agent" as "read the role prompt and execute as that role yourself." The procedure is as follows.
 
-1. Read the role prompt named in SKILL.md's table with Read.
+1. Read the role prompt named in the table Role execution and model of the procedure.
 2. Treat the items in the Step's instruction as instructions to yourself, exactly as written.
-3. Follow the role prompt's "Inputs allowed" rule. When the role prompt is written for a role with no web-transmission means, do not use web search or fetch during that work.
+3. Follow the section Inputs it may handle of the role prompt. Web search and fetch stay unused during work as a role whose prompt is written without web-transmission means.
 4. The deliverable's format, its validation, and the pass/fail gate are identical regardless of the harness.
 
 ## How many agents to launch

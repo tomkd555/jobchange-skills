@@ -32,10 +32,18 @@ from typing import Any
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from field_catalog import is_date
 from interview_catalog import Catalog, load_catalog  # noqa: E402
 from validate_document import load_text  # noqa: E402
 from validate_script import COMMON_SCOPE, open_elements  # noqa: E402
-from validate_story import LINK_LABELS, STATE_LABELS, STORY_FILE, validate_file  # noqa: E402
+from validate_story import (  # noqa: E402
+    LINK_LABELS,
+    LINKS,
+    STATE_LABELS,
+    STATES,
+    STORY_FILE,
+    validate_file,
+)
 
 # 企業への質問として用意する数と、数える要素。根拠は references/interview-question-templates.md の
 # 確かめる点 few_questions にある。
@@ -43,11 +51,16 @@ MIN_QUESTIONS = 5
 QUESTIONS_TEMPLATE = "reverse_questions"
 _QUESTION_KEY_RE = re.compile(r"^(?:question_[0-9]+|reserve)$")
 
-_ID = r"(S[0-9]{2,3}|Q[0-9]{2}|X[0-9]{2})"
+_ID = r"(S[0-9]{3}|Q[0-9]{2}|X[0-9]{2})"
 _MEMO_RE = re.compile(rf"^{_ID}\.memo\.md$")
 _RECORD_RE = re.compile(rf"^{_ID}\.json$")
 _SCRIPT_RE = re.compile(rf"^{_ID}\.md$")
 _POSTING_ID_RE = re.compile(r"^.+-[0-9]{8}-[0-9]{2}$")
+
+
+def _is_answer_data(name: str) -> bool:
+    """回答のファイルと同じ拡張子で、つながりの記録でないファイルかを返す。"""
+    return name.lower().endswith((".json", ".md")) and name != STORY_FILE
 
 
 def _read_scope(
@@ -71,6 +84,7 @@ def _read_scope(
                 "updated_at": None,
                 "seconds": None,
                 "read_aloud": None,
+                "read_aloud_broken": False,
                 "question_count": None,
             },
         )
@@ -89,6 +103,8 @@ def _read_scope(
             continue
         m = _RECORD_RE.match(name)
         if not m:
+            if _is_answer_data(name):
+                problems.append(f"{scope}/{name}: 回答のファイル名の形でない")
             continue
         entry = row(m.group(1))
         try:
@@ -126,7 +142,12 @@ def _read_scope(
             if isinstance(document.get("seconds"), int)
             else None
         )
-        entry["read_aloud"] = _read_aloud(document.get("read_aloud"))
+        value = document.get("read_aloud")
+        entry["read_aloud"] = _read_aloud(value)
+        if value is not None and entry["read_aloud"] is None:
+            entry["read_aloud_broken"] = True
+            field = "read_aloud.date" if isinstance(value, dict) else "read_aloud"
+            problems.append(f"{scope}/{name}: {field} の形が違う")
         if entry["template"] == QUESTIONS_TEMPLATE:
             entry["question_count"] = _question_count(document.get("elements"))
         template = catalog.templates.get(entry["template"] or "")
@@ -149,7 +170,7 @@ def _read_scope(
 
 def _read_aloud(value: Any) -> dict | None:
     """記録の read_aloud から、日付、計った秒数、自分で確かめた点のキーを取り出す。形が違う値は None とする。"""
-    if not isinstance(value, dict) or not isinstance(value.get("date"), str):
+    if not isinstance(value, dict) or not is_date(value.get("date")):
         return None
     seconds = value.get("seconds")
     confirmed = value.get("confirmed")
@@ -183,11 +204,14 @@ def _read_story(directory: str, scope: str) -> dict | None:
     if not os.path.isfile(path):
         return None
     document, result = validate_file(path)
-    links = (
-        document.get("links")
-        if isinstance(document, dict) and not result.errors
-        else []
+    links = document.get("links") if isinstance(document, dict) else None
+    keys = (
+        [link.get("key") if isinstance(link, dict) else None for link in links]
+        if isinstance(links, list)
+        else None
     )
+    if keys != list(LINKS) or any(link.get("state") not in STATES for link in links):
+        links = []
     return {
         "links": [
             {
@@ -210,7 +234,10 @@ def status(directory: str, catalog: Catalog | None = None) -> dict:
     catalog = catalog or load_catalog()
     scopes: list[dict] = []
     problems: list[str] = []
-    if os.path.isdir(directory):
+    if os.path.exists(directory):
+        for name in sorted(os.listdir(directory)):
+            if os.path.isfile(os.path.join(directory, name)) and _is_answer_data(name):
+                problems.append(f"{name}: 範囲のフォルダーの外にある")
         names = sorted(
             n
             for n in os.listdir(directory)
@@ -256,7 +283,8 @@ def status(directory: str, catalog: Catalog | None = None) -> dict:
                 for p in postings
                 if question.question_id not in scripted.get(p, set())
             ]
-            if lacking or not postings:
+            drafted = question.question_id in scripted.get(COMMON_SCOPE, set())
+            if lacking or (not postings and not drafted):
                 missing_posting.append({**item, "postings": lacking})
     return {
         "directory": directory,
@@ -348,7 +376,8 @@ def checklist(
                 f"必須の要素「{'、'.join(entry['open'])}」の要点がない",
             )
         if read is None:
-            left("not_read", name, "音読の記録がない")
+            if not answer["read_aloud_broken"]:
+                left("not_read", name, "音読の記録がない")
             continue
         if entry["changed_after_read"]:
             left("changed_after_read", name, "音読のあとに回答が変わった")
@@ -396,7 +425,18 @@ def checklist(
     if talks is not None and scope != COMMON_SCOPE:
         mock_dir = os.path.join(talks, scope, "mock")
         names = (
-            sorted(n for n in os.listdir(mock_dir) if n.endswith(".md"))
+            sorted(
+                (
+                    n
+                    for n in os.listdir(mock_dir)
+                    if n.endswith(".md") and os.path.isfile(os.path.join(mock_dir, n))
+                ),
+                # 通し番号を数として比べる。
+                key=lambda n: [
+                    int(part) if i % 2 else part
+                    for i, part in enumerate(re.split(r"([0-9]+)", n))
+                ],
+            )
             if os.path.isdir(mock_dir)
             else []
         )
@@ -413,6 +453,11 @@ def checklist(
         "min_questions": MIN_QUESTIONS,
         "mock": mock,
         "remaining": remaining,
+        "problems": [
+            p
+            for p in report["problems"]
+            if p.startswith(tuple(f"{f}/" for f in folders))
+        ],
     }
 
 
@@ -428,6 +473,12 @@ def _read_label(read: dict | None) -> str:
         if read["seconds"] is None
         else f"{read['date']}（{read['seconds']} 秒）"
     )
+
+
+def _problem_lines(problems: list[str]) -> list[str]:
+    if not problems:
+        return []
+    return ["", "## 読み取れなかった項目", *(f"- {p}" for p in problems)]
 
 
 def format_checklist(report: dict) -> str:
@@ -484,6 +535,7 @@ def format_checklist(report: dict) -> str:
     lines += [f"- {r['text']}" for r in report["remaining"]] or [
         "残っている項目はない。"
     ]
+    lines += _problem_lines(report["problems"])
     return "\n".join(lines)
 
 
@@ -525,9 +577,7 @@ def format_report(report: dict) -> str:
         for q in core["posting"]:
             where = f"（{'、'.join(q['postings'])}）" if q["postings"] else ""
             lines.append(f"- {q['question_id']} {q['question']}{where}")
-    if report["problems"]:
-        lines += ["", "## 読み取れなかった項目"]
-        lines += [f"- {p}" for p in report["problems"]]
+    lines += _problem_lines(report["problems"])
     return "\n".join(lines)
 
 
@@ -556,7 +606,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.talks and not args.checklist:
         parser.error("--talks は --checklist と一緒に指定する")
     try:
-        if args.checklist:
+        if args.checklist is not None:
             report = checklist(args.directory, args.checklist, args.talks)
             text = format_checklist(report)
         else:

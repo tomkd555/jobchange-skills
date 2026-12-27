@@ -137,8 +137,8 @@ The fetched sources give no pair for 約 and およそ, for 等 and など, for 
 | 弊社、当社 | 現職、前職（応募先は御社） | `弊社\|当社` | WARN | [ra-onsha, tw-keigo] |
 | 自分は | わたしは | `自分(?:は\|的に)` | WARN | [tw-keigo, ma-keigo] |
 | である | です | `である` | WARN | [bunka-koyo] |
-| したがって、よって、ゆえに | ですので、そのため | `したがって\|(?:^\|[。、])よって\|ゆえに` | WARN | [ninjal-register, isg-ng] |
-| 及び、並びに | 〜と〜 | `及び\|および\|並びに\|ならびに` | WARN | [bunka-koyo] |
+| したがって、よって、ゆえに | ですので、そのため | `(?<!に)したがって\|(?:^\|[。、])よって\|ゆえに` | WARN | [ninjal-register, isg-ng] |
+| 及び、並びに | 〜と〜 | `(?:及び\|および)(?!ま[すしせ])\|並びに\|ならびに` | WARN | [bunka-koyo] |
 | 又は、若しくは | 〜か〜 | `又は\|若しくは\|もしくは` | WARN | [bunka-koyo] |
 | 文頭のなので、だから | ですので、そのため | `(?:^\|。)(?:なので\|だから)` | WARN | [isg-ng] |
 | 文頭のでも、だけど | ですが、しかし | `(?:^\|。)(?:でも\|だけど)` | WARN | [mit-kakikotoba, crex-es] |
@@ -149,9 +149,9 @@ The fetched sources give no pair for 約 and およそ, for 等 and など, for 
 | たぶん | おそらく | `たぶん\|多分` | WARN | [crex-es] |
 | とりあえず | まず | `とりあえず` | WARN | [crex-es, type-manner] |
 | いろんな | さまざまな、いろいろな | `いろんな` | WARN | [crex-es] |
-| 〜とか | 〜や〜、〜など | `(?<![何ん])とか(?![かけらく])` | WARN | [crex-es, isg-kotoba] |
+| 〜とか | 〜や〜、〜など | `(?<![何んこ])とか(?![かけらく])` | WARN | [crex-es, isg-kotoba] |
 | 〜じゃない | 〜ではありません | `じゃ(?:ない\|なく\|なかっ\|ありません)` | WARN | [crex-es] |
-| 〜みたいな | 〜のような | `みたい(?:な\|に\|で)` | WARN | [tw-keigo, isg-kotoba] |
+| 〜みたいな | 〜のような | `(?<![てで])みたい(?:な\|に\|で)` | WARN | [tw-keigo, isg-kotoba] |
 | ら抜き言葉 | 見られる、来られる、出られる、食べられる、考えられる | `(?:見\|来\|出\|食べ\|考え\|決め\|受け\|続け\|起き)れ(?:る\|ます\|ない\|ません\|た\|まし)` | WARN | [bunka-ranuki, bunka-yoron] |
 | さ入れ言葉 | 〜ませていただきます、〜らせていただきます | `[まらわ]させて(?:いただ\|くださ)` | WARN | [bunka-yoron] |
 | 〜させていただく | 〜いたします、〜しました（許可を受けて行う場合を除く） | `させていただ` | WARN | [bunka-keigo, tw-keigo] |

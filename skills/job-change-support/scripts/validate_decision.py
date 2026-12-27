@@ -12,6 +12,7 @@ CLI:
 --fill は派生項目を入力から再計算して同じファイルへ書き戻し、そのあと検証する。
 終了コード: 0 = PASS（ERROR 0件。WARN があっても PASS）、1 = FAIL（ERROR 1件以上）
 """
+
 from __future__ import annotations
 
 import argparse
@@ -69,6 +70,7 @@ class ValidationResult:
 
 # ---------------------------------------------------------------- 計算（純関数）
 
+
 def scale_values(values: dict, direction: str) -> dict:
     """数値の生値を 0〜1 に換算する。向きを反映し、最悪を 0、最良を 1 とする。null は null のまま。"""
     known = [v for v in values.values() if v is not None]
@@ -102,7 +104,10 @@ def swing_weights(points: dict) -> dict:
 def roc_weights(order: list) -> dict:
     """順位から ROC 重みを求める。i 番目（全 n 件）は (1/n) × Σ(k=i..n) 1/k。"""
     n = len(order)
-    return {cid: sum(1 / k for k in range(i, n + 1)) / n for i, cid in enumerate(order, start=1)}
+    return {
+        cid: sum(1 / k for k in range(i, n + 1)) / n
+        for i, cid in enumerate(order, start=1)
+    }
 
 
 def equal_weights(ids: list) -> dict:
@@ -128,17 +133,31 @@ def weighted_scores(criteria: list, weights: dict, candidate_ids: list) -> dict:
 
 def rank(scores: dict, candidate_ids: list) -> list:
     """スコアの高い順に並べる。null は最後、同点は candidates の順を保つ（sorted は安定）。"""
+
     def key(pid):
         s = scores.get(pid)
         return (1, 0.0) if s is None else (0, -round(s, 9))
+
     return sorted(candidate_ids, key=key)
 
 
-def want_counts(criteria: list, candidate_ids: list, wishes: dict | None) -> dict | None:
+def _conditions(wishes: dict) -> list:
+    """id が文字列の条件を返す。形の崩れた wishes.json では空になる。"""
+    raw = wishes.get("conditions")
+    return (
+        [c for c in raw if isinstance(c, dict) and isinstance(c.get("id"), str)]
+        if isinstance(raw, list)
+        else []
+    )
+
+
+def want_counts(
+    criteria: list, candidate_ids: list, wishes: dict | None
+) -> dict | None:
     """want の条件に由来する基準で、候補の換算値が最良（1.0）である数。wishes が無ければ判定できないので None。"""
     if wishes is None:
         return None
-    levels = {c.get("id"): c.get("level") for c in wishes.get("conditions", []) if isinstance(c, dict)}
+    levels = {c["id"]: c.get("level") for c in _conditions(wishes)}
     out = {pid: 0 for pid in candidate_ids}
     for c in criteria:
         scaled = c.get("scaled") or {}
@@ -163,10 +182,17 @@ def sensitivity(decision: dict, delta=_DELTA) -> dict:
             # 重みは 1 を超えない。超えると他の重みが負になるため、1 で止める。
             new = min(1.0, base[c["id"]] * (1 + sign * delta))
             rest = 1 - base[c["id"]]
-            w = {k: (new if k == c["id"] else (v * (1 - new) / rest if rest else v)) for k, v in base.items()}
+            w = {
+                k: (new if k == c["id"] else (v * (1 - new) / rest if rest else v))
+                for k, v in base.items()
+            }
             top = rank(weighted_scores(criteria, w, ids), ids)[0]
             details.append({"criterion_id": c["id"], "change": label, "top": top})
-    return {"delta": delta, "top_changes": any(d["top"] != first for d in details), "details": details}
+    return {
+        "delta": delta,
+        "top_changes": any(d["top"] != first for d in details),
+        "details": details,
+    }
 
 
 def _round_map(m: dict) -> dict:
@@ -178,7 +204,11 @@ def fill(decision: dict, wishes: dict | None) -> dict:
     d = copy.deepcopy(decision)
     ids = [c["posting_id"] for c in d["candidates"]]
     for c in d["criteria"]:
-        c["scaled"] = scale_ratings(c["ratings"]) if c.get("ratings") is not None else scale_values(c["values"], c["direction"])
+        c["scaled"] = (
+            scale_ratings(c["ratings"])
+            if c.get("ratings") is not None
+            else scale_values(c["values"], c["direction"])
+        )
     weights = {
         "swing": swing_weights(d["swing_points"]),
         "roc": roc_weights(d["swing_order"]),
@@ -186,12 +216,27 @@ def fill(decision: dict, wishes: dict | None) -> dict:
     }
     scores = {m: weighted_scores(d["criteria"], weights[m], ids) for m in _METHODS}
     # wishes が無いときは want_count を計算できないので、記録済みの値を残す（無ければ 0）。
-    existing = (decision.get("scores") or {}).get("want_count") if isinstance(decision.get("scores"), dict) else None
+    existing = (
+        (decision.get("scores") or {}).get("want_count")
+        if isinstance(decision.get("scores"), dict)
+        else None
+    )
     counted = want_counts(d["criteria"], ids, wishes)
-    scores["want_count"] = counted if counted is not None else (existing if isinstance(existing, dict) else {pid: 0 for pid in ids})
-    sens = sensitivity({"candidates": d["candidates"], "criteria": d["criteria"], "weights": weights})
+    usable = isinstance(existing, dict) and all(
+        v is None or _is_num(v) for v in existing.values()
+    )
+    scores["want_count"] = (
+        counted
+        if counted is not None
+        else (existing if usable else {pid: 0 for pid in ids})
+    )
+    sens = sensitivity(
+        {"candidates": d["candidates"], "criteria": d["criteria"], "weights": weights}
+    )
     d["weights"] = {m: _round_map(w) for m, w in weights.items()}
-    d["scores"] = {m: (s if m == "want_count" else _round_map(s)) for m, s in scores.items()}
+    d["scores"] = {
+        m: (s if m == "want_count" else _round_map(s)) for m, s in scores.items()
+    }
     d["rankings"] = {m: rank(scores[m], ids) for m in _RANK_METHODS}
     d["sensitivity"] = sens
     for c in d["criteria"]:
@@ -200,6 +245,7 @@ def fill(decision: dict, wishes: dict | None) -> dict:
 
 
 # ---------------------------------------------------------------- 検証
+
 
 def _is_num(v: Any) -> bool:
     return isinstance(v, (int, float)) and not isinstance(v, bool)
@@ -232,26 +278,34 @@ def _check_candidates(d: dict, result: ValidationResult) -> list[str]:
             except ValueError:
                 pass
         if not valid:
-            result.add_error(f"{p}.posting_id", "posting_id は「企業スラッグ-YYYYMMDD-NN」で書く")
+            result.add_error(
+                f"{p}.posting_id", "posting_id は「企業スラッグ-YYYYMMDD-NN」で書く"
+            )
         elif m.group(1) != c.get("company_slug"):
-            result.add_error(f"{p}.company_slug", "company_slug が posting_id のスラッグ部分と違う")
+            result.add_error(
+                f"{p}.company_slug", "company_slug が posting_id のスラッグ部分と違う"
+            )
         if isinstance(pid, str):
             if pid in ids:
-                result.add_error(f"{p}.posting_id", f"posting_id「{pid}」が重複している")
+                result.add_error(
+                    f"{p}.posting_id", f"posting_id「{pid}」が重複している"
+                )
             ids.append(pid)
         if not isinstance(c.get("label"), str) or not 1 <= len(c["label"]) <= 2:
             result.add_error(f"{p}.label", "label は 1〜2 文字の文字列で書く")
     return ids
 
 
-def _check_criteria(d: dict, ids: list[str], catalog, wishes: dict | None, result: ValidationResult) -> list[str]:
+def _check_criteria(
+    d: dict, ids: list[str], catalog, wishes: dict | None, result: ValidationResult
+) -> list[str]:
     crits = d.get("criteria")
     if not isinstance(crits, list) or not crits:
         result.add_error("criteria", "criteria は 1 件以上の配列で書く")
         return []
     cond_ids = None
     if wishes is not None:
-        cond_ids = {c.get("id") for c in wishes.get("conditions", []) if isinstance(c, dict)}
+        cond_ids = {c["id"] for c in _conditions(wishes)}
     out: list[str] = []
     for i, c in enumerate(crits):
         p = f"criteria[{i}]"
@@ -273,16 +327,28 @@ def _check_criteria(d: dict, ids: list[str], catalog, wishes: dict | None, resul
         if cond is not None and not isinstance(cond, str):
             result.add_error(f"{p}.condition_id", "condition_id は文字列か null で書く")
         elif fid == "custom" and cond is None:
-            result.add_error(f"{p}.condition_id", "custom の基準は condition_id が必須である")
+            result.add_error(
+                f"{p}.condition_id", "custom の基準は condition_id が必須である"
+            )
         elif cond is not None and cond_ids is not None and cond not in cond_ids:
-            result.add_error(f"{p}.condition_id", f"condition_id「{cond}」が wishes.json にない")
+            result.add_error(
+                f"{p}.condition_id", f"condition_id「{cond}」が wishes.json にない"
+            )
         direction = c.get("direction")
         if direction not in ("higher", "lower"):
             result.add_error(f"{p}.direction", "direction は higher か lower で書く")
-        elif f is not None and f.direction in ("higher", "lower") and f.direction != direction:
-            result.add_error(f"{p}.direction", f"direction が辞書の向き {f.direction} と違う")
+        elif (
+            f is not None
+            and f.direction in ("higher", "lower")
+            and f.direction != direction
+        ):
+            result.add_error(
+                f"{p}.direction", f"direction が辞書の向き {f.direction} と違う"
+            )
         elif fid == "custom" and direction != "higher":
-            result.add_error(f"{p}.direction", "custom の基準の direction は higher で書く")
+            result.add_error(
+                f"{p}.direction", "custom の基準の direction は higher で書く"
+            )
         if f is None:
             continue
         numeric = f.type in ("integer", "number")
@@ -294,13 +360,17 @@ def _check_criteria(d: dict, ids: list[str], catalog, wishes: dict | None, resul
             result.add_error(f"{p}.{key}", f"{key} は候補ごとのオブジェクトで書く")
             continue
         if set(data) != set(ids):
-            result.add_error(f"{p}.{key}", f"{key} のキーが候補の posting_id と一致しない")
+            result.add_error(
+                f"{p}.{key}", f"{key} のキーが候補の posting_id と一致しない"
+            )
         for pid, v in data.items():
             if numeric:
                 msg = f.check_value(v, catalog)
                 if msg:
                     result.add_error(f"{p}.values.{pid}", msg)
-            elif isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 5:
+            elif v is not None and (
+                isinstance(v, bool) or not isinstance(v, int) or not 1 <= v <= 5
+            ):
                 result.add_error(f"{p}.ratings.{pid}", "評価は 1〜5 の整数で書く")
     return out
 
@@ -322,34 +392,52 @@ def _check_swing(d: dict, crit_ids: list[str], result: ValidationResult) -> None
 
 def _check_follow_up(d: dict, result: ValidationResult) -> None:
     fu = d.get("follow_up")
-    if not isinstance(fu, list) or len(fu) != 2 or [x.get("at") if isinstance(x, dict) else None for x in fu] != _FOLLOW_UP_AT:
+    if (
+        not isinstance(fu, list)
+        or len(fu) != 2
+        or [x.get("at") if isinstance(x, dict) else None for x in fu] != _FOLLOW_UP_AT
+    ):
         result.add_error("follow_up", "follow_up は at が 3m と 1y の 2 件で書く")
         return
     for i, x in enumerate(fu):
         if x.get("date") is not None and not is_date(x["date"]):
-            result.add_error(f"follow_up[{i}].date", "date は YYYY-MM-DD か null で書く")
+            result.add_error(
+                f"follow_up[{i}].date", "date は YYYY-MM-DD か null で書く"
+            )
         s = x.get("satisfaction")
-        if s is not None and (isinstance(s, bool) or not isinstance(s, int) or not 1 <= s <= 5):
-            result.add_error(f"follow_up[{i}].satisfaction", "satisfaction は 1〜5 の整数か null で書く")
+        if s is not None and (
+            isinstance(s, bool) or not isinstance(s, int) or not 1 <= s <= 5
+        ):
+            result.add_error(
+                f"follow_up[{i}].satisfaction",
+                "satisfaction は 1〜5 の整数か null で書く",
+            )
         if not isinstance(x.get("notes"), dict):
             result.add_error(f"follow_up[{i}].notes", "notes はオブジェクトで書く")
 
 
-def _check_inputs(d: dict, catalog, wishes: dict | None, result: ValidationResult) -> bool:
+def _check_inputs(
+    d: dict, catalog, wishes: dict | None, result: ValidationResult
+) -> bool:
     """利用者の入力部分を検査する。派生項目は見ない。入力に ERROR があれば False。"""
     before = len(result.errors)
     version = d.get("schema_version")
     if not isinstance(version, str):
         result.add_error("schema_version", "schema_version は文字列で書く")
     elif version not in _KNOWN_SCHEMA_VERSIONS:
-        result.add_warning("schema_version", f"既知のバージョン（{'/'.join(_KNOWN_SCHEMA_VERSIONS)}）ではない（{version}）")
+        result.add_warning(
+            "schema_version",
+            f"既知のバージョン（{'/'.join(_KNOWN_SCHEMA_VERSIONS)}）ではない（{version}）",
+        )
     date = d.get("date")
     if not is_date(date):
         result.add_error("date", "date は YYYY-MM-DD の実在する日付で書く")
     rid = d.get("id")
     m = _ID_PATTERN.match(rid) if isinstance(rid, str) else None
     if not m:
-        result.add_error("id", "id は「YYYYMMDD-件名スラッグ」（小文字・数字・ハイフン）で書く")
+        result.add_error(
+            "id", "id は「YYYYMMDD-件名スラッグ」（小文字・数字・ハイフン）で書く"
+        )
     elif is_date(date) and m.group(1) != date.replace("-", ""):
         result.add_error("id", "id の日付部分が date と違う")
     if not _is_str(d.get("subject")):
@@ -373,24 +461,34 @@ def _diff(path: str, expected: Any, actual: Any, result: ValidationResult) -> No
     """再計算した値と記録の値を比べる。数値は許容差 0.0005、それ以外は完全一致。"""
     if isinstance(expected, dict):
         if not isinstance(actual, dict) or set(actual) != set(expected):
-            result.add_error(path, "派生項目がない、またはキーが再計算の結果と違う（--fill で再計算する）")
+            result.add_error(
+                path,
+                "派生項目がない、またはキーが再計算の結果と違う（--fill で再計算する）",
+            )
             return
         for k in expected:
             _diff(f"{path}.{k}", expected[k], actual[k], result)
     elif isinstance(expected, list):
         if not isinstance(actual, list) or len(actual) != len(expected):
-            result.add_error(path, "派生項目がない、または配列が再計算の結果と違う（--fill で再計算する）")
+            result.add_error(
+                path,
+                "派生項目がない、または配列が再計算の結果と違う（--fill で再計算する）",
+            )
             return
         for i, (e, a) in enumerate(zip(expected, actual)):
             _diff(f"{path}[{i}]", e, a, result)
     elif _is_num(expected):
         if not _is_num(actual) or abs(actual - expected) > _TOLERANCE:
-            result.add_error(path, f"再計算した値 {round(expected, _DECIMALS)} と {actual!r} が違う")
+            result.add_error(
+                path, f"再計算した値 {round(expected, _DECIMALS)} と {actual!r} が違う"
+            )
     elif expected != actual:
         result.add_error(path, f"再計算した値 {expected!r} と {actual!r} が違う")
 
 
-def validate(decision: dict, wishes: dict | None = None, catalog=None) -> ValidationResult:
+def validate(
+    decision: dict, wishes: dict | None = None, catalog=None
+) -> ValidationResult:
     result = ValidationResult()
     if not isinstance(decision, dict):
         result.add_error("(root)", "ルート要素はオブジェクトでなければならない")
@@ -414,27 +512,45 @@ def validate(decision: dict, wishes: dict | None = None, catalog=None) -> Valida
                 continue
             _diff(f"{key}.{m}", expected[key].get(m), actual.get(m), result)
     if wishes is None:
-        result.add_warning("scores.want_count", "--wishes が無いため want_count と その順位は検査していない")
+        result.add_warning(
+            "scores.want_count",
+            "--wishes が無いため want_count と その順位は検査していない",
+        )
     weights = decision.get("weights")
     if isinstance(weights, dict):
         for m in _METHODS:
             w = weights.get(m)
-            if isinstance(w, dict) and w and all(_is_num(v) for v in w.values()) and abs(sum(w.values()) - 1) > _WEIGHT_SUM_TOLERANCE:
-                result.add_error(f"weights.{m}", "重みの合計が 1 でない")
+            if isinstance(w, dict) and w and all(_is_num(v) for v in w.values()):
+                # 1 件ごとの丸めの誤差が積もる。1e-9 は浮動小数点の誤差の分である
+                tolerance = (
+                    max(_WEIGHT_SUM_TOLERANCE, len(w) * 0.5 * 10**-_DECIMALS) + 1e-9
+                )
+                if abs(sum(w.values()) - 1) > tolerance:
+                    result.add_error(f"weights.{m}", "重みの合計が 1 でない")
 
     for i, c in enumerate(expected["criteria"]):
         if any(v is None for v in c["scaled"].values()):
-            result.add_warning(f"criteria[{i}].scaled", "換算値が null の候補がある（不明な値は表に残る）")
+            result.add_warning(
+                f"criteria[{i}].scaled",
+                "換算値が null の候補がある（不明な値は表に残る）",
+            )
     if decision["chosen"] is not None and not decision["decisive_fields"]:
-        result.add_warning("decisive_fields", "chosen が決まっているのに decisive_fields が空である")
+        result.add_warning(
+            "decisive_fields", "chosen が決まっているのに decisive_fields が空である"
+        )
     if expected["sensitivity"]["top_changes"]:
-        result.add_warning("sensitivity.top_changes", "重みを動かすと首位が変わる（首位は 1 つの重みに左右される）")
+        result.add_warning(
+            "sensitivity.top_changes",
+            "重みを動かすと首位が変わる（首位は 1 つの重みに左右される）",
+        )
     return result
 
 
 def format_report(result: ValidationResult) -> str:
     status = "PASS" if result.ok else "FAIL"
-    lines = [f"検証結果: {status}（ERROR {len(result.errors)}件 / WARN {len(result.warnings)}件）"]
+    lines = [
+        f"検証結果: {status}（ERROR {len(result.errors)}件 / WARN {len(result.warnings)}件）"
+    ]
     lines.extend(result.errors)
     lines.extend(result.warnings)
     return "\n".join(lines)
@@ -451,26 +567,38 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         pass
 
-    parser = argparse.ArgumentParser(description="job-change-decision 意思決定記録の検証・計算ツール")
+    parser = argparse.ArgumentParser(
+        description="job-change-decision 意思決定記録の検証・計算ツール"
+    )
     parser.add_argument("decision_path", help="decision.json のファイルパス")
     parser.add_argument("--wishes", help="wishes.json のファイルパス")
-    parser.add_argument("--fill", action="store_true", help="派生項目を再計算して書き戻す")
+    parser.add_argument(
+        "--fill", action="store_true", help="派生項目を再計算して書き戻す"
+    )
     parser.add_argument("--json", action="store_true", help="結果をJSON形式で出力する")
     args = parser.parse_args(argv)
 
     def emit(result: ValidationResult) -> int:
-        print(json.dumps(result.to_dict(), ensure_ascii=False, indent=2) if args.json else format_report(result))
+        print(
+            json.dumps(result.to_dict(), ensure_ascii=False, indent=2)
+            if args.json
+            else format_report(result)
+        )
         return 0 if result.ok else 1
 
     result = ValidationResult()
+    path = args.decision_path
     try:
-        decision = _load(args.decision_path)
-        wishes = _load(args.wishes) if args.wishes else None
+        decision = _load(path)
+        path = args.wishes
+        wishes = _load(path) if path else None
     except (OSError, ValueError) as exc:
-        result.add_error(args.decision_path, f"JSON として読み込めない（{exc}）")
+        result.add_error(path, f"JSON として読み込めない（{exc}）")
         return emit(result)
     if wishes is not None and not isinstance(wishes, dict):
-        result.add_error(args.wishes, "wishes.json のルート要素はオブジェクトでなければならない")
+        result.add_error(
+            args.wishes, "wishes.json のルート要素はオブジェクトでなければならない"
+        )
         return emit(result)
 
     if args.fill:
@@ -480,9 +608,13 @@ def main(argv: list[str] | None = None) -> int:
         if not _check_inputs(decision, load_catalog(), wishes, result):
             return emit(result)
         decision = fill(decision, wishes)
-        with open(args.decision_path, "w", encoding="utf-8") as f:
-            json.dump(decision, f, ensure_ascii=False, indent=2)
-            f.write("\n")
+        try:
+            with open(args.decision_path, "w", encoding="utf-8") as f:
+                json.dump(decision, f, ensure_ascii=False, indent=2)
+                f.write("\n")
+        except OSError as exc:
+            result.add_error(args.decision_path, f"書き込めない（{exc}）")
+            return emit(result)
     return emit(validate(decision, wishes))
 
 

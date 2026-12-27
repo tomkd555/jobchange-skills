@@ -2,8 +2,8 @@
 
 Writes the user's answer to one interview question as a script in spoken Japanese. The material is:
 
-- the stored files: the 履歴書 and the 職務経歴書, the career map, the episode records and the earlier answers
-- a memo that the user hands over as bullet points, fragments or notes
+- the stored files that Step 1 lists. These are the user's documents and memo about their work and the career map. They are also the files of the episodes and the earlier answers
+- a memo that the user hands over with the request as bullet points, fragments or notes
 
 The procedure drafts the answer in the form that the guides to mid-career interviews give for the question. The draft is shown first. The user is then asked for the parts that are the user's own. The answer is written as lines to say aloud, with cue lines and lines for follow-up questions. A script checks the record and the script against the user's words.
 
@@ -22,7 +22,7 @@ The procedure runs in the main session, on its own request (「自己紹介を�
 ## Principles
 
 1. **The procedure adds the words of a sentence and no fact.** A period, a figure, a role, a name, a result, a reason, a feeling and a wish come from the memo, from a document the user handed over or from a stored answer of the user. The conversion adds particles, predicates, polite endings and connectives (`references/spoken-style.md`, From a memo to lines). It also adds the fixed lines of a template: the greeting and the closing of a self-introduction. `scripts/validate_script.py` compares the record and the script with the memo.
-2. **The draft comes before the questions.** What the stored files hold for the question is drafted and shown first. A required element that the memo and the files leave empty then becomes one question to the user. So does a point that a check finds. The procedure never proposes the content of an answer. Every figure, name and detail in a question is one the user has given (`references/episode-interview-rules.md`, Conduct of the interviewer).
+2. **The draft comes before the questions.** The user's own texts are read in full before any question on the content of the answer. What they hold for the question is drafted and shown first. A required element that the memo and the files leave empty then becomes one question to the user. So does a point that a check finds. The procedure never proposes the content of an answer. Every figure, name and detail in a question is one the user has given (`references/episode-interview-rules.md`, Conduct of the interviewer).
 3. **The form comes from the guides, and the content from the user.** A template gives the order of the parts and the size of each. It also says which content goes under 追加で聞かれたら. Each rule cites its guide (`references/interview-question-templates.md`, the Build lists). A reply states what the answer holds and what it lacks. Rating the memo, the answer or the user is out. So are a comparison with another person's answer and a forecast of an employer's reaction.
 4. **The STAR records are read and never rewritten.** An answer on an experience takes its content from a stored episode record in the order SITUATION, TASK, ACTION and RESULT. This procedure writes nothing under `episodes/`. A fact that the record lacks is added by the two episode procedures.
 5. **The script is for saying aloud and not for memorising.** 台本 is the full text, for reading aloud and timing. 要点 is the cue lines that the user keeps (`references/spoken-style.md`, The script is not memorised).
@@ -30,7 +30,7 @@ The procedure runs in the main session, on its own request (「自己紹介を�
 7. **The user decides what is said.** An element closed with 話さない stays out of the script and is never asked again. A warning of the validator on wording is shown, and a sentence that the user wrote stays as the user wrote it.
 8. **Everything runs in the main session.** The memo, the record and the script are personal information. No agent receives them (`references/pii-boundary.md`).
 9. **The user judges what the user alone can judge.** After a reading aloud, the user says which self-checks hold. For the story, the user says whether one answer leads to the next. The procedure records these answers as given and confirms none of them in the user's place.
-10. **A reply fits a phone screen.** It holds the lines of 台本 and the next question, or the request to read the script aloud. Between them come one path and three lines at most on the length and the gaps. The files keep the tables, the cue lines, the follow-up lines and the results of the checks. The user can ask for any of them.
+10. **A reply fits a phone screen.** It holds the lines of 台本, three lines at most on the length and the gaps, and one path. It ends with one block of three questions at most or with one request. The request to read the script aloud is such a request. The material for the reverse questions is a list that the user picks from. It stands outside the limit. The files keep the tables, the cue lines, the follow-up lines and the results of the checks. The user can ask for any of them.
 
 ## Data layout
 
@@ -44,7 +44,8 @@ Everything this procedure writes is under `{DATA_ROOT}/career-private/interview/
 | `career-private/interview/{scope}/story.json` | The story file of the scope: the answers that tell the story of the job change and the state of each link between them | main session |
 | `career-private/talks/{posting id}/mock/` | The mock interviews of one posting | counted here for the final checklist |
 | `career-private/episodes/{episode id}.json`, `.answers.md` | The STAR record of an episode and the user's answers behind it | read here |
-| `career-private/career/map.json`, `career-private/career/sources/` | The career map and the user's documents | read here |
+| `career-private/episodes/candidates.md` | The inventory of the user's work, one row for each piece of work | read here |
+| `career-private/career/map.json`, `career-private/career/sources/` | The career map and the user's documents. `sources/memo.md` is the user's memo about their work | read here |
 | `career-private/talks/{posting id}/questions.md` | The question table of one posting | read here for a `Q` id |
 | `companies/{company slug}/postings/{posting id}/posting-check.json` | The posting | read here for an answer for one posting |
 | `companies/{company slug}/research/{YYYYMMDD}/report.ja.md` | The research report of the company | read here for an answer for one posting |
@@ -57,7 +58,7 @@ In the commands below, `{IV}` = `{DATA_ROOT}/career-private/interview`, `{EP}` =
 
 | Stage | What happens | Where the rule is |
 |---|---|---|
-| Gather | The memo is stored as given. The sentences of the stored files that the template selects are added to it as quotations | `references/interview-question-templates.md`, the Build lists |
+| Gather | The memo is stored as given. The stored files are read in full. The sentences that the template selects are added to the memo as quotations | `references/interview-question-templates.md`, the Build lists |
 | Sort | Each point of the memo goes to one element of the template, in the user's wording | `references/interview-question-templates.md`, Templates |
 | Find | The required elements without a point, and the points that a check finds, are listed | `references/interview-question-templates.md`, Templates and Checks |
 | Write | The points become spoken sentences in the order and the size of the template. What exceeds them moves to 追加で聞かれたら | `references/interview-question-templates.md`, the Build lists, and `references/spoken-style.md` |
@@ -121,15 +122,19 @@ The step does not ask the user for a memo. It stores what came with the request 
 
 1. Append a memo that came with the request to `{IV}/{scope}/{question id}.memo.md` with the Write tool. The wording, the figures and the symbols stay as the user wrote them (`references/interview-script-format.md`, The memo file).
 2. A memo that answers two questions or more is divided by question. Each part goes into the memo file of its question. The procedure continues with the first question and says which questions the memo was divided into.
-3. Read the stored files that the item Material of the template names (`references/interview-question-templates.md`, the Build lists):
+3. Read the stored files in full, before any question on the content of the answer. A file that does not exist is passed over:
+   - `{CAREER}/sources/memo.md`, the user's memo about their work
+   - every `{EP}/*.answers.md` and `{EP}/candidates.md`
    - the career map and the documents under `{CAREER}/sources/`
-   - the episode records with their answers files
+   - the episode records
    - the records under `{IV}/`
 
+   The user's own texts are four in number. They are `sources/memo.md` and the answers files. They are also the rows of `candidates.md` with 本人 or メモ in the column 出典 and the memo files under `{IV}/`. The quotation lines of these files are left out.
+
    A template that takes an event of the user's work needs the section Answers on an experience first. These templates are `episode` and `failure`. The elements `episode`, `strength_episode` and `example` of the other templates take an event as well.
-4. For each element that the memo leaves empty, take the sentences that the Build list selects. Append each one to the memo file as a quotation line (`references/interview-script-format.md`, The memo file). A quotation is one sentence, word for word. It comes from one row of the map, one document or one record. A sentence about one job is never joined to a sentence about another job.
-5. A Build list can leave a choice among several rows or records. When the request settles none, take the newest one that holds a figure. The reply of Step 7 names the choice and the others in one line.
-6. An element that is the user's own has no point when no stored answer fills it. Step 4 asks for it.
+4. Fill each element that the memo leaves empty. Take the sentences that the Build list selects and the sentences of the user's own texts that fit the column `Holds`. A limit that the Build list sets on an element applies to both. Append each one to the memo file as a quotation line (`references/interview-script-format.md`, The memo file). A quotation is one sentence or one bullet line copied word for word. It comes from one place. That place is a row of the map or a document or a record. It can also be an answers file or a row of `candidates.md`. A row with 本人 and no episode is appended as a paragraph of its own. So is a sentence of the memo file of another answer. A sentence about one job is never joined to a sentence about another job.
+5. A Build list can leave a choice among several rows or records. When the request settles none, take the newest one that holds a figure. For `strength` of `self_intro`, take the newest one that tells the user's part in the work. The reply of Step 7 names the choice and the others in one line.
+6. An element that is the user's own has no point when neither the user's own texts nor a stored answer fills it. Step 4 asks for it.
 
 A file outside the folders of the section Data layout is no material. The user can hand over its text as a memo.
 
@@ -141,7 +146,7 @@ A file outside the folders of the section Data layout is no material. The user c
 
 ### Step 3 Find
 
-List what the answer lacks, from the record as sorted and from the stored files. The list holds two kinds of item.
+List what the answer lacks, from the record as sorted and from the stored files. Before an item goes on the list, look for its answer in the texts of Step 1. A sentence that gives the answer is appended as Step 1, item 4 says. The item then stays off the list. The list holds two kinds of item.
 
 | Kind | An item is | Its question |
 |---|---|---|
@@ -192,7 +197,7 @@ With an empty list, go to Step 5.
 ### Step 5 Record
 
 1. Write `{IV}/{scope}/{question id}.json` with the Write tool, by `references/interview-script-format.md`. Each point keeps its figures, its Latin and katakana words and its names in the user's form. `episodes` lists the stored episodes that the memo quotes.
-2. Validate. Pass the answers file of each episode in `episodes`, and each document under `{CAREER}/sources/` that the memo quotes, as a further `--memo`:
+2. Validate. Pass as a further `--memo` the answers file of each episode in `episodes`. Pass each file under `{CAREER}/sources/` that the memo quotes in the same way, `memo.md` included:
 
    ```bash
    python {SKILL_DIR}/scripts/validate_script.py {IV}/{scope}/{question id}.json --memo {IV}/{scope}/{question id}.memo.md [--memo {EP}/{episode id}.answers.md ...] [--memo {CAREER}/sources/{name}.md ...]
@@ -209,7 +214,7 @@ With an empty list, go to Step 5.
 
 1. Write `{IV}/{scope}/{question id}.md` with the Write tool, in the form of `references/interview-script-format.md` and by the rules of `references/spoken-style.md`.
    - **台本.** The elements in the order of the template, each from its points. An element in `left_out` and an open element are left out. One sentence or more per line.
-   - **The Build list of the template.** Write its fixed lines as they stand. Give each element the number of sentences that the list states. Put the content that the list moves out of 台本 under 追加で聞かれたら. Such a point is kept in the record.
+   - **The Build list of the template.** Write its fixed lines as they stand. Give each element the number of sentences that the list states. Put the content that the list moves out of 台本 under 追加で聞かれたら. This includes a whole element such as `result` of `career_summary`. Such a point is kept in the record.
    - **Sentences of the user's documents.** A quotation from a 職務経歴書 is written for the eye: nouns in a row, 「・」 and brackets. Recast it as spoken sentences with one point each (`references/spoken-style.md`, From a memo to lines). Its figures and names stay in their form.
    - **The length.** The range is 250 to 300 characters a minute for `seconds`. Content beyond the range moves to 追加で聞かれたら, in this order: the optional elements, the second example or figure of an element, and the detail of the circumstances. The first sentence of each required element stays. A script below the range stays short: nothing is added to reach a length.
    - **要点.** One line for each element that 台本 speaks, seven at most: the key words of the element in the user's wording, in the order spoken.
@@ -233,15 +238,15 @@ With an empty list, go to Step 5.
 
 1. The reply gives, in this order:
    - the lines under 台本, as written
-   - one line with the count of characters of 台本 and the seconds of the record: 「{n} 字、目安 {秒} 秒」
-   - one line for a choice of Step 1, where one was made: 「成果は{選んだ仕事または記録}から取りました。ほかの候補: {候補}」
+   - one line with the count of characters of 台本 and the seconds of the record: 「{n} 字、目安 {秒} 秒」. The run of `validate_script.py` in Step 6 prints both values
+   - one line for a choice of Step 1, where one was made: 「{要素}は{選んだ仕事または記録}から取りました。ほかの候補: {候補}」. `{要素}` is the name of the element in the template
    - the path of the script file, with the note that 要点 and 追加で聞かれたら are in it
    - while an item of Step 3 is open: the count line of Step 4 and three questions at most as numbered lines
    - with no item open: the request to read the script aloud (section Reading aloud, item 1)
 
-   The reply ends there. The points left out, the memo points outside the script and the result of `validate_script.py` are in the files. A validation that fails is reported with its messages. The advice on use and the list of the questions without a script belong to the closing reply of item 4.
+   The reply ends there. A line that another step or section gives to this reply counts toward the three lines of principle 10. The points left out, the memo points outside the script and the result of `validate_script.py` are in the files. A validation that still fails takes one of the three lines, with the count of its errors. Its messages are shown when the user asks. The advice on use and the count of the questions without a script belong to the closing reply of item 4.
 
-2. With no item open, one AskUserQuestion follows. Question: 台本に直したい点がなければ、次の進め方を選んでください。直したい点がある場合は「その他」にご記入ください。 Options:
+2. With no item open, one AskUserQuestion takes up what comes next. It goes out after the user has answered the request to read the script aloud and the section Reading aloud has no question left. A user who goes on without a reading gets it at once. Question: 台本に直したい点がなければ、次の進め方を選んでください。直したい点がある場合は「その他」にご記入ください。 Options:
    - 次の質問へ進む（{質問}）, while the section "Several questions" has a question left
    - 3 つの回答のつながりを確かめる, offered under two conditions. The scope has a script for each of 転職理由, 志望理由 and 将来ビジョン. Its story file is missing, holds an `open` link or is older than one of these records
    - ここで終える
@@ -261,7 +266,11 @@ With an empty list, go to Step 5.
    本番では台本を暗記せず、「要点」の行だけを手がかりに話す練習をおすすめします。
    ```
 
-   One more line lists the catalog questions that have no script yet. The status script gives them.
+   One more line gives the count of the core questions that have no script yet, while there is one. The status script gives them. The list is shown when the user asks for it:
+
+   ```text
+   台本のない定番の質問は {n} 問です。
+   ```
 
 ## Several questions
 
@@ -380,13 +389,13 @@ One command prints what the stored files hold for the interview of one scope. It
    python {SKILL_DIR}/scripts/interview_status.py {IV} --checklist {scope} --talks {TALKS}
    ```
 
-3. Reply with the count and the top three lines under 残っている項目. Add the request that starts the part of the top line:
+3. Reply with the count and the top two lines under 残っている項目. Add the request that starts the part of the top line:
 
    ```text
    残っている項目は {n} 件です。
    ```
 
-   With none left the reply is 「残っている項目はありません。」. The whole output is shown when the user asks for it.
+   With none left the reply is 「残っている項目はありません。」. The whole output is shown when the user asks for it. The output may hold the block 読み取れなかった項目. Then the reply gives the first three of its lines in place of the count. The files of the block are repaired before the count is read.
 4. Each line leads to one part:
 
    | Code of the line | Part |
@@ -403,12 +412,14 @@ One command prints what the stored files hold for the interview of one scope. It
 
 The templates `episode` and `failure`, and the elements `episode`, `strength_episode` and `example` of the other templates, take one event of the user's work.
 
-1. Run `python {SKILL_DIR}/scripts/episode_status.py {EP}` and read the records of the stored episodes.
-2. With stored episodes, one AskUserQuestion offers up to three whose theme or content fits the question, each by its headline, and 新しい出来事で答える. Question: どのエピソードで答えますか？ A memo that already tells the event skips the question.
+1. Run `python {SKILL_DIR}/scripts/episode_status.py {EP} --map {CAREER}/map.json` and read the records of the stored episodes. Leave `--map` out while `{CAREER}/map.json` is absent.
+2. One AskUserQuestion offers up to three events whose theme or content fits the question. It also offers 新しい出来事で答える. The stored episodes come first. Each is shown by its headline. The events that the user's own texts tell follow. Each is shown by its line. Question: どのエピソードで答えますか？ A memo file that already tells the event skips the question. A search that does not find any event skips it too.
+   - **Template `failure`.** An event is offered when its record has the theme `failure`. It is also offered when the user's own text marks it with regret or with a fault of their own. The user's own cause is written when the user's text states it. When the text lacks it, the user gets one question about it. This is the question of `cause`. Where `cause` already holds the circumstance, it is the question of the check `others_fault`.
+   - **`scene` of the template `weakness`.** The scene is one that the user's own text describes as their own weakness. No event is offered for it. The weakness itself comes from a sentence in which the user calls it their weakness. Without such a sentence the question of `conclusion` asks for it.
 3. A record that `episode_status.py` marks 仕事全体をまとめた記録 holds several pieces of work. Ask which one the answer tells, in a plain message: 「{見出し}の中で、この質問に答える出来事を一つ教えてください。」 The answer goes into the memo, and the script tells that one piece of work.
 4. Append the fields of a stored episode that the answer uses to the memo. Each goes in as a quotation line with the episode id. The elements of the template `episode` take the fields named in its table: `situation` from `period`, `situation` and `role`, `task` from `task`, `action` from the actions and `result` from `result`. The definitions of SITUATION, TASK, ACTION and RESULT are those of `references/procedure-episode-organize.md`.
-5. A field that the record lacks is asked with the question of the element, and the answer goes into the memo of this answer. The record is left unchanged. The closing reply gives the request that adds the field to the episode: 「{episode id} を深掘りして」.
-6. With no stored episode, or with 新しい出来事で答える, the answer is built from the memo by Steps 2 to 4. The closing reply gives the request that stores the event as an episode: 「エピソードを整理したい」.
+5. A field that the record lacks is asked with the question of the element. The answer goes into the memo of this answer. The record is left unchanged. The closing reply gives the request that adds the field to the episode: 「{出来事}の件を深掘りして」.
+6. An event of the user's own texts has its sentences appended to the memo file as item 4 of Step 1 says. The answer is then built from the memo by Steps 2 to 4. The same holds with no event found and with 新しい出来事で答える. The closing reply gives the request that stores the event as an episode: 「エピソードを整理したい」.
 7. The script speaks the episode in the order of the template: what the episode is, SITUATION, TASK, ACTION and RESULT, and then what the user learned. The reasons and the difficulties of the deep dive go under 追加で聞かれたら.
 8. An item in `confidential` of the record is replaced by its stored wording in the script.
 
@@ -419,7 +430,7 @@ The notes of the preparation for one posting (`references/procedure-episodes.md`
 An answer under a posting id names the company and the posted job: 志望動機, what the user wants to do after joining, the reverse questions and each row of the question table.
 
 1. Read `posting-check.json` of the posting and the newest `report.ja.md` of the company. Without a research report, the posting check alone is read, and the reply of Step 7 says that 「{会社名} の企業研究をして」 adds the company's own statements.
-2. What the company states is shown to the user as a quotation with the file it comes from. The user's reason for choosing the company is the user's own and is asked with the questions of the template `motivation`.
+2. A statement of the company is shown to the user as a quotation with the file it comes from. The user's reason for choosing the company is the user's own. Where the user's own texts lack it, it is asked with the questions of the template `motivation`.
 3. A word of the script that the memo lacks and a target file holds is reported as a warning by the validator. It stays when it is the company's own term.
 4. For the reverse questions, show 面接で確かめる点 of the research report and 未確認の項目 of the posting check as material. The user picks from them or writes other questions. The checks `stated_on_page` and `terms_only` apply.
 5. The written 志望動機 of an application document is outside this procedure (`references/procedure-documents.md`). The spoken answer is written from the memo.
@@ -442,7 +453,7 @@ An answer under a posting id names the company and the posted job: 志望動機,
 | `scripts/validate_story.py` | `{story.json} [--json]`. Checks the story file and the answer records it refers to |
 | `scripts/validate_script.py` | `{record.json} --memo {memo.md} [--memo {file} ...] [--script {script.md} [--target {file} ...]] [--json]`. Checks the record against the memo, and the script against the record, the memo, the wording table and the length |
 | `scripts/interview_catalog.py` | Read by `validate_script.py` and `interview_status.py`. It loads the five tables of the catalog and the wording table |
-| `scripts/episode_status.py` | `{episodes directory} [--json]`. Lists the stored episodes for an answer on an experience |
+| `scripts/episode_status.py` | `{episodes directory} [--map {map.json}] [--json]`. Lists the stored episodes for an answer on an experience. With `--map` it marks a record that sums up a whole job |
 
 ## References
 

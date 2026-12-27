@@ -9,7 +9,7 @@ Location: `{DATA_ROOT}/career-private/matches/{posting id}.json`. The record nam
 ```json
 {
   "schema_version": "1.0",
-  "posting_id": "S_アクメクラウド-20261025-01",
+  "posting_id": "S_サンプル商事-20261025-01",
   "checked_at": "2026-10-25",
   "match": [
     {"condition_id": "c001", "result": "meets", "basis_field_id": "salary_min", "note": "下限 650 万円が条件の 600 万円以上"},
@@ -69,3 +69,5 @@ WARN:
 - `schema_version` is outside the known versions
 - an active `must` or `want` condition in `wishes.json` has no element in `match`
 - a `condition_id` in `match` points at a condition whose `active` is false
+- `result` is `meets` or `not_meets` for a condition whose `field_id` is `custom`
+- (with `--posting-check`) `result` is `meets` or `not_meets` while `basis_field_id` names a field whose value is `null` in every entry of the posting check

@@ -135,6 +135,8 @@ ERROR:
 WARN:
 
 - `schema_version` is outside the known versions
+- `source` is neither `user` nor the id of a work value in `work-values.md`
+- `field_id` is `custom` while `value` is not `null`
 - `conditions` is empty
 - a `must` condition has `active` false (the user may have switched off a required condition by mistake)
 - a `kind` of `salary_min` or `remote` is absent among the active conditions (the job search records both as required)

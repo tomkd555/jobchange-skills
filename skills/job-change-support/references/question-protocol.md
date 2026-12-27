@@ -41,4 +41,4 @@ Before every call, in this order. A question that fails a check is fixed before 
 
 A figure, a name, a sentence to correct (a `how_to_judge` proposal, a job title) is asked in a plain message, one item per message, never through the tool. The tool is for choices between options the skill can list.
 
-The block form of the two episode interviews is the one case of several questions in a message. The person interviewed chooses it, and each block message lists the questions of one unit as numbered lines (`references/episode-interview-rules.md`).
+The episode interviews and the answer scripts put several questions in one plain message as numbered lines. One message holds three at most. In the episode interviews this block form is the default and is stated in one line. The user can ask for one question per message at any time (`references/episode-interview-rules.md`). The answer scripts use it for the open items of one answer (`references/procedure-interview-scripts.md`, Step 4). They use it for the links of the story as well (The story of three answers).

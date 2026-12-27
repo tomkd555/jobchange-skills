@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "posting_id": "S_アクメクラウド-20261025-01",
+  "posting_id": "S_サンプル商事-20261025-01",
   "checked_at": "2026-10-25",
   "match": [
     {
@@ -23,7 +23,6 @@
     }
   ],
   "unknowns": [
-    "contract_renewal_cap",
     "labor_violation_date",
     "monthly_overtime_h",
     "paid_leave_rate",
